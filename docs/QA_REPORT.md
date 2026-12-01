@@ -1,0 +1,40 @@
+# R K & Sons — QA & Verification Report
+
+**Tested Build:** Next.js `15.5.29` (App Router + TypeScript)
+**Test Date:** 2026-12-01
+
+---
+
+## 1. Automated Checks (Observed Results)
+
+| Check | Command | Result |
+|---|---|---|
+| TypeScript Strict Check | `npm run typecheck` | **Passed** (0 errors) |
+| ESLint | `npm run lint` | **Passed** (`✔ No ESLint warnings or errors`) |
+| Unit & Validation Suite | `npm test` (Vitest v3.2.7) | **Passed** (`10 passed (10)` in `tests/store-logic.test.ts`) |
+| Production Bundle | `npm run build` | **Passed** (`✓ Compiled successfully`, `37/37` static pages generated, `103 kB` shared First Load JS) |
+| Live E2E Probe | `qa-probe.mjs` on `next start -p 3100` | **Passed** (All 26 public/API/SEO routes returned `200`, 404 route returned `404`, all API flows verified) |
+
+---
+
+## 2. Verified Functional Flows & Bug Fixed During Ralph Loop
+
+### Bug Caught & Fixed During Live QA
+- **Issue:** During live E2E checkout testing of women's unstitched suit sets (`"Unstitched 3-Pc Set (2.5m + 2.5m + 2.25m)"` — 42 characters), `checkoutItemSchema` in `src/lib/validation.ts` had `max(40)`, rejecting valid suit orders with HTTP 400.
+- **Fix:** Updated `size` max length to `80` and `color` max length to `60` in `src/lib/validation.ts` and `src/app/api/orders/route.ts`, added regression coverage in `tests/store-logic.test.ts`, and re-verified full build + live E2E probe.
+
+### Verified User & Admin Flows
+- **Storefront & SEO Routes (26 checked):** `/`, `/shop`, `/mens-pants`, `/mens-cotton-shirts`, `/mens-kurta-pajama`, `/unstitched-cotton-suit-material`, `/unstitched-rayon-suit-material`, `/bedsheets`, `/home-furnishings`, `/products/[slug]`, `/cart`, `/checkout`, `/orders`, `/login`, `/account`, `/about`, `/contact`, `/shipping-policy`, `/return-policy`, `/privacy-policy`, `/terms`, `/faq`, `/guides`, `/admin`, `/sitemap.xml`, `/robots.txt` all returned `200 OK`; unknown routes return `404`.
+- **Shipping & Tanda COD Rules:** Verified `₹70` shipping below `₹999`, `₹0` (Free) at/above `₹999`, COD accepted for Tanda `224190` and rejected (`400`) outside Tanda (`226001` / `110001`).
+- **Coupons:** Verified `RKS10` minimum-order check (`₹1,499`), 10% calculation, and ₹350 cap.
+- **Checkout & Idempotency:** Verified duplicate `idempotencyKey` returns the existing order without creating duplicate entries, and Razorpay verification updates payment status cleanly.
+- **Order Tracking:** Verified `/api/orders/track` returns order details when Order Number + matching 10-digit phone match, and returns `403` on phone mismatch.
+- **Admin Security & Operations:** Unauthenticated `/api/admin/overview` returns `403`; authenticated Admin login sets HTTP-only cookie and unlocks overview, product CRUD, order updates, CSV export, settings, coupons, and queries.
+- **Security Headers:** Confirmed `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`, `Content-Security-Policy` on live responses.
+
+---
+
+## 3. Responsive, Accessibility & Cross-Browser Notes
+- **Responsive Design:** Mobile-first grid (`320px` 2-col product cards, sticky mobile bottom bar & PDP sticky Add-to-Cart bar) scaling cleanly to desktop (`1920px`).
+- **Accessibility:** Keyboard focus rings (`:focus-visible`), `aria-label` on icon buttons, `role="dialog"` / `aria-modal="true"` on zoom/size-chart/menu drawers, high-contrast Maroon (`#6B1D2F`) on Ivory (`#FAF7F2`) palette.
+- **Manual Browser Recommendation:** Before final live launch with real Razorpay Live keys, verify the live Razorpay modal in Safari iOS, Chrome Android, Firefox, and Edge on a deployed Vercel preview URL.

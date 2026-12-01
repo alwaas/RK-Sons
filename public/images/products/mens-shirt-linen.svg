@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" width="600" height="800">
+  <rect width="600" height="800" fill="#FAF7F2"/>
+  <rect x="24" y="24" width="552" height="752" rx="24" fill="none" stroke="#E5DBC8" stroke-width="1.5"/>
+  
+      <defs>
+        <pattern id="pat-mensshirtlinensvg" width="24" height="24" patternUnits="userSpaceOnUse">
+          <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#F7F3EB" stroke-width="1.4" opacity="0.35"/>
+        </pattern>
+        <filter id="sh-mensshirtlinensvg" x="-15%" y="-10%" width="130%" height="130%">
+          <feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#1F1D1A" flood-opacity="0.14"/>
+        </filter>
+      </defs>
+      <g filter="url(#sh-mensshirtlinensvg)">
+        <rect x="145" y="150" width="340" height="415" rx="18" fill="#F7F3EB" stroke="#D6CBB7" stroke-width="1.5"/>
+        <rect x="115" y="115" width="340" height="415" rx="18" fill="#C9BCA6"/>
+        <rect x="115" y="115" width="340" height="415" rx="18" fill="url(#pat-mensshirtlinensvg)"/>
+        <!-- Shirt Collar Fold / Trouser Belt Loop -->
+        <polygon points="210,115 285,185 360,115" fill="#FAF7F2" opacity="0.92"/>
+        <polygon points="210,115 285,185 262,215 190,140" fill="#C9BCA6" stroke="#6B1D2F" stroke-width="1.5"/>
+        <polygon points="360,115 285,185 308,215 380,140" fill="#C9BCA6" stroke="#6B1D2F" stroke-width="1.5"/>
+        <circle cx="285" cy="230" r="5" fill="#6B1D2F"/>
+        <circle cx="285" cy="285" r="5" fill="#6B1D2F"/>
+        <circle cx="285" cy="340" r="5" fill="#6B1D2F"/>
+      </g>
+    
+  <rect x="90" y="645" width="420" height="92" rx="14" fill="#FFFFFF" fill-opacity="0.88" stroke="#E5DBC8" stroke-width="1"/>
+  <text x="300" y="684" text-anchor="middle" font-family="Georgia, serif" font-size="22" font-weight="700" letter-spacing="2" fill="#1F1D1A">LINEN-COTTON 2.25M</text>
+  <text x="300" y="716" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="600" letter-spacing="1" fill="#6B1D2F">Pre-Shrunk Shirting • R K &amp; Sons</text>
+</svg>

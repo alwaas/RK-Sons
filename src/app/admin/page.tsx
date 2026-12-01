@@ -1,0 +1,1183 @@
+"use client";
+
+import React, { useCallback, useEffect, useState } from "react";
+import {
+  Archive,
+  Download,
+  Edit3,
+  Image as ImageIcon,
+  LogOut,
+  Package,
+  Plus,
+  RefreshCw,
+  Save,
+  ShieldCheck,
+  Tag,
+  Trash2,
+  Upload,
+} from "lucide-react";
+import { useStore } from "@/components/StoreProvider";
+import { formatINR } from "@/lib/pricing";
+import type {
+  Banner,
+  Category,
+  ContactQuery,
+  Coupon,
+  Order,
+  OrderStatus,
+  Product,
+  ProductVariant,
+  StoreSettings,
+} from "@/types/store";
+
+interface AdminOverview {
+  stats: {
+    totalRevenue: number;
+    totalOrders: number;
+    pendingOrders: number;
+    activeProducts: number;
+    lowStockCount: number;
+    openQueries: number;
+  };
+  products: Product[];
+  categories: Category[];
+  orders: Order[];
+  coupons: Coupon[];
+  banners: Banner[];
+  settings: StoreSettings;
+  queries: ContactQuery[];
+}
+
+export default function AdminDashboardPage() {
+  const { showToast } = useStore();
+  const [data, setData] = useState<AdminOverview | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [authRequired, setAuthRequired] = useState(false);
+
+  // Admin login form state
+  const [loginEmail, setLoginEmail] = useState("admin@rkandsons.in");
+  const [loginPassword, setLoginPassword] = useState("");
+  const [loginError, setLoginError] = useState("");
+
+  const [tab, setTab] = useState<
+    "products" | "orders" | "coupons" | "banners" | "settings" | "queries"
+  >("products");
+
+  // Product editor state
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [pTitle, setPTitle] = useState("");
+  const [pSku, setPSku] = useState("");
+  const [pCategory, setPCategory] = useState("unstitched-cotton-suit-material");
+  const [pPrice, setPPrice] = useState("899");
+  const [pMrp, setPMrp] = useState("1299");
+  const [pFabric, setPFabric] = useState("100% Pure Cotton");
+  const [pStock, setPStock] = useState("25");
+  const [pSizes, setPSizes] = useState("Unstitched 3-Pc Set (2.5m + 2.5m + 2.25m)");
+  const [pSizeChartType, setPSizeChartType] =
+    useState<NonNullable<Product["sizeChartType"]>>("unstitched-suit");
+  const [pColor, setPColor] = useState("Royal Maroon");
+  const [pColorHex, setPColorHex] = useState("#6B1D2F");
+  const [pExtraVariants, setPExtraVariants] = useState<ProductVariant[]>([]);
+  const [pImage, setPImage] = useState("/images/products/cotton-suit-jaipur.svg");
+  const [pShortDesc, setPShortDesc] = useState("");
+  const [pDesc, setPDesc] = useState("");
+  const [pFeatured, setPFeatured] = useState(true);
+  const [pNew, setPNew] = useState(true);
+  const [pBest, setPBest] = useState(false);
+  const [pActive, setPActive] = useState(true);
+  const [savingProduct, setSavingProduct] = useState(false);
+  const [uploadingImg, setUploadingImg] = useState(false);
+
+  // Banner form state
+  const [bTitle, setBTitle] = useState("");
+  const [bSubtitle, setBSubtitle] = useState("");
+  const [bCtaText, setBCtaText] = useState("Shop Now");
+  const [bCtaLink, setBCtaLink] = useState("/shop");
+  const [bPlacement, setBPlacement] = useState<Banner["placement"]>("hero");
+
+  // Coupon form state
+  const [cCode, setCCode] = useState("");
+  const [cDesc, setCDesc] = useState("");
+  const [cType, setCType] = useState<"percentage" | "flat">("percentage");
+  const [cVal, setCVal] = useState("10");
+  const [cMin, setCMin] = useState("999");
+
+  // Settings form state
+  const [settingsForm, setSettingsForm] = useState<StoreSettings | null>(null);
+  const [codPinsText, setCodPinsText] = useState("");
+
+  const fetchOverview = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await fetch("/api/admin/overview");
+      if (res.status === 401 || res.status === 403) {
+        setAuthRequired(true);
+        setData(null);
+      } else if (res.ok) {
+        const json = (await res.json()) as AdminOverview;
+        setAuthRequired(false);
+        setData(json);
+        setSettingsForm(json.settings);
+        setCodPinsText(json.settings.codAllowedPincodes.join(", "));
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchOverview();
+  }, [fetchOverview]);
+
+  const handleAdminLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoginError("");
+    const res = await fetch("/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: loginEmail, password: loginPassword }),
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      setLoginError(json.error || "Invalid login");
+      return;
+    }
+    if (json.user?.role !== "admin") {
+      setLoginError("This account does not have admin privileges.");
+      return;
+    }
+    showToast("Signed in to Admin Panel");
+    fetchOverview();
+  };
+
+  const handleAdminLogout = async () => {
+    await fetch("/api/auth/logout", { method: "POST" });
+    setData(null);
+    setAuthRequired(true);
+    showToast("Signed out of Admin Panel", "info");
+  };
+
+  const resetProductForm = () => {
+    setEditingId(null);
+    setPTitle("");
+    setPSku("");
+    setPCategory("unstitched-cotton-suit-material");
+    setPPrice("899");
+    setPMrp("1299");
+    setPFabric("100% Pure Cotton");
+    setPStock("25");
+    setPSizes("Unstitched 3-Pc Set (2.5m + 2.5m + 2.25m)");
+    setPSizeChartType("unstitched-suit");
+    setPColor("Royal Maroon");
+    setPColorHex("#6B1D2F");
+    setPExtraVariants([]);
+    setPImage("/images/products/cotton-suit-jaipur.svg");
+    setPShortDesc("");
+    setPDesc("");
+    setPFeatured(true);
+    setPNew(true);
+    setPBest(false);
+    setPActive(true);
+  };
+
+  const startEditProduct = (p: Product) => {
+    setEditingId(p.id);
+    setPTitle(p.title);
+    setPSku(p.sku);
+    setPCategory(p.categorySlug);
+    setPPrice(String(p.price));
+    setPMrp(String(p.mrp));
+    setPFabric(p.fabric);
+    setPStock(String(p.stock));
+    setPSizes(p.sizes.join(", "));
+    setPSizeChartType(p.sizeChartType || "none");
+    setPColor(p.variants[0]?.colorName || "Default");
+    setPColorHex(p.variants[0]?.colorHex || "#6B1D2F");
+    setPExtraVariants(p.variants.slice(1));
+    setPImage(p.images.join(", ") || "/images/products/cotton-suit-jaipur.svg");
+    setPShortDesc(p.shortDescription);
+    setPDesc(p.description);
+    setPFeatured(p.isFeatured);
+    setPNew(p.isNewArrival);
+    setPBest(p.isBestSeller);
+    setPActive(p.isActive);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingImg(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch("/api/admin/upload", { method: "POST", body: fd });
+      const json = await res.json();
+      if (res.ok && json.url) {
+        setPImage(json.url);
+        showToast("Image uploaded");
+      } else {
+        showToast(json.error || "Upload failed", "error");
+      }
+    } finally {
+      setUploadingImg(false);
+    }
+  };
+
+  const handleSaveProduct = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingProduct(true);
+    try {
+      const payload = {
+        title: pTitle,
+        sku: pSku,
+        categorySlug: pCategory,
+        price: Number(pPrice),
+        mrp: Number(pMrp),
+        fabric: pFabric,
+        shortDescription: pShortDesc || pTitle,
+        description: pDesc || pShortDesc || pTitle,
+        images: pImage
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean),
+        sizes: pSizes
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean),
+        sizeChartType: pSizeChartType,
+        variants: [
+          {
+            colorName: pColor || "Default",
+            colorHex: pColorHex || "#6B1D2F",
+            skuSuffix: "STD",
+            stock: Number(pStock),
+          },
+          ...pExtraVariants,
+        ],
+        stock: Number(pStock),
+        tags: [pCategory, pFabric.toLowerCase()],
+        isFeatured: pFeatured,
+        isNewArrival: pNew,
+        isBestSeller: pBest,
+        isActive: pActive,
+      };
+
+      const url = editingId ? `/api/products/${editingId}` : "/api/products";
+      const method = editingId ? "PATCH" : "POST";
+      const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        showToast(json.error || "Unable to save product", "error");
+      } else {
+        showToast(editingId ? "Product updated!" : "Product created!");
+        resetProductForm();
+        fetchOverview();
+      }
+    } finally {
+      setSavingProduct(false);
+    }
+  };
+
+  const handleArchiveProduct = async (id: string) => {
+    const res = await fetch(`/api/products/${id}`, { method: "DELETE" });
+    if (res.ok) {
+      showToast("Product archived");
+      fetchOverview();
+    }
+  };
+
+  const handleUpdateOrder = async (
+    orderId: string,
+    orderStatus: OrderStatus,
+    trackingNumber: string
+  ) => {
+    const res = await fetch("/api/admin/orders", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ orderId, orderStatus, trackingNumber }),
+    });
+    if (res.ok) {
+      showToast("Order updated");
+      fetchOverview();
+    } else {
+      showToast("Failed to update order", "error");
+    }
+  };
+
+  const handleCreateCoupon = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = await fetch("/api/admin/coupons", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        code: cCode,
+        description: cDesc,
+        discountType: cType,
+        discountValue: Number(cVal),
+        minOrderAmount: Number(cMin),
+        isActive: true,
+      }),
+    });
+    if (res.ok) {
+      showToast("Coupon saved");
+      setCCode("");
+      setCDesc("");
+      fetchOverview();
+    }
+  };
+
+  const handleDeleteCoupon = async (id: string) => {
+    await fetch(`/api/admin/coupons?id=${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+    showToast("Coupon deleted", "info");
+    fetchOverview();
+  };
+
+  const handleSaveSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!settingsForm) return;
+    const pins = codPinsText
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const res = await fetch("/api/admin/settings", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...settingsForm, codAllowedPincodes: pins }),
+    });
+    if (res.ok) {
+      showToast("Store settings updated!");
+      fetchOverview();
+    } else {
+      showToast("Failed to save settings", "error");
+    }
+  };
+
+  const handleQueryStatus = async (id: string, status: ContactQuery["status"]) => {
+    await fetch("/api/admin/queries", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, status }),
+    });
+    showToast("Query status updated");
+    fetchOverview();
+  };
+
+  const handleCreateBanner = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = await fetch("/api/admin/banners", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title: bTitle,
+        subtitle: bSubtitle,
+        ctaText: bCtaText,
+        ctaLink: bCtaLink,
+        placement: bPlacement,
+        isActive: true,
+      }),
+    });
+    if (res.ok) {
+      showToast("Banner saved");
+      setBTitle("");
+      setBSubtitle("");
+      fetchOverview();
+    }
+  };
+
+  const handleDeleteBanner = async (id: string) => {
+    await fetch(`/api/admin/banners?id=${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+    showToast("Banner deleted", "info");
+    fetchOverview();
+  };
+
+  if (loading) {
+    return (
+      <div className="mx-auto max-w-6xl px-4 py-12 text-center text-sm text-ink-500">
+        Loading Admin Dashboard...
+      </div>
+    );
+  }
+
+  if (authRequired || !data) {
+    return (
+      <div className="mx-auto max-w-md px-4 py-14">
+        <div className="rounded-3xl border border-ivory-300 bg-white p-7 shadow-card dark:border-ink-700/60 dark:bg-[#201B18]">
+          <div className="flex items-center gap-2 text-maroon-600 dark:text-gold-300">
+            <ShieldCheck className="h-6 w-6" />
+            <span className="text-xs font-bold uppercase tracking-wider">
+              Role-Protected Access
+            </span>
+          </div>
+          <h1 className="mt-2 font-serif text-2xl font-bold">
+            R K &amp; Sons Admin Login
+          </h1>
+          <p className="mt-1 text-xs text-ink-500">
+            Sign in with your administrator email &amp; password.
+          </p>
+          {loginError && (
+            <p className="mt-3 rounded-xl bg-red-50 p-3 text-xs text-red-700">
+              {loginError}
+            </p>
+          )}
+          <form onSubmit={handleAdminLogin} className="mt-5 space-y-3.5">
+            <input
+              required
+              type="email"
+              value={loginEmail}
+              onChange={(e) => setLoginEmail(e.target.value)}
+              placeholder="admin@rkandsons.in"
+              className="h-11 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3.5 text-sm dark:border-ink-700 dark:bg-[#292320]"
+            />
+            <input
+              required
+              type="password"
+              value={loginPassword}
+              onChange={(e) => setLoginPassword(e.target.value)}
+              placeholder="Admin Password"
+              className="h-11 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3.5 text-sm dark:border-ink-700 dark:bg-[#292320]"
+            />
+            <button
+              type="submit"
+              className="h-11 w-full rounded-xl bg-maroon-600 text-sm font-bold text-white hover:bg-maroon-700"
+            >
+              Sign In to Admin Panel
+            </button>
+          </form>
+          <p className="mt-4 text-[11px] text-ink-500">
+            Default demo admin: <code>admin@rkandsons.in</code> / <code>RkSons@Tanda2026</code>
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 space-y-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="font-serif text-3xl font-bold text-ink-900 dark:text-ivory-50">
+            R K &amp; Sons — Store Admin Panel
+          </h1>
+          <p className="text-xs text-ink-500 dark:text-ink-300">
+            Manage products, variants, orders, tracking, coupons, shipping, COD PINs &amp; inquiries
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <a
+            href="/api/admin/orders/export"
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-ivory-300 bg-white px-4 text-xs font-bold hover:bg-ivory-100 dark:border-ink-700 dark:bg-[#201B18]"
+          >
+            <Download className="h-4 w-4 text-maroon-600" /> Export Orders CSV
+          </a>
+          <button
+            type="button"
+            onClick={fetchOverview}
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-maroon-600 px-4 text-xs font-bold text-white"
+          >
+            <RefreshCw className="h-4 w-4" /> Refresh
+          </button>
+          <button
+            type="button"
+            onClick={handleAdminLogout}
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-ivory-300 bg-white px-4 text-xs font-bold text-ink-800 hover:bg-ivory-100 dark:border-ink-700 dark:bg-[#201B18] dark:text-ivory-100"
+          >
+            <LogOut className="h-4 w-4" /> Logout
+          </button>
+        </div>
+      </div>
+
+      {/* KPI Cards */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        {[
+          { label: "Total Revenue", val: formatINR(data.stats.totalRevenue) },
+          { label: "Total Orders", val: String(data.stats.totalOrders) },
+          { label: "Pending / Confirmed", val: String(data.stats.pendingOrders) },
+          { label: "Active Products", val: String(data.stats.activeProducts) },
+          { label: "Low Stock (≤10)", val: String(data.stats.lowStockCount) },
+          { label: "New Queries", val: String(data.stats.openQueries) },
+        ].map((kpi) => (
+          <div
+            key={kpi.label}
+            className="rounded-2xl border border-ivory-300 bg-white p-4 shadow-card dark:border-ink-700/60 dark:bg-[#201B18]"
+          >
+            <p className="text-xs text-ink-500 dark:text-ink-300">{kpi.label}</p>
+            <p className="mt-1 text-xl font-extrabold text-maroon-700 dark:text-gold-300">
+              {kpi.val}
+            </p>
+          </div>
+        ))}
+      </div>
+
+      {/* Navigation Tabs */}
+      <div className="flex flex-wrap gap-2 border-b border-ivory-300 pb-3 dark:border-ink-700">
+        {(
+          [
+            ["products", "Products & Stock"],
+            ["orders", "Orders & Tracking"],
+            ["coupons", "Coupons"],
+            ["banners", "Banners"],
+            ["settings", "Shipping & COD"],
+            ["queries", "Customer Queries"],
+          ] as const
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setTab(key)}
+            className={`rounded-xl px-4 py-2 text-xs sm:text-sm font-bold transition ${
+              tab === key
+                ? "bg-maroon-600 text-white"
+                : "bg-white text-ink-700 hover:bg-ivory-200 dark:bg-[#201B18] dark:text-ivory-200"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {/* TAB 1: PRODUCTS */}
+      {tab === "products" && (
+        <div className="grid gap-8 lg:grid-cols-12">
+          <form
+            onSubmit={handleSaveProduct}
+            className="space-y-3.5 rounded-3xl border border-ivory-300 bg-white p-5 shadow-card lg:col-span-5 dark:border-ink-700/60 dark:bg-[#201B18]"
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="font-serif text-xl font-bold">
+                {editingId ? "Edit Product" : "Add New Product"}
+              </h2>
+              {editingId && (
+                <button
+                  type="button"
+                  onClick={resetProductForm}
+                  className="text-xs font-bold text-maroon-600 underline"
+                >
+                  + New Instead
+                </button>
+              )}
+            </div>
+
+            <input
+              required
+              value={pTitle}
+              onChange={(e) => setPTitle(e.target.value)}
+              placeholder="Product Title (e.g. Pure Cotton Printed Suit)"
+              className="h-10 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm dark:border-ink-700 dark:bg-[#292320]"
+            />
+
+            <div className="grid grid-cols-2 gap-3">
+              <input
+                required
+                value={pSku}
+                onChange={(e) => setPSku(e.target.value.toUpperCase())}
+                placeholder="SKU (RKS-WCS-105)"
+                className="h-10 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm uppercase dark:border-ink-700 dark:bg-[#292320]"
+              />
+              <select
+                value={pCategory}
+                onChange={(e) => setPCategory(e.target.value)}
+                className="h-10 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm dark:border-ink-700 dark:bg-[#292320]"
+              >
+                {data.categories.map((c) => (
+                  <option key={c.slug} value={c.slug}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+              <div>
+                <label className="text-[11px] font-bold">Sale Price (₹)</label>
+                <input
+                  required
+                  type="number"
+                  min={1}
+                  value={pPrice}
+                  onChange={(e) => setPPrice(e.target.value)}
+                  className="mt-0.5 h-10 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm dark:border-ink-700 dark:bg-[#292320]"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] font-bold">MRP (₹)</label>
+                <input
+                  required
+                  type="number"
+                  min={1}
+                  value={pMrp}
+                  onChange={(e) => setPMrp(e.target.value)}
+                  className="mt-0.5 h-10 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm dark:border-ink-700 dark:bg-[#292320]"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] font-bold">Stock Qty</label>
+                <input
+                  required
+                  type="number"
+                  min={0}
+                  value={pStock}
+                  onChange={(e) => setPStock(e.target.value)}
+                  className="mt-0.5 h-10 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm dark:border-ink-700 dark:bg-[#292320]"
+                />
+              </div>
+            </div>
+
+            <input
+              required
+              value={pFabric}
+              onChange={(e) => setPFabric(e.target.value)}
+              placeholder="Fabric (e.g. 100% Pure Cambric Cotton)"
+              className="h-10 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm dark:border-ink-700 dark:bg-[#292320]"
+            />
+
+            <input
+              required
+              value={pSizes}
+              onChange={(e) => setPSizes(e.target.value)}
+              placeholder="Sizes/Cuts comma-separated (M, L, XL)"
+              className="h-10 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm dark:border-ink-700 dark:bg-[#292320]"
+            />
+
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                value={pColor}
+                onChange={(e) => setPColor(e.target.value)}
+                placeholder="Primary Color Name"
+                className="h-10 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm dark:border-ink-700 dark:bg-[#292320]"
+              />
+              <input
+                value={pColorHex}
+                onChange={(e) => setPColorHex(e.target.value)}
+                placeholder="#6B1D2F"
+                className="h-10 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm dark:border-ink-700 dark:bg-[#292320]"
+              />
+            </div>
+
+            <select
+              value={pSizeChartType}
+              onChange={(e) =>
+                setPSizeChartType(
+                  e.target.value as NonNullable<Product["sizeChartType"]>
+                )
+              }
+              aria-label="Size chart template"
+              className="h-10 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm dark:border-ink-700 dark:bg-[#292320]"
+            >
+              <option value="unstitched-suit">Size Chart: Unstitched Suit</option>
+              <option value="mens-shirt">Size Chart: Men&apos;s Shirt</option>
+              <option value="mens-pant">Size Chart: Men&apos;s Pant</option>
+              <option value="mens-kurta">Size Chart: Men&apos;s Kurta</option>
+              <option value="bedsheet">Size Chart: Bedsheet</option>
+              <option value="none">Size Chart: None</option>
+            </select>
+
+            <div className="space-y-1.5">
+              <label className="text-[11px] font-bold">Product Image URLs (comma-separated) or Upload</label>
+              <div className="flex gap-2">
+                <input
+                  required
+                  value={pImage}
+                  onChange={(e) => setPImage(e.target.value)}
+                  className="h-10 flex-1 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-xs dark:border-ink-700 dark:bg-[#292320]"
+                />
+                <label className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-ivory-200 px-3 text-xs font-bold hover:bg-ivory-300 dark:bg-[#292320]">
+                  <Upload className="h-3.5 w-3.5" />
+                  {uploadingImg ? "..." : "Upload"}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleImageUpload}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+            </div>
+
+            <input
+              required
+              value={pShortDesc}
+              onChange={(e) => setPShortDesc(e.target.value)}
+              placeholder="Short 1-line summary"
+              className="h-10 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm dark:border-ink-700 dark:bg-[#292320]"
+            />
+
+            <textarea
+              rows={3}
+              value={pDesc}
+              onChange={(e) => setPDesc(e.target.value)}
+              placeholder="Full description & fabric details"
+              className="w-full rounded-xl border border-ivory-300 bg-ivory-50 p-3 text-sm dark:border-ink-700 dark:bg-[#292320]"
+            />
+
+            <div className="flex flex-wrap gap-4 text-xs font-semibold">
+              <label className="inline-flex items-center gap-1.5">
+                <input type="checkbox" checked={pFeatured} onChange={(e) => setPFeatured(e.target.checked)} />
+                Featured
+              </label>
+              <label className="inline-flex items-center gap-1.5">
+                <input type="checkbox" checked={pNew} onChange={(e) => setPNew(e.target.checked)} />
+                New Arrival
+              </label>
+              <label className="inline-flex items-center gap-1.5">
+                <input type="checkbox" checked={pBest} onChange={(e) => setPBest(e.target.checked)} />
+                Best Seller
+              </label>
+              <label className="inline-flex items-center gap-1.5">
+                <input type="checkbox" checked={pActive} onChange={(e) => setPActive(e.target.checked)} />
+                Active
+              </label>
+            </div>
+
+            <button
+              type="submit"
+              disabled={savingProduct}
+              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-maroon-600 text-sm font-bold text-white hover:bg-maroon-700"
+            >
+              <Plus className="h-4 w-4" />
+              {savingProduct
+                ? "Saving..."
+                : editingId
+                  ? "Update Product"
+                  : "Create Product"}
+            </button>
+          </form>
+
+          <div className="space-y-3 lg:col-span-7">
+            {data.products.map((p) => (
+              <div
+                key={p.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-ivory-300 bg-white p-4 shadow-card dark:border-ink-700/60 dark:bg-[#201B18]"
+              >
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-xs text-ink-500">{p.sku}</span>
+                    {!p.isActive && (
+                      <span className="rounded bg-red-100 px-2 py-0.5 text-[10px] font-bold text-red-700">
+                        Archived
+                      </span>
+                    )}
+                  </div>
+                  <p className="font-bold text-ink-900 dark:text-ivory-100">{p.title}</p>
+                  <p className="text-xs text-ink-500">
+                    {p.categoryName} • {formatINR(p.price)} (MRP {formatINR(p.mrp)}) • Stock:{" "}
+                    <strong>{p.stock}</strong>
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => startEditProduct(p)}
+                    className="inline-flex h-9 items-center gap-1 rounded-xl border border-ivory-300 px-3 text-xs font-bold hover:bg-ivory-100 dark:border-ink-700"
+                  >
+                    <Edit3 className="h-3.5 w-3.5" /> Edit
+                  </button>
+                  {p.isActive && (
+                    <button
+                      type="button"
+                      onClick={() => handleArchiveProduct(p.id)}
+                      className="inline-flex h-9 items-center gap-1 rounded-xl border border-red-200 px-3 text-xs font-bold text-red-700 hover:bg-red-50"
+                    >
+                      <Archive className="h-3.5 w-3.5" /> Archive
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 2: ORDERS */}
+      {tab === "orders" && (
+        <div className="space-y-4">
+          {data.orders.map((order) => (
+            <AdminOrderRow
+              key={order.id}
+              order={order}
+              onSave={handleUpdateOrder}
+            />
+          ))}
+        </div>
+      )}
+
+      {/* TAB 3: COUPONS */}
+      {tab === "coupons" && (
+        <div className="grid gap-6 md:grid-cols-2">
+          <form
+            onSubmit={handleCreateCoupon}
+            className="space-y-3 rounded-3xl border border-ivory-300 bg-white p-5 shadow-card dark:border-ink-700/60 dark:bg-[#201B18]"
+          >
+            <h2 className="font-serif text-xl font-bold">Add / Update Coupon</h2>
+            <input
+              required
+              value={cCode}
+              onChange={(e) => setCCode(e.target.value.toUpperCase())}
+              placeholder="Coupon Code (e.g. EID15)"
+              className="h-10 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm uppercase dark:border-ink-700 dark:bg-[#292320]"
+            />
+            <input
+              required
+              value={cDesc}
+              onChange={(e) => setCDesc(e.target.value)}
+              placeholder="Description"
+              className="h-10 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm dark:border-ink-700 dark:bg-[#292320]"
+            />
+            <div className="grid grid-cols-3 gap-2">
+              <select
+                value={cType}
+                onChange={(e) =>
+                  setCType(e.target.value as "percentage" | "flat")
+                }
+                className="h-10 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm dark:border-ink-700 dark:bg-[#292320]"
+              >
+                <option value="percentage">% Off</option>
+                <option value="flat">Flat ₹</option>
+              </select>
+              <input
+                type="number"
+                value={cVal}
+                onChange={(e) => setCVal(e.target.value)}
+                placeholder="Value"
+                className="h-10 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm dark:border-ink-700 dark:bg-[#292320]"
+              />
+              <input
+                type="number"
+                value={cMin}
+                onChange={(e) => setCMin(e.target.value)}
+                placeholder="Min Order"
+                className="h-10 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm dark:border-ink-700 dark:bg-[#292320]"
+              />
+            </div>
+            <button
+              type="submit"
+              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-maroon-600 text-sm font-bold text-white"
+            >
+              <Tag className="h-4 w-4" /> Save Coupon
+            </button>
+          </form>
+
+          <div className="space-y-3">
+            {data.coupons.map((cpn) => (
+              <div
+                key={cpn.id}
+                className="flex items-center justify-between rounded-2xl border border-ivory-300 bg-white p-4 shadow-card dark:border-ink-700/60 dark:bg-[#201B18]"
+              >
+                <div>
+                  <p className="font-mono text-base font-bold text-maroon-700 dark:text-gold-300">
+                    {cpn.code}
+                  </p>
+                  <p className="text-xs text-ink-600 dark:text-ink-300">
+                    {cpn.description} (Min: {formatINR(cpn.minOrderAmount)})
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleDeleteCoupon(cpn.id)}
+                  aria-label={`Delete coupon ${cpn.code}`}
+                  className="rounded-lg p-2 text-red-600 hover:bg-red-50"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3B: BANNERS */}
+      {tab === "banners" && (
+        <div className="grid gap-6 md:grid-cols-2">
+          <form
+            onSubmit={handleCreateBanner}
+            className="space-y-3 rounded-3xl border border-ivory-300 bg-white p-5 shadow-card dark:border-ink-700/60 dark:bg-[#201B18]"
+          >
+            <h2 className="font-serif text-xl font-bold">Add Promotional Banner</h2>
+            <input
+              required
+              value={bTitle}
+              onChange={(e) => setBTitle(e.target.value)}
+              placeholder="Banner Title"
+              className="h-10 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm dark:border-ink-700 dark:bg-[#292320]"
+            />
+            <input
+              value={bSubtitle}
+              onChange={(e) => setBSubtitle(e.target.value)}
+              placeholder="Subtitle"
+              className="h-10 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm dark:border-ink-700 dark:bg-[#292320]"
+            />
+            <div className="grid grid-cols-3 gap-2">
+              <input
+                value={bCtaText}
+                onChange={(e) => setBCtaText(e.target.value)}
+                placeholder="CTA Text"
+                className="h-10 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm dark:border-ink-700 dark:bg-[#292320]"
+              />
+              <input
+                value={bCtaLink}
+                onChange={(e) => setBCtaLink(e.target.value)}
+                placeholder="/shop"
+                className="h-10 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm dark:border-ink-700 dark:bg-[#292320]"
+              />
+              <select
+                value={bPlacement}
+                onChange={(e) =>
+                  setBPlacement(e.target.value as Banner["placement"])
+                }
+                className="h-10 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm dark:border-ink-700 dark:bg-[#292320]"
+              >
+                <option value="hero">Hero</option>
+                <option value="festival">Festival</option>
+                <option value="mid-page">Mid-Page</option>
+              </select>
+            </div>
+            <button
+              type="submit"
+              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-maroon-600 text-sm font-bold text-white"
+            >
+              <ImageIcon className="h-4 w-4" /> Save Banner
+            </button>
+          </form>
+
+          <div className="space-y-3">
+            {data.banners.map((b) => (
+              <div
+                key={b.id}
+                className="flex items-center justify-between rounded-2xl border border-ivory-300 bg-white p-4 shadow-card dark:border-ink-700/60 dark:bg-[#201B18]"
+              >
+                <div>
+                  <span className="rounded bg-ivory-200 px-2 py-0.5 text-[10px] font-bold uppercase text-maroon-700">
+                    {b.placement}
+                  </span>
+                  <p className="mt-1 font-bold text-ink-900 dark:text-ivory-100">
+                    {b.title}
+                  </p>
+                  <p className="text-xs text-ink-500">{b.subtitle}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleDeleteBanner(b.id)}
+                  aria-label={`Delete banner ${b.title}`}
+                  className="rounded-lg p-2 text-red-600 hover:bg-red-50"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 4: SETTINGS */}
+      {tab === "settings" && settingsForm && (
+        <form
+          onSubmit={handleSaveSettings}
+          className="grid gap-6 rounded-3xl border border-ivory-300 bg-white p-6 shadow-card md:grid-cols-2 dark:border-ink-700/60 dark:bg-[#201B18]"
+        >
+          <div className="space-y-3">
+            <h2 className="font-serif text-xl font-bold">Shipping &amp; Tanda COD Rules</h2>
+            <div>
+              <label className="text-xs font-bold">Free Shipping Threshold (₹)</label>
+              <input
+                type="number"
+                value={settingsForm.freeShippingThreshold}
+                onChange={(e) =>
+                  setSettingsForm({
+                    ...settingsForm,
+                    freeShippingThreshold: Number(e.target.value),
+                  })
+                }
+                className="mt-1 h-10 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm dark:border-ink-700 dark:bg-[#292320]"
+              />
+            </div>
+            <div>
+              <label className="text-xs font-bold">Standard Shipping Fee Below Threshold (₹)</label>
+              <input
+                type="number"
+                value={settingsForm.standardShippingFee}
+                onChange={(e) =>
+                  setSettingsForm({
+                    ...settingsForm,
+                    standardShippingFee: Number(e.target.value),
+                  })
+                }
+                className="mt-1 h-10 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm dark:border-ink-700 dark:bg-[#292320]"
+              />
+            </div>
+            <label className="inline-flex items-center gap-2 text-sm font-semibold">
+              <input
+                type="checkbox"
+                checked={settingsForm.codEnabled}
+                onChange={(e) =>
+                  setSettingsForm({ ...settingsForm, codEnabled: e.target.checked })
+                }
+              />
+              Enable Cash on Delivery (COD) for Tanda Area PINs
+            </label>
+            <div>
+              <label className="text-xs font-bold">COD Allowed PIN Codes (comma-separated)</label>
+              <textarea
+                rows={2}
+                value={codPinsText}
+                onChange={(e) => setCodPinsText(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-ivory-300 bg-ivory-50 p-3 font-mono text-xs dark:border-ink-700 dark:bg-[#292320]"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            <h2 className="font-serif text-xl font-bold">Homepage Banners &amp; Announcement</h2>
+            <div>
+              <label className="text-xs font-bold">Top Announcement Bar Text</label>
+              <input
+                value={settingsForm.announcementText}
+                onChange={(e) =>
+                  setSettingsForm({ ...settingsForm, announcementText: e.target.value })
+                }
+                className="mt-1 h-10 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm dark:border-ink-700 dark:bg-[#292320]"
+              />
+            </div>
+            <div>
+              <label className="text-xs font-bold">Hero Headline</label>
+              <input
+                value={settingsForm.heroTitle}
+                onChange={(e) =>
+                  setSettingsForm({ ...settingsForm, heroTitle: e.target.value })
+                }
+                className="mt-1 h-10 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm dark:border-ink-700 dark:bg-[#292320]"
+              />
+            </div>
+            <div>
+              <label className="text-xs font-bold">Offer Banner Title</label>
+              <input
+                value={settingsForm.promoBannerTitle}
+                onChange={(e) =>
+                  setSettingsForm({ ...settingsForm, promoBannerTitle: e.target.value })
+                }
+                className="mt-1 h-10 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm dark:border-ink-700 dark:bg-[#292320]"
+              />
+            </div>
+            <label className="inline-flex items-center gap-2 text-sm font-semibold">
+              <input
+                type="checkbox"
+                checked={settingsForm.promoBannerActive}
+                onChange={(e) =>
+                  setSettingsForm({
+                    ...settingsForm,
+                    promoBannerActive: e.target.checked,
+                  })
+                }
+              />
+              Show Promo Offer Banner on Home Page
+            </label>
+            <button
+              type="submit"
+              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-maroon-600 text-sm font-bold text-white"
+            >
+              <Save className="h-4 w-4" /> Save Settings
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* TAB 5: CUSTOMER QUERIES */}
+      {tab === "queries" && (
+        <div className="space-y-3">
+          {data.queries.map((q) => (
+            <div
+              key={q.id}
+              className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-ivory-300 bg-white p-4 shadow-card dark:border-ink-700/60 dark:bg-[#201B18]"
+            >
+              <div>
+                <p className="font-bold text-ink-900 dark:text-ivory-100">
+                  {q.subject} <span className="text-xs font-normal text-ink-500">({q.department})</span>
+                </p>
+                <p className="mt-1 text-sm text-ink-700 dark:text-ink-300">{q.message}</p>
+                <p className="mt-1 text-xs text-ink-500">
+                  From: {q.name} • +91 {q.phone} {q.email ? `• ${q.email}` : ""}
+                </p>
+              </div>
+              <select
+                value={q.status}
+                onChange={(e) =>
+                  handleQueryStatus(q.id, e.target.value as ContactQuery["status"])
+                }
+                className="h-9 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-xs font-bold dark:border-ink-700 dark:bg-[#292320]"
+              >
+                <option value="new">New</option>
+                <option value="in-progress">In Progress</option>
+                <option value="resolved">Resolved</option>
+              </select>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function AdminOrderRow({
+  order,
+  onSave,
+}: {
+  order: Order;
+  onSave: (id: string, status: OrderStatus, tracking: string) => void;
+}) {
+  const [status, setStatus] = useState<OrderStatus>(order.orderStatus);
+  const [tracking, setTracking] = useState(order.trackingNumber || "");
+
+  return (
+    <div className="rounded-2xl border border-ivory-300 bg-white p-4 shadow-card dark:border-ink-700/60 dark:bg-[#201B18]">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="inline-flex items-center gap-2 font-mono font-bold text-maroon-700 dark:text-gold-300">
+            <Package className="h-4 w-4" />
+            {order.orderNumber}
+          </p>
+          <p className="text-xs text-ink-600 dark:text-ink-300">
+            {order.customerName} (+91 {order.customerPhone}) • {order.shippingAddress.city} ({order.shippingAddress.pincode}) •{" "}
+            <strong>{formatINR(order.total)}</strong> ({order.paymentMethod.toUpperCase()} / {order.paymentStatus})
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            value={tracking}
+            onChange={(e) => setTracking(e.target.value)}
+            placeholder="Tracking ID"
+            className="h-9 w-40 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-xs font-mono dark:border-ink-700 dark:bg-[#292320]"
+          />
+          <select
+            value={status}
+            onChange={(e) => setStatus(e.target.value as OrderStatus)}
+            className="h-9 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-xs font-bold capitalize dark:border-ink-700 dark:bg-[#292320]"
+          >
+            {["pending", "confirmed", "shipped", "delivered", "cancelled", "refunded"].map(
+              (s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              )
+            )}
+          </select>
+          <button
+            type="button"
+            onClick={() => onSave(order.id, status, tracking)}
+            className="h-9 rounded-xl bg-maroon-600 px-3.5 text-xs font-bold text-white hover:bg-maroon-700"
+          >
+            Save
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

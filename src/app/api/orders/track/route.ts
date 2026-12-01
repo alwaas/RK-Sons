@@ -1,0 +1,36 @@
+import { NextResponse } from "next/server";
+import { db } from "@/lib/db";
+import { getCurrentSession } from "@/lib/security";
+
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url);
+  const orderNumber = (searchParams.get("orderNumber") || "").trim();
+  const phone = (searchParams.get("phone") || "").replace(/\D/g, "").slice(-10);
+
+  if (orderNumber) {
+    const order = await db.getOrderByNumber(orderNumber);
+    if (!order) {
+      return NextResponse.json({ error: "Order not found" }, { status: 404 });
+    }
+    const session = await getCurrentSession();
+    const isOwner =
+      session?.role === "admin" ||
+      (session?.userId && order.userId === session.userId) ||
+      (phone && order.customerPhone === phone);
+
+    if (!isOwner) {
+      return NextResponse.json(
+        { error: "Please enter the matching 10-digit mobile number used at checkout." },
+        { status: 403 }
+      );
+    }
+    return NextResponse.json({ order });
+  }
+
+  const session = await getCurrentSession();
+  if (!session) {
+    return NextResponse.json({ orders: [] });
+  }
+  const orders = await db.getOrdersForUser(session.userId);
+  return NextResponse.json({ orders });
+}

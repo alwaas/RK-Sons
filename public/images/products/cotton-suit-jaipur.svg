@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" width="600" height="800">
+  <rect width="600" height="800" fill="#FAF7F2"/>
+  <rect x="24" y="24" width="552" height="752" rx="24" fill="none" stroke="#E5DBC8" stroke-width="1.5"/>
+  
+      <defs>
+        <pattern id="pat-cottonsuitjaipursvg" width="44" height="44" patternUnits="userSpaceOnUse">
+          <circle cx="22" cy="22" r="9" fill="none" stroke="#C59B27" stroke-width="1.3" opacity="0.65"/>
+          <circle cx="22" cy="22" r="3.2" fill="#C59B27" opacity="0.8"/>
+          <path d="M22 6 C25 13, 25 13, 22 18 M22 26 C25 31, 25 31, 22 38 M6 22 C13 25, 13 25, 18 22 M26 22 C31 25, 31 25, 38 22" stroke="#F2ECE1" stroke-width="1.4" fill="none" opacity="0.55"/>
+        </pattern>
+        <filter id="sh-cottonsuitjaipursvg" x="-15%" y="-10%" width="130%" height="130%">
+          <feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#1F1D1A" flood-opacity="0.14"/>
+        </filter>
+      </defs>
+      <g filter="url(#sh-cottonsuitjaipursvg)">
+        <!-- Dupatta drape behind -->
+        <path d="M140 120 L480 120 Q505 320 470 590 L185 590 Q145 350 140 120 Z" rx="18" fill="#F2ECE1" stroke="#C59B27" stroke-width="2"/>
+        <!-- Folded Kurta Fabric -->
+        <rect x="115" y="145" width="330" height="425" rx="20" fill="#6B1D2F"/>
+        <rect x="115" y="145" width="330" height="425" rx="20" fill="url(#pat-cottonsuitjaipursvg)"/>
+        <!-- Zari / Neckline Border -->
+        <rect x="242" y="145" width="76" height="190" fill="#6B1D2F" stroke="#C59B27" stroke-width="2.5"/>
+        <path d="M262 175 L280 205 L298 175" fill="none" stroke="#C59B27" stroke-width="2.5"/>
+        <circle cx="280" cy="235" r="5" fill="#C59B27"/>
+        <circle cx="280" cy="265" r="5" fill="#C59B27"/>
+        <circle cx="280" cy="295" r="5" fill="#C59B27"/>
+        <!-- Bottom Fabric Swatch Fold -->
+        <rect x="265" y="455" width="215" height="145" rx="14" fill="#F2ECE1" stroke="#6B1D2F" stroke-width="1.5"/>
+        <rect x="265" y="576" width="215" height="24" rx="6" fill="#C59B27" opacity="0.85"/>
+      </g>
+    
+  <rect x="90" y="645" width="420" height="92" rx="14" fill="#FFFFFF" fill-opacity="0.88" stroke="#E5DBC8" stroke-width="1"/>
+  <text x="300" y="684" text-anchor="middle" font-family="Georgia, serif" font-size="22" font-weight="700" letter-spacing="2" fill="#1F1D1A">100% PURE CAMBRIC</text>
+  <text x="300" y="716" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="600" letter-spacing="1" fill="#6B1D2F">3-Pc Unstitched Suit • R K &amp; Sons</text>
+</svg>

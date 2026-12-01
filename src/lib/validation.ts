@@ -1,0 +1,118 @@
+import { z } from "zod";
+
+export const indianPhoneRegex = /^[6-9]\d{9}$/;
+export const indianPincodeRegex = /^[1-9]\d{5}$/;
+
+export const shippingAddressSchema = z.object({
+  fullName: z.string().trim().min(2, "Please enter full name").max(80),
+  phone: z
+    .string()
+    .trim()
+    .transform((v) => v.replace(/\D/g, "").slice(-10))
+    .refine((v) => indianPhoneRegex.test(v), {
+      message: "Enter a valid 10-digit Indian mobile number",
+    }),
+  email: z
+    .string()
+    .trim()
+    .email("Enter a valid email")
+    .optional()
+    .or(z.literal("")),
+  line1: z.string().trim().min(5, "Enter house/street address").max(160),
+  line2: z.string().trim().max(120).optional().or(z.literal("")),
+  landmark: z.string().trim().max(100).optional().or(z.literal("")),
+  city: z.string().trim().min(2, "Enter city/town").max(60),
+  state: z.string().trim().min(2, "Select state").max(60),
+  pincode: z
+    .string()
+    .trim()
+    .refine((v) => indianPincodeRegex.test(v), {
+      message: "Enter a valid 6-digit Indian PIN code",
+    }),
+});
+
+export const checkoutItemSchema = z.object({
+  productId: z.string().min(1),
+  size: z.string().min(1).max(80),
+  color: z.string().min(1).max(60),
+  quantity: z.number().int().min(1).max(25),
+});
+
+export const createOrderSchema = z.object({
+  shippingAddress: shippingAddressSchema,
+  items: z.array(checkoutItemSchema).min(1, "Your cart is empty"),
+  couponCode: z.string().trim().max(30).optional().or(z.literal("")),
+  paymentMethod: z.enum(["razorpay", "cod"]),
+  notes: z.string().trim().max(300).optional().or(z.literal("")),
+  idempotencyKey: z.string().trim().min(8).max(80),
+});
+
+export const contactQuerySchema = z.object({
+  name: z.string().trim().min(2, "Please enter your name").max(80),
+  phone: z
+    .string()
+    .trim()
+    .transform((v) => v.replace(/\D/g, "").slice(-10))
+    .refine((v) => indianPhoneRegex.test(v), {
+      message: "Enter a valid 10-digit mobile number",
+    }),
+  email: z.string().trim().email("Invalid email").optional().or(z.literal("")),
+  department: z.enum(["men", "women", "home", "order"]),
+  subject: z.string().trim().min(3, "Enter a subject").max(120),
+  message: z.string().trim().min(8, "Please write your message").max(1000),
+});
+
+export const loginSchema = z.object({
+  email: z.string().trim().email("Enter a valid email"),
+  password: z.string().min(6, "Password must be at least 6 characters").max(100),
+});
+
+export const signupSchema = z.object({
+  fullName: z.string().trim().min(2, "Enter your full name").max(80),
+  phone: z
+    .string()
+    .trim()
+    .transform((v) => v.replace(/\D/g, "").slice(-10))
+    .refine((v) => indianPhoneRegex.test(v), {
+      message: "Enter a valid 10-digit Indian mobile number",
+    }),
+  email: z.string().trim().email("Enter a valid email"),
+  password: z.string().min(6, "Password must be at least 6 characters").max(100),
+});
+
+export const productInputSchema = z.object({
+  title: z.string().trim().min(3).max(150),
+  titleHi: z.string().trim().max(150).optional().or(z.literal("")),
+  slug: z.string().trim().min(3).max(160).optional(),
+  sku: z.string().trim().min(2).max(50),
+  categorySlug: z.string().trim().min(2),
+  price: z.number().int().min(1),
+  mrp: z.number().int().min(1),
+  fabric: z.string().trim().min(2).max(80),
+  fabricDetails: z.string().trim().max(400).optional().or(z.literal("")),
+  careInstructions: z.string().trim().max(300).optional().or(z.literal("")),
+  shortDescription: z.string().trim().min(5).max(260),
+  description: z.string().trim().min(10).max(2500),
+  images: z.array(z.string().min(1)).min(1),
+  sizes: z.array(z.string().min(1)).min(1),
+  sizeChartType: z
+    .enum(["mens-shirt", "mens-pant", "mens-kurta", "unstitched-suit", "bedsheet", "none"])
+    .optional(),
+  variants: z
+    .array(
+      z.object({
+        colorName: z.string().min(1),
+        colorHex: z.string().min(4),
+        skuSuffix: z.string().min(1),
+        stock: z.number().int().min(0),
+      })
+    )
+    .min(1),
+  stock: z.number().int().min(0),
+  tags: z.array(z.string()).default([]),
+  isFeatured: z.boolean().default(false),
+  isNewArrival: z.boolean().default(false),
+  isBestSeller: z.boolean().default(false),
+  isActive: z.boolean().default(true),
+});
+

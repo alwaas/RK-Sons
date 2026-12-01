@@ -1,0 +1,35 @@
+# R K & Sons — Ralph Loop Build Progress Log
+
+## Completed Iterations
+
+### Iteration 1 — Project Scaffold & Documentation Foundation
+- [x] Confirmed client specifications (R K & Sons, Chintaura Mubarakpur Road, Tanda, Ambedkar Nagar, U.P. 224190; Men's/Primary WA: `8887545425`; Women's: `7860711856`; Heritage Ivory & Royal Maroon theme; Pan-India Free shipping `₹999+` / `₹70` below; COD in Tanda area only).
+- [x] Configured Next.js 15, TypeScript, Tailwind CSS, security headers + CSP, `.env.example`, and `docs/SITEMAP_AND_WIREFRAME.md`.
+
+### Iteration 2 — Schema, Seed Data & Business Logic
+- [x] Created `supabase/schema.sql` (10 tables, indexes, RLS policies) & `supabase/seed.sql`.
+- [x] Built `src/data/seed.ts` (14 realistic products across 7 categories, 3 coupons, banners, demo order) and dual-mode adapter (`src/lib/db/`) supporting Supabase or out-of-the-box local JSON store.
+- [x] Generated hero photography (`public/images/hero-banner.jpg`), men's trouser image (`public/images/products/mens-pants.jpg`), and 13 bespoke product studio SVGs.
+
+### Iteration 3 — Brand Identity, Theme & Layout
+- [x] Designed custom `BrandLogo` SVG monogram/wordmark for R K & Sons.
+- [x] Built light/dark mode toggle, English/Hindi quick label toggle, sticky `Header`, `Footer` with newsletter & department contacts, and sticky `MobileBottomNav`.
+- [x] Implemented full Home page with Hero, Shop by Category, Featured, Promo Offer, New Arrivals, Best Sellers, Trust Badges, and Storefront card.
+
+### Iteration 4 — Catalog, 7 SEO Categories, PDP & Cart
+- [x] Built `/shop` and all 7 keyword-focused category pages (`/mens-pants`, `/mens-cotton-shirts`, `/mens-kurta-pajama`, `/unstitched-cotton-suit-material`, `/unstitched-rayon-suit-material`, `/bedsheets`, `/home-furnishings`).
+- [x] Built `/products/[slug]` with image zoom, color/cut variants, size charts, live PIN & Tanda COD checker, department WhatsApp link, related & recently viewed products, sticky mobile action bar, and `Product` JSON-LD.
+- [x] Built `/cart` with free-shipping progress bar and coupon validation.
+
+### Iteration 5 — Checkout, Razorpay, Orders & Accounts
+- [x] Built `/checkout` (guest checkout, Indian states, 6-digit PIN & 10-digit phone validation, Tanda-only COD gate, Razorpay live/test + simulated test mode, idempotency duplicate-order prevention).
+- [x] Built `/order-success` (WhatsApp order summary CTA), `/orders` (order tracking + history), `/login` (sign in, signup, password reset), and `/account` (profile, saved addresses, wishlist).
+
+### Iteration 6 — Admin Dashboard, SEO & Policy Pages
+- [x] Built role-protected `/admin` (KPIs, product CRUD + image upload, order status & tracking + CSV export, coupons, shipping/COD PIN settings, hero/promo banners, contact queries).
+- [x] Built `/about`, `/contact`, `/shipping-policy`, `/return-policy`, `/privacy-policy`, `/terms`, `/faq` (`FAQPage` JSON-LD), `/guides`, `/not-found`, `sitemap.xml`, and `robots.txt`.
+
+### Iteration 7 — Ralph Loop Verification, Bug Fixes & Final Docs
+- [x] Fixed Windows `&` path script shims in `package.json`, switched to offline-safe self-hosted `@fontsource` typography, and caught & fixed checkout `size` validation max length (`40` → `80`) during live E2E probing.
+- [x] Passed `npm run typecheck`, `npm run lint`, `npm test` (10/10), `npm run build` (37/37 pages), and live E2E server QA probe (26 routes + API flows).
+- [x] Completed `README.md`, `ADMIN_GUIDE.md`, `DEPLOYMENT_GUIDE.md`, `SEO_CHECKLIST.md`, `SECURITY_CHECKLIST.md`, `QA_REPORT.md`, and `SCALE_UP_PLAN.md`.

@@ -1,0 +1,39 @@
+import { NextResponse } from "next/server";
+import { db } from "@/lib/db";
+import { calculateCouponDiscount } from "@/lib/pricing";
+
+export async function POST(request: Request) {
+  try {
+    const body = await request.json();
+    const code = String(body.code || "").trim().toUpperCase();
+    const subtotal = Number(body.subtotal || 0);
+
+    if (!code) {
+      return NextResponse.json(
+        { valid: false, reason: "Please enter a coupon code." },
+        { status: 400 }
+      );
+    }
+
+    const coupon = await db.getCouponByCode(code);
+    const result = calculateCouponDiscount(subtotal, coupon);
+
+    if (!result.valid || !coupon) {
+      return NextResponse.json(
+        { valid: false, reason: result.reason || "Invalid coupon code." },
+        { status: 400 }
+      );
+    }
+
+    return NextResponse.json({
+      valid: true,
+      discount: result.discount,
+      coupon,
+    });
+  } catch {
+    return NextResponse.json(
+      { valid: false, reason: "Invalid request payload" },
+      { status: 400 }
+    );
+  }
+}

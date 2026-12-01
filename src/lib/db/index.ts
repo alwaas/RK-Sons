@@ -1,0 +1,1168 @@
+import crypto from "node:crypto";
+import { SEED_CATEGORIES } from "@/data/seed";
+import { hashPassword, sanitizeSlug, verifyPassword } from "@/lib/security";
+import type {
+  Banner,
+  CartItem,
+  Category,
+  ContactQuery,
+  Coupon,
+  Order,
+  OrderStatus,
+  Product,
+  SavedAddress,
+  StoreSettings,
+  UserProfile,
+} from "@/types/store";
+import { mutateLocalStore, readLocalStore } from "./local-store";
+import { getSupabaseAdmin, isSupabaseConfigured } from "./supabase-client";
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+function mapProductRow(p: any): Product {
+  return {
+    id: p.id,
+    title: p.title,
+    titleHi: p.title_hi || undefined,
+    slug: p.slug,
+    sku: p.sku,
+    categorySlug: p.category_slug,
+    categoryName: p.category_name,
+    department: p.department,
+    price: p.price,
+    mrp: p.mrp,
+    fabric: p.fabric,
+    fabricDetails: p.fabric_details || "",
+    careInstructions: p.care_instructions || "",
+    shortDescription: p.short_description || "",
+    description: p.description || "",
+    images: p.images || [],
+    sizes: p.sizes || [],
+    sizeChartType: p.size_chart_type || "none",
+    variants: p.variants || [],
+    stock: p.stock,
+    tags: p.tags || [],
+    isFeatured: Boolean(p.is_featured),
+    isNewArrival: Boolean(p.is_new_arrival),
+    isBestSeller: Boolean(p.is_best_seller),
+    isActive: p.is_active !== false,
+    deliveryDaysMin: p.delivery_days_min ?? 3,
+    deliveryDaysMax: p.delivery_days_max ?? 6,
+    createdAt: p.created_at,
+  };
+}
+
+function mapOrderRow(o: any): Order {
+  return {
+    id: o.id,
+    orderNumber: o.order_number,
+    userId: o.user_id || undefined,
+    customerName: o.customer_name,
+    customerPhone: o.customer_phone,
+    customerEmail: o.customer_email || undefined,
+    shippingAddress: o.shipping_address,
+    items: o.items || [],
+    subtotal: o.subtotal,
+    shippingFee: o.shipping_fee,
+    codFee: o.cod_fee,
+    discountAmount: o.discount_amount,
+    total: o.total,
+    couponCode: o.coupon_code || undefined,
+    paymentMethod: o.payment_method,
+    paymentStatus: o.payment_status,
+    razorpayOrderId: o.razorpay_order_id || undefined,
+    razorpayPaymentId: o.razorpay_payment_id || undefined,
+    orderStatus: o.order_status,
+    trackingNumber: o.tracking_number || undefined,
+    trackingUrl: o.tracking_url || undefined,
+    notes: o.notes || undefined,
+    idempotencyKey: o.idempotency_key || undefined,
+    stockRestored: Boolean(o.stock_restored),
+    createdAt: o.created_at,
+    updatedAt: o.updated_at,
+  };
+}
+
+function mapSettingsRow(s: any): StoreSettings {
+  return {
+    brandName: s.brand_name,
+    tagline: s.tagline,
+    address: s.address,
+    city: s.city,
+    state: s.state,
+    pincode: s.pincode,
+    whatsappPrimary: s.whatsapp_primary,
+    whatsappWomen: s.whatsapp_women,
+    phoneMen: s.phone_men,
+    phoneWomen: s.phone_women,
+    freeShippingThreshold: s.free_shipping_threshold,
+    standardShippingFee: s.standard_shipping_fee,
+    codEnabled: Boolean(s.cod_enabled),
+    codAllowedPincodes: s.cod_allowed_pincodes || ["224190"],
+    codFee: s.cod_fee ?? 0,
+    announcementText: s.announcement_text,
+    heroBadge: s.hero_badge,
+    heroTitle: s.hero_title,
+    heroSubtitle: s.hero_subtitle,
+    heroCtaText: s.hero_cta_text,
+    heroCtaLink: s.hero_cta_link,
+    promoBannerTitle: s.promo_banner_title,
+    promoBannerSubtitle: s.promo_banner_subtitle,
+    promoBannerCode: s.promo_banner_code,
+    promoBannerActive: Boolean(s.promo_banner_active),
+  };
+}
+/* eslint-enable @typescript-eslint/no-explicit-any */
+
+function applyStockAdjustment(
+  product: Product,
+  color: string,
+  delta: number
+): Product {
+  const nextStock = Math.max(0, product.stock + delta);
+  const nextVariants = product.variants.map((v) =>
+    v.colorName === color
+      ? { ...v, stock: Math.max(0, v.stock + delta) }
+      : v
+  );
+  return { ...product, stock: nextStock, variants: nextVariants };
+}
+
+export const db = {
+  async getCategories(): Promise<Category[]> {
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        const { data } = await sb
+          .from("categories")
+          .select("*")
+          .order("sort_order", { ascending: true });
+        if (data && data.length > 0) {
+          return data.map((c) => ({
+            id: c.id,
+            name: c.name,
+            nameHi: c.name_hi,
+            slug: c.slug,
+            route: c.route,
+            department: c.department,
+            description: c.description,
+            imageUrl: c.image_url,
+            sortOrder: c.sort_order,
+          }));
+        }
+      }
+    }
+    return readLocalStore().categories.sort((a, b) => a.sortOrder - b.sortOrder);
+  },
+
+  async getProducts(options?: {
+    includeInactive?: boolean;
+    categorySlug?: string;
+    search?: string;
+    fabric?: string;
+    department?: string;
+  }): Promise<Product[]> {
+    let list = [...readLocalStore().products];
+
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        let query = sb.from("products").select("*");
+        if (!options?.includeInactive) query = query.eq("is_active", true);
+        const { data } = await query.order("created_at", { ascending: false });
+        if (data && data.length > 0) {
+          list = data.map(mapProductRow);
+        }
+      }
+    }
+
+    if (!options?.includeInactive) list = list.filter((p) => p.isActive);
+    if (options?.categorySlug)
+      list = list.filter((p) => p.categorySlug === options.categorySlug);
+    if (options?.department && options.department !== "all")
+      list = list.filter((p) => p.department === options.department);
+    if (options?.fabric) {
+      const f = options.fabric.toLowerCase();
+      list = list.filter((p) => p.fabric.toLowerCase().includes(f));
+    }
+    if (options?.search) {
+      const q = options.search.toLowerCase().trim();
+      list = list.filter(
+        (p) =>
+          p.title.toLowerCase().includes(q) ||
+          (p.titleHi && p.titleHi.toLowerCase().includes(q)) ||
+          p.fabric.toLowerCase().includes(q) ||
+          p.categoryName.toLowerCase().includes(q) ||
+          p.sku.toLowerCase().includes(q) ||
+          p.tags.some((t) => t.toLowerCase().includes(q))
+      );
+    }
+    return list;
+  },
+
+  async getProductBySlug(slug: string): Promise<Product | null> {
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        const { data } = await sb
+          .from("products")
+          .select("*")
+          .eq("slug", slug)
+          .maybeSingle();
+        if (data) return mapProductRow(data);
+      }
+    }
+    const products = await this.getProducts({ includeInactive: true });
+    return products.find((p) => p.slug === slug) || null;
+  },
+
+  async getProductById(id: string): Promise<Product | null> {
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        const { data } = await sb
+          .from("products")
+          .select("*")
+          .eq("id", id)
+          .maybeSingle();
+        if (data) return mapProductRow(data);
+      }
+    }
+    const products = await this.getProducts({ includeInactive: true });
+    return products.find((p) => p.id === id) || null;
+  },
+
+  async upsertProduct(
+    input: Omit<Product, "id" | "createdAt" | "categoryName" | "department"> & {
+      id?: string;
+    }
+  ): Promise<Product> {
+    const cat =
+      SEED_CATEGORIES.find((c) => c.slug === input.categorySlug) ||
+      SEED_CATEGORIES[0];
+    const now = new Date().toISOString();
+    const product: Product = {
+      ...input,
+      id: input.id || `prod-${crypto.randomUUID().slice(0, 8)}`,
+      slug: sanitizeSlug(input.slug || input.title),
+      categoryName: cat.name,
+      department: cat.department,
+      deliveryDaysMin: input.deliveryDaysMin || 3,
+      deliveryDaysMax: input.deliveryDaysMax || 6,
+      createdAt: now,
+    };
+
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        await sb.from("products").upsert({
+          id: product.id,
+          title: product.title,
+          title_hi: product.titleHi || null,
+          slug: product.slug,
+          sku: product.sku,
+          category_slug: product.categorySlug,
+          category_name: product.categoryName,
+          department: product.department,
+          price: product.price,
+          mrp: product.mrp,
+          fabric: product.fabric,
+          fabric_details: product.fabricDetails,
+          care_instructions: product.careInstructions,
+          short_description: product.shortDescription,
+          description: product.description,
+          images: product.images,
+          sizes: product.sizes,
+          size_chart_type: product.sizeChartType || "none",
+          variants: product.variants,
+          stock: product.stock,
+          tags: product.tags,
+          is_featured: product.isFeatured,
+          is_new_arrival: product.isNewArrival,
+          is_best_seller: product.isBestSeller,
+          is_active: product.isActive,
+          delivery_days_min: product.deliveryDaysMin,
+          delivery_days_max: product.deliveryDaysMax,
+        });
+        return product;
+      }
+    }
+
+    return mutateLocalStore((store) => {
+      const idx = store.products.findIndex((p) => p.id === product.id);
+      if (idx >= 0) {
+        product.createdAt = store.products[idx].createdAt;
+        store.products[idx] = product;
+      } else {
+        store.products.unshift(product);
+      }
+      return product;
+    });
+  },
+
+  async deleteOrArchiveProduct(id: string, archiveOnly = true): Promise<boolean> {
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        if (archiveOnly) {
+          await sb.from("products").update({ is_active: false }).eq("id", id);
+        } else {
+          await sb.from("products").delete().eq("id", id);
+        }
+        return true;
+      }
+    }
+    return mutateLocalStore((store) => {
+      const idx = store.products.findIndex((p) => p.id === id);
+      if (idx < 0) return false;
+      if (archiveOnly) store.products[idx].isActive = false;
+      else store.products.splice(idx, 1);
+      return true;
+    });
+  },
+
+  async getSettings(): Promise<StoreSettings> {
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        const { data } = await sb
+          .from("store_settings")
+          .select("*")
+          .eq("id", "default")
+          .maybeSingle();
+        if (data) return mapSettingsRow(data);
+      }
+    }
+    return readLocalStore().settings;
+  },
+
+  async updateSettings(patch: Partial<StoreSettings>): Promise<StoreSettings> {
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        const current = await this.getSettings();
+        const merged = { ...current, ...patch };
+        await sb.from("store_settings").upsert({
+          id: "default",
+          brand_name: merged.brandName,
+          tagline: merged.tagline,
+          address: merged.address,
+          city: merged.city,
+          state: merged.state,
+          pincode: merged.pincode,
+          whatsapp_primary: merged.whatsappPrimary,
+          whatsapp_women: merged.whatsappWomen,
+          phone_men: merged.phoneMen,
+          phone_women: merged.phoneWomen,
+          free_shipping_threshold: merged.freeShippingThreshold,
+          standard_shipping_fee: merged.standardShippingFee,
+          cod_enabled: merged.codEnabled,
+          cod_allowed_pincodes: merged.codAllowedPincodes,
+          cod_fee: merged.codFee,
+          announcement_text: merged.announcementText,
+          hero_badge: merged.heroBadge,
+          hero_title: merged.heroTitle,
+          hero_subtitle: merged.heroSubtitle,
+          hero_cta_text: merged.heroCtaText,
+          hero_cta_link: merged.heroCtaLink,
+          promo_banner_title: merged.promoBannerTitle,
+          promo_banner_subtitle: merged.promoBannerSubtitle,
+          promo_banner_code: merged.promoBannerCode,
+          promo_banner_active: merged.promoBannerActive,
+        });
+        return merged;
+      }
+    }
+
+    return mutateLocalStore((store) => {
+      const cleanPatch = Object.fromEntries(
+        Object.entries(patch).filter(([, v]) => v !== undefined)
+      ) as Partial<StoreSettings>;
+      store.settings = { ...store.settings, ...cleanPatch };
+      return store.settings;
+    });
+  },
+
+  async getCoupons(): Promise<Coupon[]> {
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        const { data } = await sb.from("coupons").select("*");
+        if (data) {
+          return data.map((c) => ({
+            id: c.id,
+            code: c.code,
+            description: c.description,
+            discountType: c.discount_type,
+            discountValue: c.discount_value,
+            minOrderAmount: c.min_order_amount,
+            maxDiscount: c.max_discount ?? undefined,
+            isActive: Boolean(c.is_active),
+            expiresAt: c.expires_at || undefined,
+          }));
+        }
+      }
+    }
+    return readLocalStore().coupons;
+  },
+
+  async getCouponByCode(code: string): Promise<Coupon | null> {
+    const clean = code.trim().toUpperCase();
+    const all = await this.getCoupons();
+    return all.find((c) => c.code.toUpperCase() === clean) || null;
+  },
+
+  async upsertCoupon(coupon: Coupon): Promise<Coupon> {
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        await sb.from("coupons").upsert({
+          id: coupon.id,
+          code: coupon.code,
+          description: coupon.description,
+          discount_type: coupon.discountType,
+          discount_value: coupon.discountValue,
+          min_order_amount: coupon.minOrderAmount,
+          max_discount: coupon.maxDiscount ?? null,
+          is_active: coupon.isActive,
+          expires_at: coupon.expiresAt || null,
+        });
+        return coupon;
+      }
+    }
+    return mutateLocalStore((store) => {
+      const idx = store.coupons.findIndex((c) => c.id === coupon.id);
+      if (idx >= 0) store.coupons[idx] = coupon;
+      else store.coupons.unshift(coupon);
+      return coupon;
+    });
+  },
+
+  async deleteCoupon(id: string): Promise<void> {
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        await sb.from("coupons").delete().eq("id", id);
+        return;
+      }
+    }
+    mutateLocalStore((store) => {
+      store.coupons = store.coupons.filter((c) => c.id !== id);
+    });
+  },
+
+  async getBanners(): Promise<Banner[]> {
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        const { data } = await sb
+          .from("banners")
+          .select("*")
+          .order("sort_order", { ascending: true });
+        if (data) {
+          return data.map((b) => ({
+            id: b.id,
+            title: b.title,
+            subtitle: b.subtitle,
+            ctaText: b.cta_text,
+            ctaLink: b.cta_link,
+            imageUrl: b.image_url,
+            placement: b.placement,
+            isActive: Boolean(b.is_active),
+            sortOrder: b.sort_order,
+          }));
+        }
+      }
+    }
+    return readLocalStore().banners.sort((a, b) => a.sortOrder - b.sortOrder);
+  },
+
+  async upsertBanner(banner: Banner): Promise<Banner> {
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        await sb.from("banners").upsert({
+          id: banner.id,
+          title: banner.title,
+          subtitle: banner.subtitle,
+          cta_text: banner.ctaText,
+          cta_link: banner.ctaLink,
+          image_url: banner.imageUrl,
+          placement: banner.placement,
+          is_active: banner.isActive,
+          sort_order: banner.sortOrder,
+        });
+        return banner;
+      }
+    }
+    return mutateLocalStore((store) => {
+      const idx = store.banners.findIndex((b) => b.id === banner.id);
+      if (idx >= 0) store.banners[idx] = banner;
+      else store.banners.push(banner);
+      return banner;
+    });
+  },
+
+  async deleteBanner(id: string): Promise<void> {
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        await sb.from("banners").delete().eq("id", id);
+        return;
+      }
+    }
+    mutateLocalStore((store) => {
+      store.banners = store.banners.filter((b) => b.id !== id);
+    });
+  },
+
+  async getOrders(): Promise<Order[]> {
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        const { data } = await sb
+          .from("orders")
+          .select("*")
+          .order("created_at", { ascending: false });
+        if (data) return data.map(mapOrderRow);
+      }
+    }
+    return readLocalStore().orders.sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+  },
+
+  async getOrderByNumber(orderNumber: string): Promise<Order | null> {
+    const clean = orderNumber.trim().toUpperCase();
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        const { data } = await sb
+          .from("orders")
+          .select("*")
+          .or(`order_number.ilike.${clean},id.eq.${orderNumber}`)
+          .maybeSingle();
+        if (data) return mapOrderRow(data);
+      }
+    }
+    return (
+      readLocalStore().orders.find(
+        (o) => o.orderNumber.toUpperCase() === clean || o.id === orderNumber
+      ) || null
+    );
+  },
+
+  async getOrderByIdempotencyKey(key: string): Promise<Order | null> {
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        const { data } = await sb
+          .from("orders")
+          .select("*")
+          .eq("idempotency_key", key)
+          .maybeSingle();
+        if (data) return mapOrderRow(data);
+      }
+    }
+    return (
+      readLocalStore().orders.find((o) => o.idempotencyKey === key) || null
+    );
+  },
+
+  async getOrderByRazorpayOrderId(razorpayOrderId: string): Promise<Order | null> {
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        const { data } = await sb
+          .from("orders")
+          .select("*")
+          .eq("razorpay_order_id", razorpayOrderId)
+          .maybeSingle();
+        if (data) return mapOrderRow(data);
+      }
+    }
+    return (
+      readLocalStore().orders.find(
+        (o) => o.razorpayOrderId === razorpayOrderId
+      ) || null
+    );
+  },
+
+  async getOrdersForUser(userId: string): Promise<Order[]> {
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        const { data } = await sb
+          .from("orders")
+          .select("*")
+          .eq("user_id", userId)
+          .order("created_at", { ascending: false });
+        if (data) return data.map(mapOrderRow);
+      }
+    }
+    return readLocalStore()
+      .orders.filter((o) => o.userId === userId)
+      .sort(
+        (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      );
+  },
+
+  async createOrder(order: Order): Promise<Order> {
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        await sb.from("orders").insert({
+          id: order.id,
+          order_number: order.orderNumber,
+          user_id: order.userId || null,
+          customer_name: order.customerName,
+          customer_phone: order.customerPhone,
+          customer_email: order.customerEmail || null,
+          shipping_address: order.shippingAddress,
+          items: order.items,
+          subtotal: order.subtotal,
+          shipping_fee: order.shippingFee,
+          cod_fee: order.codFee,
+          discount_amount: order.discountAmount,
+          total: order.total,
+          coupon_code: order.couponCode || null,
+          payment_method: order.paymentMethod,
+          payment_status: order.paymentStatus,
+          razorpay_order_id: order.razorpayOrderId || null,
+          order_status: order.orderStatus,
+          notes: order.notes || null,
+          idempotency_key: order.idempotencyKey || null,
+          stock_restored: false,
+        });
+
+        for (const item of order.items) {
+          const prod = await this.getProductById(item.productId);
+          if (prod) {
+            const adj = applyStockAdjustment(prod, item.color, -item.quantity);
+            await sb
+              .from("products")
+              .update({ stock: adj.stock, variants: adj.variants })
+              .eq("id", prod.id);
+          }
+        }
+        return order;
+      }
+    }
+
+    return mutateLocalStore((store) => {
+      store.orders.unshift(order);
+      for (const item of order.items) {
+        const idx = store.products.findIndex((p) => p.id === item.productId);
+        if (idx >= 0) {
+          store.products[idx] = applyStockAdjustment(
+            store.products[idx],
+            item.color,
+            -item.quantity
+          );
+        }
+      }
+      return order;
+    });
+  },
+
+  async updateOrderStatus(
+    orderId: string,
+    patch: {
+      orderStatus?: OrderStatus;
+      paymentStatus?: Order["paymentStatus"];
+      trackingNumber?: string;
+      trackingUrl?: string;
+      razorpayPaymentId?: string;
+    }
+  ): Promise<Order | null> {
+    const shouldRestoreStock = (
+      nextOrderStatus?: OrderStatus,
+      nextPaymentStatus?: Order["paymentStatus"],
+      alreadyRestored?: boolean
+    ) =>
+      !alreadyRestored &&
+      (nextOrderStatus === "cancelled" ||
+        nextOrderStatus === "refunded" ||
+        nextPaymentStatus === "failed");
+
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        const existing = await this.getOrderByNumber(orderId);
+        if (!existing) return null;
+
+        const restore = shouldRestoreStock(
+          patch.orderStatus,
+          patch.paymentStatus,
+          existing.stockRestored
+        );
+
+        const updatePayload: Record<string, unknown> = {
+          updated_at: new Date().toISOString(),
+        };
+        if (patch.orderStatus) updatePayload.order_status = patch.orderStatus;
+        if (patch.paymentStatus) updatePayload.payment_status = patch.paymentStatus;
+        if (patch.trackingNumber !== undefined)
+          updatePayload.tracking_number = patch.trackingNumber;
+        if (patch.trackingUrl !== undefined)
+          updatePayload.tracking_url = patch.trackingUrl;
+        if (patch.razorpayPaymentId !== undefined)
+          updatePayload.razorpay_payment_id = patch.razorpayPaymentId;
+        if (restore) updatePayload.stock_restored = true;
+
+        const { data } = await sb
+          .from("orders")
+          .update(updatePayload)
+          .eq("id", existing.id)
+          .select("*")
+          .single();
+
+        if (restore) {
+          for (const item of existing.items) {
+            const prod = await this.getProductById(item.productId);
+            if (prod) {
+              const adj = applyStockAdjustment(prod, item.color, item.quantity);
+              await sb
+                .from("products")
+                .update({ stock: adj.stock, variants: adj.variants })
+                .eq("id", prod.id);
+            }
+          }
+        }
+        return data ? mapOrderRow(data) : null;
+      }
+    }
+
+    return mutateLocalStore((store) => {
+      const order = store.orders.find(
+        (o) => o.id === orderId || o.orderNumber === orderId
+      );
+      if (!order) return null;
+
+      const restore = shouldRestoreStock(
+        patch.orderStatus,
+        patch.paymentStatus,
+        order.stockRestored
+      );
+
+      if (patch.orderStatus) order.orderStatus = patch.orderStatus;
+      if (patch.paymentStatus) order.paymentStatus = patch.paymentStatus;
+      if (patch.trackingNumber !== undefined)
+        order.trackingNumber = patch.trackingNumber;
+      if (patch.trackingUrl !== undefined) order.trackingUrl = patch.trackingUrl;
+      if (patch.razorpayPaymentId !== undefined)
+        order.razorpayPaymentId = patch.razorpayPaymentId;
+
+      if (restore) {
+        for (const item of order.items) {
+          const idx = store.products.findIndex((p) => p.id === item.productId);
+          if (idx >= 0) {
+            store.products[idx] = applyStockAdjustment(
+              store.products[idx],
+              item.color,
+              item.quantity
+            );
+          }
+        }
+        order.stockRestored = true;
+      }
+
+      order.updatedAt = new Date().toISOString();
+      return order;
+    });
+  },
+
+  async getQueries(): Promise<ContactQuery[]> {
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        const { data } = await sb
+          .from("contact_queries")
+          .select("*")
+          .order("created_at", { ascending: false });
+        if (data) {
+          return data.map((q) => ({
+            id: q.id,
+            name: q.name,
+            phone: q.phone,
+            email: q.email || undefined,
+            department: q.department,
+            subject: q.subject,
+            message: q.message,
+            status: q.status,
+            createdAt: q.created_at,
+          }));
+        }
+      }
+    }
+    return readLocalStore().queries.sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+  },
+
+  async addQuery(
+    input: Omit<ContactQuery, "id" | "status" | "createdAt">
+  ): Promise<ContactQuery> {
+    const query: ContactQuery = {
+      ...input,
+      id: `qry-${crypto.randomUUID().slice(0, 8)}`,
+      status: "new",
+      createdAt: new Date().toISOString(),
+    };
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        await sb.from("contact_queries").insert({
+          id: query.id,
+          name: query.name,
+          phone: query.phone,
+          email: query.email || null,
+          department: query.department,
+          subject: query.subject,
+          message: query.message,
+          status: query.status,
+        });
+        return query;
+      }
+    }
+    return mutateLocalStore((store) => {
+      store.queries.unshift(query);
+      return query;
+    });
+  },
+
+  async updateQueryStatus(
+    id: string,
+    status: ContactQuery["status"]
+  ): Promise<ContactQuery | null> {
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        const { data } = await sb
+          .from("contact_queries")
+          .update({ status })
+          .eq("id", id)
+          .select("*")
+          .single();
+        if (data) {
+          return {
+            id: data.id,
+            name: data.name,
+            phone: data.phone,
+            email: data.email || undefined,
+            department: data.department,
+            subject: data.subject,
+            message: data.message,
+            status: data.status,
+            createdAt: data.created_at,
+          };
+        }
+      }
+    }
+    return mutateLocalStore((store) => {
+      const q = store.queries.find((item) => item.id === id);
+      if (!q) return null;
+      q.status = status;
+      return q;
+    });
+  },
+
+  async addNewsletterSubscriber(contact: string): Promise<boolean> {
+    const clean = contact.trim().toLowerCase();
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        await sb
+          .from("newsletter_subscribers")
+          .upsert({ contact: clean }, { onConflict: "contact" });
+        return true;
+      }
+    }
+    return mutateLocalStore((store) => {
+      if (!store.newsletter.includes(clean)) {
+        store.newsletter.push(clean);
+      }
+      return true;
+    });
+  },
+
+  async userExistsByEmail(email: string): Promise<boolean> {
+    const cleanEmail = email.trim().toLowerCase();
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        const { data } = await sb
+          .from("profiles")
+          .select("id")
+          .eq("email", cleanEmail)
+          .maybeSingle();
+        if (data) return true;
+      }
+    }
+    return readLocalStore().users.some(
+      (u) => u.email.toLowerCase() === cleanEmail
+    );
+  },
+
+  async authenticateUser(
+    email: string,
+    password: string
+  ): Promise<UserProfile | null> {
+    const cleanEmail = email.trim().toLowerCase();
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        const { data: authData, error } = await sb.auth.signInWithPassword({
+          email: cleanEmail,
+          password,
+        });
+        if (!error && authData.user) {
+          const { data: profile } = await sb
+            .from("profiles")
+            .select("*")
+            .eq("id", authData.user.id)
+            .maybeSingle();
+          return {
+            id: authData.user.id,
+            email: cleanEmail,
+            fullName:
+              profile?.full_name ||
+              (authData.user.user_metadata?.full_name as string) ||
+              "Customer",
+            phone:
+              profile?.phone ||
+              (authData.user.user_metadata?.phone as string) ||
+              "",
+            role: profile?.role === "admin" ? "admin" : "customer",
+            addresses: [],
+            wishlist: profile?.wishlist || [],
+            cart: profile?.cart || [],
+            createdAt: authData.user.created_at,
+          };
+        }
+        return null;
+      }
+    }
+
+    const user = readLocalStore().users.find(
+      (u) => u.email.toLowerCase() === cleanEmail
+    );
+    if (!user || !user.passwordHash) return null;
+    const valid = await verifyPassword(password, user.passwordHash);
+    return valid ? user : null;
+  },
+
+  async createUser(input: {
+    email: string;
+    fullName: string;
+    phone: string;
+    password: string;
+  }): Promise<{ user?: UserProfile; error?: string }> {
+    const cleanEmail = input.email.trim().toLowerCase();
+
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        const { data: created, error } = await sb.auth.admin.createUser({
+          email: cleanEmail,
+          password: input.password,
+          email_confirm: true,
+          user_metadata: { full_name: input.fullName, phone: input.phone },
+        });
+        if (error || !created.user) {
+          return { error: error?.message || "Unable to register account." };
+        }
+        await sb.from("profiles").upsert({
+          id: created.user.id,
+          email: cleanEmail,
+          full_name: input.fullName,
+          phone: input.phone,
+          role: "customer",
+          wishlist: [],
+          cart: [],
+        });
+        return {
+          user: {
+            id: created.user.id,
+            email: cleanEmail,
+            fullName: input.fullName,
+            phone: input.phone,
+            role: "customer",
+            addresses: [],
+            wishlist: [],
+            cart: [],
+            createdAt: created.user.created_at,
+          },
+        };
+      }
+    }
+
+    const exists = readLocalStore().users.some(
+      (u) => u.email.toLowerCase() === cleanEmail
+    );
+    if (exists) {
+      return { error: "An account with this email already exists." };
+    }
+    const passwordHash = await hashPassword(input.password);
+    const user: UserProfile = {
+      id: `user-${crypto.randomUUID().slice(0, 8)}`,
+      email: cleanEmail,
+      fullName: input.fullName,
+      phone: input.phone,
+      role: "customer",
+      passwordHash,
+      addresses: [],
+      wishlist: [],
+      cart: [],
+      createdAt: new Date().toISOString(),
+    };
+    mutateLocalStore((store) => {
+      store.users.push(user);
+    });
+    return { user };
+  },
+
+  async getUserById(userId: string): Promise<UserProfile | null> {
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        const [{ data: profile }, { data: addresses }] = await Promise.all([
+          sb.from("profiles").select("*").eq("id", userId).maybeSingle(),
+          sb.from("addresses").select("*").eq("user_id", userId),
+        ]);
+        if (!profile) return null;
+        return {
+          id: profile.id,
+          email: profile.email,
+          fullName: profile.full_name,
+          phone: profile.phone,
+          role: profile.role,
+          addresses: (addresses || []).map((a) => ({
+            id: a.id,
+            label: a.label,
+            fullName: a.full_name,
+            phone: a.phone,
+            line1: a.line1,
+            line2: a.line2 || undefined,
+            landmark: a.landmark || undefined,
+            city: a.city,
+            state: a.state,
+            pincode: a.pincode,
+            isDefault: Boolean(a.is_default),
+          })),
+          wishlist: profile.wishlist || [],
+          cart: profile.cart || [],
+          createdAt: profile.created_at,
+        };
+      }
+    }
+    return readLocalStore().users.find((u) => u.id === userId) || null;
+  },
+
+  async resetUserPassword(email: string, newPassword: string): Promise<boolean> {
+    const cleanEmail = email.trim().toLowerCase();
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        const { data: profile } = await sb
+          .from("profiles")
+          .select("id")
+          .eq("email", cleanEmail)
+          .maybeSingle();
+        if (!profile) return false;
+        const { error } = await sb.auth.admin.updateUserById(profile.id, {
+          password: newPassword,
+        });
+        return !error;
+      }
+    }
+
+    const hash = await hashPassword(newPassword);
+    return mutateLocalStore((store) => {
+      const user = store.users.find((u) => u.email.toLowerCase() === cleanEmail);
+      if (!user) return false;
+      user.passwordHash = hash;
+      return true;
+    });
+  },
+
+  async addUserAddress(
+    userId: string,
+    address: Omit<SavedAddress, "id">
+  ): Promise<SavedAddress | null> {
+    const saved: SavedAddress = {
+      ...address,
+      id: `addr-${crypto.randomUUID().slice(0, 8)}`,
+    };
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        if (saved.isDefault) {
+          await sb
+            .from("addresses")
+            .update({ is_default: false })
+            .eq("user_id", userId);
+        }
+        await sb.from("addresses").insert({
+          id: crypto.randomUUID(),
+          user_id: userId,
+          label: saved.label,
+          full_name: saved.fullName,
+          phone: saved.phone,
+          line1: saved.line1,
+          line2: saved.line2 || null,
+          landmark: saved.landmark || null,
+          city: saved.city,
+          state: saved.state,
+          pincode: saved.pincode,
+          is_default: saved.isDefault,
+        });
+        return saved;
+      }
+    }
+    return mutateLocalStore((store) => {
+      const user = store.users.find((u) => u.id === userId);
+      if (!user) return null;
+      if (saved.isDefault) {
+        user.addresses.forEach((a) => (a.isDefault = false));
+      }
+      user.addresses.push(saved);
+      return saved;
+    });
+  },
+
+  async syncUserCartAndWishlist(
+    userId: string,
+    patch: { cart?: CartItem[]; wishlist?: string[] }
+  ): Promise<{ cart: CartItem[]; wishlist: string[] } | null> {
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        const update: Record<string, unknown> = {};
+        if (patch.cart !== undefined) update.cart = patch.cart;
+        if (patch.wishlist !== undefined) update.wishlist = patch.wishlist;
+        if (Object.keys(update).length > 0) {
+          await sb.from("profiles").update(update).eq("id", userId);
+        }
+        const { data } = await sb
+          .from("profiles")
+          .select("cart, wishlist")
+          .eq("id", userId)
+          .maybeSingle();
+        return {
+          cart: data?.cart || [],
+          wishlist: data?.wishlist || [],
+        };
+      }
+    }
+    return mutateLocalStore((store) => {
+      const user = store.users.find((u) => u.id === userId);
+      if (!user) return null;
+      if (patch.cart !== undefined) user.cart = patch.cart;
+      if (patch.wishlist !== undefined) user.wishlist = patch.wishlist;
+      return {
+        cart: user.cart || [],
+        wishlist: user.wishlist || [],
+      };
+    });
+  },
+};

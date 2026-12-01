@@ -1,0 +1,203 @@
+export type Department = "men" | "women" | "home";
+
+export type OrderStatus =
+  | "pending"
+  | "confirmed"
+  | "shipped"
+  | "delivered"
+  | "cancelled"
+  | "refunded";
+
+export type PaymentMethod = "razorpay" | "cod";
+export type PaymentStatus = "pending" | "paid" | "failed" | "refunded" | "cod_pending";
+
+export interface Category {
+  id: string;
+  name: string;
+  nameHi: string;
+  slug: string;
+  route: string;
+  department: Department;
+  description: string;
+  imageUrl: string;
+  sortOrder: number;
+}
+
+export interface ProductVariant {
+  colorName: string;
+  colorHex: string;
+  skuSuffix: string;
+  stock: number;
+  imageUrl?: string;
+}
+
+export interface Product {
+  id: string;
+  title: string;
+  titleHi?: string;
+  slug: string;
+  sku: string;
+  categorySlug: string;
+  categoryName: string;
+  department: Department;
+  price: number;
+  mrp: number;
+  fabric: string;
+  fabricDetails: string;
+  careInstructions: string;
+  shortDescription: string;
+  description: string;
+  images: string[];
+  sizes: string[];
+  sizeChartType?: "mens-shirt" | "mens-pant" | "mens-kurta" | "unstitched-suit" | "bedsheet" | "none";
+  variants: ProductVariant[];
+  stock: number;
+  tags: string[];
+  isFeatured: boolean;
+  isNewArrival: boolean;
+  isBestSeller: boolean;
+  isActive: boolean;
+  deliveryDaysMin: number;
+  deliveryDaysMax: number;
+  createdAt: string;
+}
+
+export interface CartItem {
+  productId: string;
+  slug: string;
+  title: string;
+  sku: string;
+  image: string;
+  price: number;
+  mrp: number;
+  fabric: string;
+  size: string;
+  color: string;
+  quantity: number;
+  department: Department;
+}
+
+export interface Coupon {
+  id: string;
+  code: string;
+  description: string;
+  discountType: "percentage" | "flat";
+  discountValue: number;
+  minOrderAmount: number;
+  maxDiscount?: number;
+  isActive: boolean;
+  expiresAt?: string;
+}
+
+export interface ShippingAddress {
+  fullName: string;
+  phone: string;
+  email?: string;
+  line1: string;
+  line2?: string;
+  landmark?: string;
+  city: string;
+  state: string;
+  pincode: string;
+}
+
+export interface Order {
+  id: string;
+  orderNumber: string;
+  userId?: string;
+  customerName: string;
+  customerPhone: string;
+  customerEmail?: string;
+  shippingAddress: ShippingAddress;
+  items: CartItem[];
+  subtotal: number;
+  shippingFee: number;
+  codFee: number;
+  discountAmount: number;
+  total: number;
+  couponCode?: string;
+  paymentMethod: PaymentMethod;
+  paymentStatus: PaymentStatus;
+  razorpayOrderId?: string;
+  razorpayPaymentId?: string;
+  orderStatus: OrderStatus;
+  trackingNumber?: string;
+  trackingUrl?: string;
+  notes?: string;
+  idempotencyKey?: string;
+  stockRestored?: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface StoreSettings {
+  brandName: string;
+  tagline: string;
+  address: string;
+  city: string;
+  state: string;
+  pincode: string;
+  whatsappPrimary: string;
+  whatsappWomen: string;
+  phoneMen: string;
+  phoneWomen: string;
+  freeShippingThreshold: number;
+  standardShippingFee: number;
+  codEnabled: boolean;
+  codAllowedPincodes: string[];
+  codFee: number;
+  announcementText: string;
+  heroBadge: string;
+  heroTitle: string;
+  heroSubtitle: string;
+  heroCtaText: string;
+  heroCtaLink: string;
+  promoBannerTitle: string;
+  promoBannerSubtitle: string;
+  promoBannerCode: string;
+  promoBannerActive: boolean;
+}
+
+export interface Banner {
+  id: string;
+  title: string;
+  subtitle: string;
+  ctaText: string;
+  ctaLink: string;
+  imageUrl: string;
+  placement: "hero" | "mid-page" | "festival";
+  isActive: boolean;
+  sortOrder: number;
+}
+
+export interface ContactQuery {
+  id: string;
+  name: string;
+  phone: string;
+  email?: string;
+  department: "men" | "women" | "home" | "order";
+  subject: string;
+  message: string;
+  status: "new" | "in-progress" | "resolved";
+  createdAt: string;
+}
+
+export interface UserProfile {
+  id: string;
+  email: string;
+  fullName: string;
+  phone: string;
+  role: "customer" | "admin";
+  passwordHash?: string;
+  addresses: SavedAddress[];
+  wishlist: string[];
+  cart?: CartItem[];
+  createdAt: string;
+}
+
+export interface SavedAddress extends ShippingAddress {
+  id: string;
+  label: string;
+  isDefault: boolean;
+}
+

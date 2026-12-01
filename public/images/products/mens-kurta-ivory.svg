@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" width="600" height="800">
+  <rect width="600" height="800" fill="#FAF7F2"/>
+  <rect x="24" y="24" width="552" height="752" rx="24" fill="none" stroke="#E5DBC8" stroke-width="1.5"/>
+  
+      <defs>
+        <filter id="sh-menskurtaivorysvg" x="-15%" y="-10%" width="130%" height="130%">
+          <feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#1F1D1A" flood-opacity="0.14"/>
+        </filter>
+      </defs>
+      <g filter="url(#sh-menskurtaivorysvg)">
+        <!-- Folded Pajama Layer -->
+        <rect x="165" y="425" width="315" height="175" rx="16" fill="#6B1D2F" stroke="#D5CBB8" stroke-width="1.5"/>
+        <!-- Folded Kurta Body -->
+        <rect x="115" y="110" width="335" height="430" rx="22" fill="#EFE7D6" stroke="#D8CEBC" stroke-width="1.5"/>
+        <!-- Collar & Placket -->
+        <path d="M225 110 Q282 145 340 110" fill="none" stroke="#C59B27" stroke-width="5"/>
+        <rect x="270" y="128" width="25" height="175" rx="4" fill="#EFE7D6" stroke="#C59B27" stroke-width="2"/>
+        <circle cx="282" cy="162" r="4.5" fill="#C59B27"/>
+        <circle cx="282" cy="198" r="4.5" fill="#C59B27"/>
+        <circle cx="282" cy="234" r="4.5" fill="#C59B27"/>
+        <circle cx="282" cy="270" r="4.5" fill="#C59B27"/>
+        <!-- Pocket Square Accent -->
+        <rect x="155" y="210" width="66" height="72" rx="4" fill="none" stroke="#C59B27" stroke-width="1.8" opacity="0.8"/>
+        <polygon points="164,210 188,188 212,210" fill="#C59B27" opacity="0.9"/>
+      </g>
+    
+  <rect x="90" y="645" width="420" height="92" rx="14" fill="#FFFFFF" fill-opacity="0.88" stroke="#E5DBC8" stroke-width="1"/>
+  <text x="300" y="684" text-anchor="middle" font-family="Georgia, serif" font-size="22" font-weight="700" letter-spacing="2" fill="#1F1D1A">SLUB COTTON-LINEN</text>
+  <text x="300" y="716" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="600" letter-spacing="1" fill="#6B1D2F">Festive Kurta Pajama • R K &amp; Sons</text>
+</svg>
