@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { sendWholesaleInquiryEmail } from "@/lib/email";
 import {
   getBaseWholesaleRatePerMeter,
   getWholesaleTier,
@@ -139,6 +140,7 @@ export async function POST(request: Request) {
     };
 
     const saved = await db.createWholesaleInquiry(inquiry);
+    await sendWholesaleInquiryEmail(saved);
     return NextResponse.json({ inquiry: saved }, { status: 201 });
   } catch (err) {
     console.error("Wholesale inquiry failed:", err);

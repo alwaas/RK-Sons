@@ -3,8 +3,10 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Filter, Search, SlidersHorizontal, X } from "lucide-react";
+import { tUi } from "@/lib/i18n";
 import type { Category, Product } from "@/types/store";
 import { ProductCard } from "./ProductCard";
+import { useStore } from "./StoreProvider";
 
 interface CatalogBrowserProps {
   products: Product[];
@@ -24,6 +26,8 @@ export function CatalogBrowser({
   hideCategoryFilter = false,
 }: CatalogBrowserProps) {
   const searchParams = useSearchParams();
+  const { lang } = useStore();
+  const t = tUi(lang);
   const [query, setQuery] = useState(initialQuery);
   const [category, setCategory] = useState(initialCategory);
   const [fabric, setFabric] = useState("all");
@@ -112,7 +116,7 @@ export function CatalogBrowser({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Filter by name, fabric, SKU..."
+            placeholder={t.filterPlaceholder}
             aria-label="Filter products"
             className="h-11 w-full rounded-xl border border-ivory-300 bg-ivory-50 pl-10 pr-4 text-sm text-ink-900 focus:border-maroon-600 focus:outline-none dark:border-ink-700 dark:bg-[#292320] dark:text-ivory-100"
           />
@@ -125,7 +129,7 @@ export function CatalogBrowser({
             className="inline-flex h-11 items-center gap-2 rounded-xl border border-ivory-300 bg-ivory-50 px-3.5 text-sm font-semibold text-ink-900 hover:bg-ivory-200 dark:border-ink-700 dark:bg-[#292320] dark:text-ivory-100"
           >
             <SlidersHorizontal className="h-4 w-4 text-maroon-600 dark:text-gold-300" />
-            Filters
+            {t.filtersBtn}
           </button>
 
           <select
@@ -270,9 +274,60 @@ export function CatalogBrowser({
         </div>
       )}
 
+      {/* One-Tap Quick Filter Strip (Mobile-Friendly) */}
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={resetFilters}
+          className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+            fabric === "all" && priceRange === "all" && !inStockOnly
+              ? "bg-maroon-600 text-white"
+              : "border border-ivory-300 bg-white text-ink-700 hover:border-maroon-500 dark:border-ink-700 dark:bg-[#201B18] dark:text-ivory-200"
+          }`}
+        >
+          {t.allFabrics}
+        </button>
+        {fabrics.slice(0, 3).map((f) => (
+          <button
+            key={`quick-${f}`}
+            type="button"
+            onClick={() => setFabric(fabric === f ? "all" : f)}
+            className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+              fabric === f
+                ? "bg-maroon-600 text-white"
+                : "border border-ivory-300 bg-white text-ink-700 hover:border-maroon-500 dark:border-ink-700 dark:bg-[#201B18] dark:text-ivory-200"
+            }`}
+          >
+            {f}
+          </button>
+        ))}
+        <button
+          type="button"
+          onClick={() => setPriceRange(priceRange === "under-799" ? "all" : "under-799")}
+          className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+            priceRange === "under-799"
+              ? "bg-maroon-600 text-white"
+              : "border border-ivory-300 bg-white text-ink-700 hover:border-maroon-500 dark:border-ink-700 dark:bg-[#201B18] dark:text-ivory-200"
+          }`}
+        >
+          {t.under800}
+        </button>
+        <button
+          type="button"
+          onClick={() => setInStockOnly((v) => !v)}
+          className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+            inStockOnly
+              ? "bg-maroon-600 text-white"
+              : "border border-ivory-300 bg-white text-ink-700 hover:border-maroon-500 dark:border-ink-700 dark:bg-[#201B18] dark:text-ivory-200"
+          }`}
+        >
+          {t.inStockOnly}
+        </button>
+      </div>
+
       {/* Results Count */}
       <p className="text-sm text-ink-500 dark:text-ink-300">
-        Showing <strong className="text-ink-900 dark:text-ivory-100">{filtered.length}</strong>{" "}
+        {t.showingText} <strong className="text-ink-900 dark:text-ivory-100">{filtered.length}</strong>{" "}
         {filtered.length === 1 ? "product" : "products"}
       </p>
 

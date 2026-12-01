@@ -55,3 +55,9 @@
 - [x] Added bilingual Hindi/English dictionary (`src/lib/i18n.ts`) wired across Cart (`/cart`), Checkout (`/checkout`), Order Tracking (`/orders`), and PDP (`ProductDetailClient`).
 - [x] Upgraded `/admin` with Department Sales & Wholesale Metres Analytics strip, Order status filter + search bar, and per-order expandable Printable Packing Slip (`AdminOrderRow`).
 - [x] Verified `npm run typecheck`, `npm run lint`, `npm test` (14/14), `npm run build` (75 static pages), and live E2E probe (31 routes + all API flows).
+
+### Iteration 12 — Transactional Emails, Quick-Tap Catalog Pills & Health Monitoring
+- [x] Upgraded `src/lib/email.ts` to include item `customNote` in order confirmation emails, added `sendOrderShippedEmail(order)` triggered from `PATCH /api/admin/orders`, and added `sendWholesaleInquiryEmail(inquiry)` triggered from `POST /api/wholesale`.
+- [x] Added mobile-friendly 1-tap quick filter strip + Hindi/English filter labels (`src/lib/i18n.ts`, `src/components/CatalogBrowser.tsx`) and category-level Bulk / Wholesale (8–50 Mtr) shortcut CTA (`src/components/CategoryPageView.tsx`).
+- [x] Added `/api/health` readiness endpoint (`src/app/api/health/route.ts`) reporting active DB mode (`supabase` vs `local-json`), active products, and categories.
+- [x] Verified `npm run typecheck`, `npm run lint`, `npm test` (14/14), `npm run build` (75 static pages), and live E2E probe (32 routes + `/api/health` + all API/Wholesale flows).

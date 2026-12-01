@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { sendOrderShippedEmail } from "@/lib/email";
 import { getCurrentSession, sanitizeText } from "@/lib/security";
 import type { OrderStatus } from "@/types/store";
 
@@ -45,6 +46,9 @@ export async function PATCH(request: Request) {
 
     if (!updated) {
       return NextResponse.json({ error: "Order not found" }, { status: 404 });
+    }
+    if (orderStatus === "shipped") {
+      await sendOrderShippedEmail(updated);
     }
     return NextResponse.json({ order: updated });
   } catch {

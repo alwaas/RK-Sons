@@ -66,7 +66,7 @@ export async function CategoryPageView({
         </p>
 
         {/* Internal Cross-Category Links */}
-        <div className="mt-4 flex flex-wrap gap-2">
+        <div className="mt-4 flex flex-wrap items-center gap-2">
           {categories
             .filter((c) => c.slug !== category.slug)
             .slice(0, 4)
@@ -79,6 +79,12 @@ export async function CategoryPageView({
                 {other.name}
               </Link>
             ))}
+          <Link
+            href="/wholesale"
+            className="rounded-full border border-gold-300 bg-gold-500/15 px-3 py-1 text-xs font-bold text-maroon-700 hover:bg-maroon-600 hover:text-white dark:text-gold-300"
+          >
+            Bulk / Wholesale (8–50 Mtr) →
+          </Link>
         </div>
       </header>
 
