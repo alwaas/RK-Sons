@@ -10,7 +10,9 @@
 - [x] Open Graph & Twitter Card metadata
 - [x] JSON-LD Structured Data: `ClothingStore` / `Organization`, `WebSite` (with SearchAction), `Product` + `Offer` on PDPs, `BreadcrumbList` on categories, `FAQPage` on `/faq`
 - [x] Descriptive `alt` text on all product & banner images
-- [x] Internal cross-category links and `/guides` blog-ready SEO section
+- [x] Internal cross-category links and `/guides` (with interactive Cloth Cut Calculator), `/combos`, and `/wholesale` pages in `sitemap.xml`
+- [x] Google Shopping / Meta Catalog XML Feed (`/api/feed.xml`) and PWA Web App Manifest (`/manifest.webmanifest`)
+- [x] Monitoring readiness endpoint (`/api/health`)
 
 ## Post-Launch Actions for Store Owner
 - [ ] Add `NEXT_PUBLIC_GSC_VERIFICATION` token from [Google Search Console](https://search.google.com/search-console) and submit `https://yourdomain.com/sitemap.xml`

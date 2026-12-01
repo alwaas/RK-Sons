@@ -25,6 +25,9 @@ export default function ReturnPolicyPage() {
         <p>
           <strong>4. Refund Timeline:</strong> Approved refunds for Razorpay orders are credited back to the original UPI/card/bank account within 5–7 business days. Tanda COD refunds are settled via UPI or cash exchange at our showroom.
         </p>
+        <p>
+          <strong>5. Wholesale &amp; Custom-Cut Bulk Orders (8–50 Mtr+):</strong> Fabrics cut to custom lengths (8 Metres or more via our Wholesale Desk) are final sale unless an observable weave defect or short measurement is reported within 48 hours of delivery.
+        </p>
       </div>
     </article>
   );

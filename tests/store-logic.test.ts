@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_STORE_SETTINGS } from "@/lib/constants";
+import { tUi } from "@/lib/i18n";
 import {
   calculateCartTotals,
   calculateCouponDiscount,
@@ -27,7 +28,9 @@ import {
 import {
   createOrderSchema,
   contactQuerySchema,
+  customerCancelOrderSchema,
   reviewInputSchema,
+  savedAddressSchema,
   wholesaleInquirySchema,
 } from "@/lib/validation";
 
@@ -325,6 +328,37 @@ describe("Security, Validation & Sanitization", () => {
       items: [{ productId: "prod-1", colorMix: "Assorted Shades", meters: 24 }],
     });
     expect(goodWholesale.success).toBe(true);
+  });
+
+  it("validates bilingual copy helpers, customer self-cancel schema, and saved addresses", () => {
+    expect(tUi("en").secureCheckout).toBe("Secure Checkout");
+    expect(tUi("hi").bagTitle).toContain("Cart");
+
+    expect(
+      customerCancelOrderSchema.safeParse({
+        orderNumber: "RKS-2026-1001",
+        phone: "9839012345",
+      }).success
+    ).toBe(true);
+    expect(
+      customerCancelOrderSchema.safeParse({
+        orderNumber: "RKS-2026-1001",
+        phone: "123",
+      }).success
+    ).toBe(false);
+
+    expect(
+      savedAddressSchema.safeParse({
+        label: "Shop",
+        fullName: "Ramesh Gupta",
+        phone: "9839012345",
+        line1: "Chintaura Road, Tanda",
+        city: "Tanda",
+        state: "Uttar Pradesh",
+        pincode: "224190",
+        isDefault: true,
+      }).success
+    ).toBe(true);
   });
 });
 

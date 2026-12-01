@@ -386,6 +386,24 @@ export default function CartPage() {
           </div>
         </aside>
       </div>
+
+      {/* Mobile Sticky Checkout Summary Bar */}
+      <div className="fixed bottom-16 left-0 right-0 z-30 flex items-center justify-between gap-3 border-t border-ivory-300 bg-white/95 px-4 py-2.5 shadow-lg backdrop-blur-xs lg:hidden dark:border-ink-700 dark:bg-[#1A1614]/95">
+        <div>
+          <p className="text-[11px] font-medium text-ink-500 dark:text-ink-300">
+            {t.estimatedTotal}
+          </p>
+          <p className="text-base font-extrabold text-maroon-700 dark:text-gold-300">
+            {formatINR(totals.total)}
+          </p>
+        </div>
+        <Link
+          href="/checkout"
+          className="inline-flex h-10 items-center justify-center rounded-xl bg-maroon-600 px-5 text-xs font-bold text-white shadow-sm hover:bg-maroon-700"
+        >
+          {t.proceedCheckout}
+        </Link>
+      </div>
     </div>
   );
 }

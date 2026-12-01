@@ -261,9 +261,24 @@ export function ProductDetailClient({
               <span className="rounded-full bg-maroon-50 px-3 py-1 text-xs font-bold uppercase tracking-wider text-maroon-700 dark:bg-maroon-900/40 dark:text-gold-300">
                 {product.fabric}
               </span>
-              <span className="text-xs font-mono text-ink-500 dark:text-ink-300">
-                SKU: {product.sku}-{activeVariant?.skuSuffix || "STD"}
-              </span>
+              <div className="flex items-center gap-2.5">
+                {initialReviews.length > 0 && (
+                  <a
+                    href="#reviews"
+                    className="rounded-full bg-gold-500/20 px-2.5 py-0.5 text-xs font-bold text-maroon-700 hover:underline dark:text-gold-300"
+                  >
+                    ★{" "}
+                    {(
+                      initialReviews.reduce((s, r) => s + r.rating, 0) /
+                      initialReviews.length
+                    ).toFixed(1)}{" "}
+                    ({initialReviews.length} verified)
+                  </a>
+                )}
+                <span className="text-xs font-mono text-ink-500 dark:text-ink-300">
+                  SKU: {product.sku}-{activeVariant?.skuSuffix || "STD"}
+                </span>
+              </div>
             </div>
 
             <h1 className="mt-2 font-serif text-2xl font-bold leading-snug text-ink-900 sm:text-3xl dark:text-ivory-50">
@@ -645,10 +660,12 @@ export function ProductDetailClient({
       </div>
 
       {/* Verified Customer Reviews */}
-      <ProductReviewsSection
-        productId={product.id}
-        initialReviews={initialReviews}
-      />
+      <div id="reviews">
+        <ProductReviewsSection
+          productId={product.id}
+          initialReviews={initialReviews}
+        />
+      </div>
 
       {/* Related Products */}
       {relatedProducts.length > 0 && (

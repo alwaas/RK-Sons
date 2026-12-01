@@ -23,6 +23,9 @@ export default function TermsPage() {
           <strong>Cash on Delivery:</strong> COD is limited to Tanda and eligible local Ambedkar Nagar PIN codes. We reserve the right to confirm COD orders via phone/WhatsApp prior to dispatch.
         </p>
         <p>
+          <strong>Wholesale / Bulk Quotes (8–50 Mtr MOQ):</strong> Proforma estimates generated on our Wholesale Desk reflect indicative tiered metre rates; final dispatch invoices &amp; transport bilty terms are confirmed by our Tanda store desk prior to shipment.
+        </p>
+        <p>
           <strong>Jurisdiction:</strong> Any disputes are subject to the jurisdiction of courts in Ambedkar Nagar, Uttar Pradesh, India.
         </p>
       </div>

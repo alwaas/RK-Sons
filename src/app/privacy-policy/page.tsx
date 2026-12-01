@@ -23,6 +23,9 @@ export default function PrivacyPolicyPage() {
           <strong>Cookies &amp; Storage:</strong> We use essential browser storage for your shopping cart, wishlist, and secure HTTP-only session cookies for signed-in accounts.
         </p>
         <p>
+          <strong>Wholesale Quotes &amp; Verified Reviews:</strong> Business names, GSTIN (when provided optionally), and transport preferences submitted through our Wholesale Desk are used solely to issue proforma quotes and dispatch bilty shipments. Order numbers submitted for Verified Buyer Reviews are matched privately and never displayed publicly.
+        </p>
+        <p>
           For privacy or data deletion requests, contact us at <strong>support@rkandsons.in</strong> or +91 8887545425.
         </p>
       </div>

@@ -79,3 +79,9 @@
 - [x] Added keyboard `Escape` key and backdrop click dismissal for image zoom and size-chart modals in `src/components/ProductDetailClient.tsx`.
 - [x] Added Google Maps directions & Wholesale 8–50 Mtr shortcut links in `/contact` (`src/app/contact/page.tsx`) and Bilty/Transport Wholesale dispatch section in `/shipping-policy` (`src/app/shipping-policy/page.tsx`).
 - [x] Verified `npm run typecheck`, `npm run lint`, `npm test` (14/14), `npm run build` (76 static pages), and live E2E probe (32 routes + all API flows).
+
+### Iteration 16 — Final Ralph Loop Parity (Policies, Mobile Cart CTA, Review Summary & Docs)
+- [x] Updated `/return-policy`, `/privacy-policy`, and `/terms` with Wholesale custom-cut (8–50 Mtr) & verified review data rules.
+- [x] Added sticky mobile Checkout CTA bar on `/cart` (`src/app/cart/page.tsx`) and verified rating anchor badge on PDP (`src/components/ProductDetailClient.tsx`).
+- [x] Synchronized `docs/ADMIN_GUIDE.md`, `docs/SEO_CHECKLIST.md`, `docs/SECURITY_CHECKLIST.md`, and expanded `tests/store-logic.test.ts` (15 tests).
+- [x] Verified `npm run typecheck`, `npm run lint`, `npm test` (15/15), `npm run build` (76 static pages), and live E2E probe (32 routes + all API flows).
