@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { MapPin, MessageCircle, Phone, Send } from "lucide-react";
 import { useStore } from "@/components/StoreProvider";
 import { buildWhatsAppUrl } from "@/lib/pricing";
@@ -117,6 +118,24 @@ export default function ContactPage() {
               {settings.address} — {settings.pincode}
             </p>
             <p className="mt-1 text-xs text-ink-500">Open All Days: 9:30 AM – 8:30 PM</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <a
+                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                  `${settings.address}, ${settings.pincode}`
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-9 items-center rounded-xl border border-ivory-300 px-3 text-xs font-bold hover:bg-ivory-100 dark:border-ink-700"
+              >
+                Open in Google Maps ↗
+              </a>
+              <Link
+                href="/wholesale"
+                className="inline-flex h-9 items-center rounded-xl bg-maroon-600 px-3 text-xs font-bold text-white hover:bg-maroon-700"
+              >
+                Wholesale / Bulk (8–50 Mtr) →
+              </Link>
+            </div>
           </div>
         </div>
 

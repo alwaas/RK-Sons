@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { HomeShowcaseTabs } from "@/components/HomeShowcaseTabs";
 import { ProductCard } from "@/components/ProductCard";
+import { RecentlyViewedShelf } from "@/components/RecentlyViewedShelf";
 import { db } from "@/lib/db";
 import { buildWhatsAppUrl } from "@/lib/pricing";
 
@@ -314,7 +315,10 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 8. Trust & Heritage Showroom Strip */}
+      {/* 8. Recently Viewed Products (Client-Side Personalization) */}
+      <RecentlyViewedShelf products={products} />
+
+      {/* 9. Trust & Heritage Showroom Strip */}
       <section className="cv-auto mx-auto max-w-7xl px-4 py-8 sm:px-6">
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {[

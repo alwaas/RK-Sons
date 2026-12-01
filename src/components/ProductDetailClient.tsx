@@ -84,6 +84,18 @@ export function ProductDetailClient({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [product.id]);
 
+  useEffect(() => {
+    if (!zoomOpen && !sizeChartOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setZoomOpen(false);
+        setSizeChartOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [zoomOpen, sizeChartOpen]);
+
   const activeVariant =
     product.variants.find((v) => v.colorName === selectedColor) ||
     product.variants[0];
@@ -701,6 +713,7 @@ export function ProductDetailClient({
       {/* Image Zoom Modal */}
       {zoomOpen && (
         <div
+          onClick={() => setZoomOpen(false)}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
           role="dialog"
           aria-modal="true"
@@ -728,12 +741,16 @@ export function ProductDetailClient({
       {/* Size Chart Modal */}
       {sizeChartOpen && sizeChart && (
         <div
+          onClick={() => setSizeChartOpen(false)}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
           role="dialog"
           aria-modal="true"
           aria-label={sizeChart.title}
         >
-          <div className="w-full max-w-xl rounded-3xl bg-white p-6 shadow-2xl dark:bg-[#201B18]">
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-xl rounded-3xl bg-white p-6 shadow-2xl dark:bg-[#201B18]"
+          >
             <div className="flex items-center justify-between border-b border-ivory-200 pb-3 dark:border-ink-700">
               <h3 className="font-serif text-xl font-bold text-ink-900 dark:text-ivory-100">
                 {sizeChart.title}

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { db } from "@/lib/db";
 
 export const revalidate = 60;
@@ -31,7 +32,13 @@ export default async function ShippingPolicyPage() {
         </p>
         <p>
           <strong>4. Order Tracking:</strong> Once shipped, tracking details are updated in your{" "}
-          <a href="/orders" className="font-semibold text-maroon-600 underline">My Orders / Track Order</a> page and shared via WhatsApp ({settings.phoneMen}).
+          <Link href="/orders" className="font-semibold text-maroon-600 underline">My Orders / Track Order</Link> page and shared via WhatsApp ({settings.phoneMen}).
+        </p>
+        <p>
+          <strong>5. Wholesale &amp; Bulk Bilty Dispatch (8–50 Mtr+):</strong>{" "}
+          Bulk orders submitted through our{" "}
+          <Link href="/wholesale" className="font-semibold text-maroon-600 underline">Wholesale Desk</Link>{" "}
+          are dispatched via VRL / TCI Transport Bilty, Pan-India Parcel Courier, or Local Tanda Shop Pickup within 24–48 business hours.
         </p>
       </div>
     </article>

@@ -73,3 +73,9 @@
 - [x] Added direct coupon promo input + 1-tap clickable offer pills inside Checkout (`src/app/checkout/page.tsx`) so "Buy Now" shoppers can apply coupons without visiting `/cart` first.
 - [x] Updated `/about` (`src/app/about/page.tsx`) and `/faq` (`src/app/faq/page.tsx` + `FAQPage` JSON-LD) to include Wholesale 8–50 Mtr slabs and self-cancel info.
 - [x] Verified `npm run typecheck`, `npm run lint`, `npm test` (14/14), `npm run build` (76 static pages), and live E2E probe (32 routes + all API flows).
+
+### Iteration 15 — Recently Viewed Personalization, Modal A11y & Maps/Wholesale Policy Links
+- [x] Built `RecentlyViewedShelf` (`src/components/RecentlyViewedShelf.tsx`) displaying up to 4 recently browsed fabrics on the Home page (`src/app/page.tsx`) with Hindi/English labels.
+- [x] Added keyboard `Escape` key and backdrop click dismissal for image zoom and size-chart modals in `src/components/ProductDetailClient.tsx`.
+- [x] Added Google Maps directions & Wholesale 8–50 Mtr shortcut links in `/contact` (`src/app/contact/page.tsx`) and Bilty/Transport Wholesale dispatch section in `/shipping-policy` (`src/app/shipping-policy/page.tsx`).
+- [x] Verified `npm run typecheck`, `npm run lint`, `npm test` (14/14), `npm run build` (76 static pages), and live E2E probe (32 routes + all API flows).
