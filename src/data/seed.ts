@@ -22,7 +22,7 @@ export const SEED_CATEGORIES: Category[] = [
     department: "men",
     description:
       "Breathable pure cotton, linen-blend, and Oxford shirts & unstitched shirting lengths.",
-    imageUrl: "/images/products/mens-shirt-oxford.svg",
+    imageUrl: "/images/products/mens-shirt-oxford.jpg",
     sortOrder: 2,
   },
   {
@@ -34,7 +34,7 @@ export const SEED_CATEGORIES: Category[] = [
     department: "men",
     description:
       "Festive and daily-wear cotton, slub-linen, and Lucknawi kurta-pajama sets and fabric cuts.",
-    imageUrl: "/images/products/mens-kurta-ivory.svg",
+    imageUrl: "/images/products/mens-kurta-ivory.jpg",
     sortOrder: 3,
   },
   {
@@ -82,7 +82,7 @@ export const SEED_CATEGORIES: Category[] = [
     department: "home",
     description:
       "Reversible cotton dohars, combed cotton bath towels, cushion covers, and everyday home textiles.",
-    imageUrl: "/images/products/home-dohar.svg",
+    imageUrl: "/images/products/home-dohar.jpg",
     sortOrder: 7,
   },
 ];
@@ -312,7 +312,7 @@ export const SEED_PRODUCTS: Product[] = [
     shortDescription: "Crisp sky-blue & ivory 100% cotton shirt suited for office, college, and daily wear.",
     description:
       "Woven from long-staple cotton yarn for softness and durability, our Classic Oxford Shirt delivers a sharp silhouette without trapping heat.",
-    images: ["/images/products/mens-shirt-oxford.svg", "/images/products/mens-shirt-linen.svg"],
+    images: ["/images/products/mens-shirt-oxford.jpg", "/images/products/mens-shirt-linen.svg"],
     sizes: ["M (38)", "L (40)", "XL (42)", "XXL (44)"],
     sizeChartType: "mens-shirt",
     variants: [
@@ -381,7 +381,7 @@ export const SEED_PRODUCTS: Product[] = [
     shortDescription: "Elegant cream cotton-linen kurta pajama with subtle maroon & gold placket trim.",
     description:
       "A timeless festive and pooja wardrobe essential. Cut from breathable slub cotton-linen with neat wooden/gold-tone buttons and a comfortable elastic-drawstring pajama.",
-    images: ["/images/products/mens-kurta-ivory.svg", "/images/products/mens-kurta-maroon.svg"],
+    images: ["/images/products/mens-kurta-ivory.jpg", "/images/products/mens-kurta-maroon.svg"],
     sizes: ["M (38)", "L (40)", "XL (42)", "XXL (44)", "4.50m Unstitched Set"],
     sizeChartType: "mens-kurta",
     variants: [
@@ -518,7 +518,7 @@ export const SEED_PRODUCTS: Product[] = [
     shortDescription: "Lightweight AC-room & summer reversible 3-layer mulmul cotton dohar blanket.",
     description:
       "Soft three-layer mulmul cotton dohar with traditional handblock print on one side and subtle stripe pattern on the reverse. Ideal for AC rooms and mild winters.",
-    images: ["/images/products/home-dohar.svg", "/images/products/bedsheet-floral.svg"],
+    images: ["/images/products/home-dohar.jpg", "/images/products/bedsheet-floral.svg"],
     sizes: ["Single (60×90 in)", "Double (90×100 in)"],
     sizeChartType: "none",
     variants: [

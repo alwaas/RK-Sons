@@ -55,6 +55,7 @@ export function ProductDetailClient({
     recentlyViewed,
     recordViewed,
     settings,
+    lang,
   } = useStore();
 
   const [selectedImage, setSelectedImage] = useState(
@@ -451,7 +452,7 @@ export function ProductDetailClient({
                 className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xl border-2 border-maroon-600 bg-white px-5 text-sm font-bold text-maroon-700 transition hover:bg-maroon-50 disabled:opacity-40 dark:bg-[#201B18] dark:text-gold-300"
               >
                 <ShoppingBag className="h-4 w-4" />
-                Add to Cart
+                {lang === "hi" ? "बैग में जोड़ें" : "Add to Cart"}
               </button>
               <button
                 type="button"
@@ -459,7 +460,7 @@ export function ProductDetailClient({
                 onClick={handleBuyNow}
                 className="inline-flex h-12 flex-1 items-center justify-center rounded-xl bg-maroon-600 px-5 text-sm font-bold text-white shadow-md transition hover:bg-maroon-700 disabled:opacity-40"
               >
-                Buy Now
+                {lang === "hi" ? "अभी खरीदें" : "Buy Now"}
               </button>
               <button
                 type="button"

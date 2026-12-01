@@ -10,6 +10,7 @@ import {
   LogOut,
   Package,
   Plus,
+  Printer,
   RefreshCw,
   Save,
   ShieldCheck,
@@ -71,6 +72,8 @@ export default function AdminDashboardPage() {
   const [tab, setTab] = useState<
     "products" | "orders" | "coupons" | "banners" | "settings" | "queries" | "reviews" | "wholesale"
   >("products");
+  const [orderFilter, setOrderFilter] = useState<"all" | OrderStatus>("all");
+  const [orderSearch, setOrderSearch] = useState("");
 
   // Product editor state
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -595,6 +598,46 @@ export default function AdminDashboardPage() {
         ))}
       </div>
 
+      {/* Department & Wholesale Quick Analytics */}
+      {(() => {
+        const validOrders = data.orders.filter(
+          (o) => o.orderStatus !== "cancelled" && o.orderStatus !== "refunded"
+        );
+        const deptSales = { men: 0, women: 0, home: 0 };
+        validOrders.forEach((o) =>
+          o.items.forEach((item) => {
+            deptSales[item.department] =
+              (deptSales[item.department] || 0) + item.price * item.quantity;
+          })
+        );
+        const wholesaleMeters = (data.wholesaleInquiries || []).reduce(
+          (s, w) => s + w.totalMeters,
+          0
+        );
+        return (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="rounded-2xl border border-ivory-300 bg-ivory-50 p-3.5 text-xs dark:border-ink-700/60 dark:bg-[#201B18]">
+              <p className="text-ink-500">Men&apos;s Dept Sales</p>
+              <p className="mt-0.5 text-base font-extrabold">{formatINR(deptSales.men)}</p>
+            </div>
+            <div className="rounded-2xl border border-ivory-300 bg-ivory-50 p-3.5 text-xs dark:border-ink-700/60 dark:bg-[#201B18]">
+              <p className="text-ink-500">Women&apos;s Suits Sales</p>
+              <p className="mt-0.5 text-base font-extrabold">{formatINR(deptSales.women)}</p>
+            </div>
+            <div className="rounded-2xl border border-ivory-300 bg-ivory-50 p-3.5 text-xs dark:border-ink-700/60 dark:bg-[#201B18]">
+              <p className="text-ink-500">Home &amp; Bedsheets</p>
+              <p className="mt-0.5 text-base font-extrabold">{formatINR(deptSales.home)}</p>
+            </div>
+            <div className="rounded-2xl border border-gold-300/60 bg-ivory-50 p-3.5 text-xs dark:border-gold-400/30 dark:bg-[#201B18]">
+              <p className="text-ink-500">Wholesale Quotes Demand</p>
+              <p className="mt-0.5 text-base font-extrabold text-maroon-700 dark:text-gold-300">
+                {wholesaleMeters} Mtr ({data.wholesaleInquiries?.length || 0} quotes)
+              </p>
+            </div>
+          </div>
+        );
+      })()}
+
       {/* Navigation Tabs */}
       <div className="flex flex-wrap gap-2 border-b border-ivory-300 pb-3 dark:border-ink-700">
         {(
@@ -983,13 +1026,51 @@ export default function AdminDashboardPage() {
       {/* TAB 2: ORDERS */}
       {tab === "orders" && (
         <div className="space-y-4">
-          {data.orders.map((order) => (
-            <AdminOrderRow
-              key={order.id}
-              order={order}
-              onSave={handleUpdateOrder}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-ivory-300 bg-white p-3.5 shadow-card dark:border-ink-700/60 dark:bg-[#201B18]">
+            <div className="flex flex-wrap gap-1.5">
+              {(["all", "pending", "confirmed", "shipped", "delivered", "cancelled"] as const).map(
+                (st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => setOrderFilter(st)}
+                    className={`rounded-xl px-3 py-1.5 text-xs font-bold capitalize transition ${
+                      orderFilter === st
+                        ? "bg-maroon-600 text-white"
+                        : "bg-ivory-100 text-ink-700 hover:bg-ivory-200 dark:bg-[#292320] dark:text-ivory-200"
+                    }`}
+                  >
+                    {st}
+                  </button>
+                )
+              )}
+            </div>
+            <input
+              type="search"
+              value={orderSearch}
+              onChange={(e) => setOrderSearch(e.target.value)}
+              placeholder="Search order no., name, phone..."
+              className="h-9 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-xs sm:w-64 dark:border-ink-700 dark:bg-[#292320]"
             />
-          ))}
+          </div>
+
+          {data.orders
+            .filter((o) => {
+              if (orderFilter !== "all" && o.orderStatus !== orderFilter) return false;
+              const q = orderSearch.trim().toLowerCase();
+              if (q) {
+                const hay = `${o.orderNumber} ${o.customerName} ${o.customerPhone} ${o.shippingAddress.city}`.toLowerCase();
+                if (!hay.includes(q)) return false;
+              }
+              return true;
+            })
+            .map((order) => (
+              <AdminOrderRow
+                key={order.id}
+                order={order}
+                onSave={handleUpdateOrder}
+              />
+            ))}
         </div>
       )}
 
@@ -1530,9 +1611,10 @@ function AdminOrderRow({
   const [status, setStatus] = useState<OrderStatus>(order.orderStatus);
   const [tracking, setTracking] = useState(order.trackingNumber || "");
   const [trackingUrl, setTrackingUrl] = useState(order.trackingUrl || "");
+  const [showSlip, setShowSlip] = useState(false);
 
   return (
-    <div className="rounded-2xl border border-ivory-300 bg-white p-4 shadow-card dark:border-ink-700/60 dark:bg-[#201B18]">
+    <div className="rounded-2xl border border-ivory-300 bg-white p-4 shadow-card space-y-3 dark:border-ink-700/60 dark:bg-[#201B18]">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="inline-flex items-center gap-2 font-mono font-bold text-maroon-700 dark:text-gold-300">
@@ -1546,6 +1628,14 @@ function AdminOrderRow({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowSlip((v) => !v)}
+            className="inline-flex h-9 items-center gap-1 rounded-xl border border-ivory-300 px-3 text-xs font-bold hover:bg-ivory-100 dark:border-ink-700"
+          >
+            <Printer className="h-3.5 w-3.5 text-maroon-600" />
+            {showSlip ? "Hide Slip" : "Packing Slip"}
+          </button>
           <input
             value={tracking}
             onChange={(e) => setTracking(e.target.value)}
@@ -1580,6 +1670,38 @@ function AdminOrderRow({
           </button>
         </div>
       </div>
+
+      {showSlip && (
+        <div className="rounded-xl border border-ivory-200 bg-ivory-50 p-3.5 text-xs space-y-2 dark:border-ink-700 dark:bg-[#292320]">
+          <div className="flex items-center justify-between">
+            <p className="font-bold text-ink-900 dark:text-ivory-100">
+              Ship To: {order.shippingAddress.fullName}, {order.shippingAddress.line1},{" "}
+              {order.shippingAddress.city}, {order.shippingAddress.state} —{" "}
+              {order.shippingAddress.pincode}
+            </p>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="rounded-lg bg-ink-900 px-2.5 py-1 text-[11px] font-bold text-white print:hidden"
+            >
+              Print
+            </button>
+          </div>
+          <ul className="space-y-1 text-ink-700 dark:text-ink-200">
+            {order.items.map((item, idx) => (
+              <li key={idx}>
+                • {item.sku} — {item.title} ({item.color}, {item.size}) × {item.quantity}
+                {item.customNote ? ` [Tailoring Note: ${item.customNote}]` : ""}
+              </li>
+            ))}
+          </ul>
+          {order.notes && (
+            <p className="text-maroon-700 dark:text-gold-300">
+              <strong>Order Delivery Note:</strong> {order.notes}
+            </p>
+          )}
+        </div>
+      )}
     </div>
   );
 }

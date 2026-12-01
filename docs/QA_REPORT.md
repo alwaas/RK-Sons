@@ -1,7 +1,7 @@
 # R K & Sons — QA & Verification Report
 
 **Tested Build:** Next.js `15.5.29` (App Router + TypeScript)
-**Test Date:** 2026-12-01
+**Test Date:** 2026-12-02
 
 ---
 

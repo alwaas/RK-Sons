@@ -49,3 +49,9 @@
 - [x] Added Wholesale MOQ (Metres) & Base Rate fields per product and **Wholesale / Bulk** moderation + CSV export tab in `/admin`.
 - [x] Upgraded Storefront UX: Variant-level stock check on `POST /api/orders`, cart line separation & inline edit for `customNote`, 1-click Available Coupon pills (`GET /api/coupons/validate`), PIN auto-fill for Indian City/State on Checkout & Account, Saved Address Add/Delete (`/account` + `/api/account/addresses`), Customer Self-Cancel (`POST /api/orders/cancel`) & 1-click Buy Again (`/orders`), swatch image switch (`ProductCard`), and PDP Bulk Rate preview.
 - [x] Verified `npm run typecheck`, `npm run lint`, `npm test` (14/14), `npm run build` (75 static pages), and live E2E probe (31 routes + all API/Wholesale/Cancel flows).
+
+### Iteration 11 — Studio Photography, Bilingual UI Dictionary & Admin Analytics
+- [x] Generated and integrated studio product photography for Men's Oxford Shirts (`mens-shirt-oxford.jpg`), Ivory Kurta Pajama (`mens-kurta-ivory.jpg`), and Home Dohars/Linens (`home-dohar.jpg`) into `src/data/seed.ts` categories and catalog items.
+- [x] Added bilingual Hindi/English dictionary (`src/lib/i18n.ts`) wired across Cart (`/cart`), Checkout (`/checkout`), Order Tracking (`/orders`), and PDP (`ProductDetailClient`).
+- [x] Upgraded `/admin` with Department Sales & Wholesale Metres Analytics strip, Order status filter + search bar, and per-order expandable Printable Packing Slip (`AdminOrderRow`).
+- [x] Verified `npm run typecheck`, `npm run lint`, `npm test` (14/14), `npm run build` (75 static pages), and live E2E probe (31 routes + all API flows).

@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { MessageCircle, Minus, Plus, ShoppingBag, Tag, Trash2, Truck } from "lucide-react";
 import { useStore } from "@/components/StoreProvider";
+import { tUi } from "@/lib/i18n";
 import { buildWhatsAppUrl, calculateCartTotals, formatINR } from "@/lib/pricing";
 
 interface PublicCouponHint {
@@ -23,8 +24,10 @@ export default function CartPage() {
     appliedCoupon,
     setAppliedCoupon,
     settings,
+    lang,
     showToast,
   } = useStore();
+  const t = tUi(lang);
 
   const [couponInput, setCouponInput] = useState(appliedCoupon?.code || "");
   const [checkingCoupon, setCheckingCoupon] = useState(false);
@@ -101,14 +104,14 @@ export default function CartPage() {
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="font-serif text-3xl font-bold text-ink-900 dark:text-ivory-50">
-          Shopping Cart ({cart.reduce((s, c) => s + c.quantity, 0)})
+          {t.bagTitle} ({cart.reduce((s, c) => s + c.quantity, 0)})
         </h1>
         <button
           type="button"
           onClick={clearCart}
           className="text-xs font-semibold text-ink-500 underline hover:text-red-600 dark:text-ink-300"
         >
-          Clear All Items
+          {t.clearBag}
         </button>
       </div>
 
@@ -118,12 +121,12 @@ export default function CartPage() {
           <Truck className="h-4 w-4 text-maroon-600 dark:text-gold-300" />
           {totals.qualifiesFreeShipping ? (
             <span className="text-emerald-700 font-semibold dark:text-emerald-400">
-              Congratulations! Your order qualifies for FREE Pan-India Shipping.
+              {t.freeShipUnlocked}
             </span>
           ) : (
             <span>
-              Add <strong>{formatINR(totals.freeShippingRemaining)}</strong> more to unlock{" "}
-              <strong>FREE Pan-India Shipping</strong> (otherwise flat {formatINR(settings.standardShippingFee)}).
+              {t.freeShipPromptPre} <strong>{formatINR(totals.freeShippingRemaining)}</strong>{" "}
+              {t.freeShipPromptPost} (otherwise flat {formatINR(settings.standardShippingFee)}).
             </span>
           )}
         </div>
@@ -256,13 +259,13 @@ export default function CartPage() {
         <aside className="space-y-4 lg:col-span-4">
           <div className="rounded-2xl border border-ivory-300 bg-white p-5 shadow-card dark:border-ink-700/60 dark:bg-[#201B18]">
             <h2 className="font-serif text-xl font-bold text-ink-900 dark:text-ivory-100">
-              Order Summary
+              {t.orderSummary}
             </h2>
 
             {/* Coupon Form */}
             <form onSubmit={handleApplyCoupon} className="mt-4">
               <label className="text-xs font-bold uppercase tracking-wider text-ink-500">
-                Have a Coupon Code?
+                {t.haveCoupon}
               </label>
               <div className="mt-1.5 flex gap-2">
                 <div className="relative flex-1">
@@ -354,7 +357,7 @@ export default function CartPage() {
               href="/checkout"
               className="mt-5 inline-flex h-12 w-full items-center justify-center rounded-xl bg-maroon-600 text-sm font-bold text-white shadow-md hover:bg-maroon-700"
             >
-              Proceed to Checkout →
+              {t.proceedCheckout}
             </Link>
 
             <a
@@ -374,7 +377,7 @@ export default function CartPage() {
               className="mt-2.5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#15803D] text-xs font-bold text-white hover:bg-[#166534]"
             >
               <MessageCircle className="h-4 w-4" />
-              Share Entire Bag on WhatsApp
+              {t.shareWhatsappBag}
             </a>
 
             <p className="mt-3 text-center text-xs text-ink-500 dark:text-ink-300">

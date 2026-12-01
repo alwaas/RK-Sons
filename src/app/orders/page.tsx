@@ -4,13 +4,15 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, PackageSearch, RotateCcw, Truck, XCircle } from "lucide-react";
 import { useStore } from "@/components/StoreProvider";
+import { tUi } from "@/lib/i18n";
 import { formatINR } from "@/lib/pricing";
 import type { Order } from "@/types/store";
 
 const STATUS_STEPS = ["pending", "confirmed", "shipped", "delivered"] as const;
 
 export default function OrdersPage() {
-  const { addToCart, showToast } = useStore();
+  const { addToCart, showToast, lang } = useStore();
+  const t = tUi(lang);
   const [orderNumber, setOrderNumber] = useState("");
   const [phone, setPhone] = useState("");
   const [trackedOrder, setTrackedOrder] = useState<Order | null>(null);
@@ -87,7 +89,7 @@ export default function OrdersPage() {
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 space-y-10">
       <div>
         <h1 className="font-serif text-3xl font-bold text-ink-900 dark:text-ivory-50">
-          Track Your Order / My Orders
+          {t.trackOrderHeading}
         </h1>
         <p className="mt-1 text-sm text-ink-600 dark:text-ink-300">
           Enter your Order Number (for example, <code>RKS-2026-1001</code> with phone <code>9839012345</code>) to check live status.

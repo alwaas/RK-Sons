@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useStore } from "@/components/StoreProvider";
 import { INDIAN_STATES } from "@/lib/constants";
+import { tUi } from "@/lib/i18n";
 import {
   calculateCartTotals,
   formatINR,
@@ -33,7 +34,8 @@ declare global {
 
 export default function CheckoutPage() {
   const router = useRouter();
-  const { cart, appliedCoupon, settings, clearCart, showToast } = useStore();
+  const { cart, appliedCoupon, settings, clearCart, showToast, lang } = useStore();
+  const t = tUi(lang);
 
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
@@ -268,7 +270,7 @@ export default function CheckoutPage() {
       <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="font-serif text-3xl font-bold text-ink-900 dark:text-ivory-50">
-            Secure Checkout
+            {t.secureCheckout}
           </h1>
           <p className="text-xs text-ink-500 dark:text-ink-300">
             Guest checkout enabled • No account required
@@ -294,7 +296,7 @@ export default function CheckoutPage() {
         <div className="space-y-6 lg:col-span-7">
           <section className="rounded-3xl border border-ivory-300 bg-white p-5 sm:p-6 shadow-card dark:border-ink-700/60 dark:bg-[#201B18]">
             <h2 className="font-serif text-xl font-bold text-ink-900 dark:text-ivory-100">
-              1. Delivery Address (पूरा पता)
+              {t.deliveryAddress}
             </h2>
 
             {savedAddresses.length > 0 && (
@@ -479,7 +481,7 @@ export default function CheckoutPage() {
           {/* Payment Method */}
           <section className="rounded-3xl border border-ivory-300 bg-white p-5 sm:p-6 shadow-card dark:border-ink-700/60 dark:bg-[#201B18]">
             <h2 className="font-serif text-xl font-bold text-ink-900 dark:text-ivory-100">
-              2. Payment Method
+              {t.paymentMethod}
             </h2>
 
             <div className="mt-4 space-y-3">
@@ -551,7 +553,7 @@ export default function CheckoutPage() {
         <aside className="lg:col-span-5">
           <div className="sticky top-24 rounded-3xl border border-ivory-300 bg-white p-5 sm:p-6 shadow-card dark:border-ink-700/60 dark:bg-[#201B18]">
             <h2 className="font-serif text-xl font-bold text-ink-900 dark:text-ivory-100">
-              Order Review ({cart.reduce((s, i) => s + i.quantity, 0)} items)
+              {t.orderReview} ({cart.reduce((s, i) => s + i.quantity, 0)} items)
             </h2>
 
             <ul className="mt-4 max-h-64 space-y-3 overflow-y-auto pr-1 text-sm">
