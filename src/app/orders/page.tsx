@@ -2,19 +2,53 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, PackageSearch, Truck } from "lucide-react";
+import { CheckCircle2, PackageSearch, RotateCcw, Truck, XCircle } from "lucide-react";
+import { useStore } from "@/components/StoreProvider";
 import { formatINR } from "@/lib/pricing";
 import type { Order } from "@/types/store";
 
 const STATUS_STEPS = ["pending", "confirmed", "shipped", "delivered"] as const;
 
 export default function OrdersPage() {
+  const { addToCart, showToast } = useStore();
   const [orderNumber, setOrderNumber] = useState("");
   const [phone, setPhone] = useState("");
   const [trackedOrder, setTrackedOrder] = useState<Order | null>(null);
   const [myOrders, setMyOrders] = useState<Order[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  const handleCancelOrder = async (order: Order) => {
+    const res = await fetch("/api/orders/cancel", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        orderNumber: order.orderNumber,
+        phone: phone || order.customerPhone,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      showToast(data.error || "Unable to cancel order", "error");
+      return;
+    }
+    showToast(`Order ${order.orderNumber} cancelled`, "info");
+    if (trackedOrder?.id === order.id && data.order) {
+      setTrackedOrder(data.order);
+    }
+    if (data.order) {
+      setMyOrders((prev) =>
+        prev.map((o) => (o.id === order.id ? data.order : o))
+      );
+    }
+  };
+
+  const handleReorder = (order: Order) => {
+    order.items.forEach((item, idx) => {
+      addToCart(item, { openDrawer: idx === order.items.length - 1 });
+    });
+    showToast(`Added ${order.items.length} item(s) back to your bag`);
+  };
 
   useEffect(() => {
     fetch("/api/orders/track")
@@ -99,7 +133,13 @@ export default function OrdersPage() {
         </p>
       )}
 
-      {trackedOrder && <OrderCard order={trackedOrder} />}
+      {trackedOrder && (
+        <OrderCard
+          order={trackedOrder}
+          onCancel={handleCancelOrder}
+          onReorder={handleReorder}
+        />
+      )}
 
       {/* Logged-in Orders */}
       <section className="space-y-4">
@@ -118,7 +158,12 @@ export default function OrdersPage() {
         ) : (
           <div className="space-y-4">
             {myOrders.map((order) => (
-              <OrderCard key={order.id} order={order} />
+              <OrderCard
+                key={order.id}
+                order={order}
+                onCancel={handleCancelOrder}
+                onReorder={handleReorder}
+              />
             ))}
           </div>
         )}
@@ -127,7 +172,15 @@ export default function OrdersPage() {
   );
 }
 
-function OrderCard({ order }: { order: Order }) {
+function OrderCard({
+  order,
+  onCancel,
+  onReorder,
+}: {
+  order: Order;
+  onCancel: (o: Order) => void;
+  onReorder: (o: Order) => void;
+}) {
   const stepIdx = STATUS_STEPS.indexOf(
     order.orderStatus as (typeof STATUS_STEPS)[number]
   );
@@ -198,9 +251,31 @@ function OrderCard({ order }: { order: Order }) {
         {order.items.map((item, idx) => (
           <li key={idx}>
             • {item.title} ({item.color}, {item.size}) × {item.quantity}
+            {item.customNote ? ` — Note: ${item.customNote}` : ""}
           </li>
         ))}
       </ul>
+
+      <div className="mt-4 flex flex-wrap gap-2.5 border-t border-ivory-200 pt-3 dark:border-ink-700/60">
+        <button
+          type="button"
+          onClick={() => onReorder(order)}
+          className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-maroon-600 px-3.5 text-xs font-bold text-white hover:bg-maroon-700"
+        >
+          <RotateCcw className="h-3.5 w-3.5" />
+          Buy Again
+        </button>
+        {order.orderStatus === "pending" && (
+          <button
+            type="button"
+            onClick={() => onCancel(order)}
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-red-300 bg-red-50 px-3.5 text-xs font-bold text-red-700 hover:bg-red-100"
+          >
+            <XCircle className="h-3.5 w-3.5" />
+            Cancel Order
+          </button>
+        )}
+      </div>
     </div>
   );
 }

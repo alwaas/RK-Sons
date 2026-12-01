@@ -23,8 +23,11 @@ import { SIZE_CHARTS } from "@/lib/constants";
 import {
   buildWhatsAppUrl,
   formatINR,
+  getBaseWholesaleRatePerMeter,
   getDiscountPercent,
+  getWholesaleTier,
   isCodAvailableForPincode,
+  WHOLESALE_MIN_METERS,
 } from "@/lib/pricing";
 import type { Product, ProductReview } from "@/types/store";
 import { ProductCard } from "./ProductCard";
@@ -369,7 +372,49 @@ export function ProductDetailClient({
               placeholder="e.g. Include matching cotton lining / extra 0.25m cut / gift wrap"
               className="mt-1.5 h-10 w-full rounded-xl border border-ivory-300 bg-white px-3.5 text-xs text-ink-900 dark:border-ink-700 dark:bg-[#201B18] dark:text-ivory-100"
             />
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {["2.50m Top Cut", "Include Cotton Lining", "Gift Wrap"].map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => setCustomNote(preset)}
+                  className="rounded-full border border-ivory-300 bg-ivory-50 px-2.5 py-0.5 text-[11px] font-medium text-ink-700 hover:border-maroon-500 hover:text-maroon-700 dark:border-ink-700 dark:bg-[#292320] dark:text-ivory-200"
+                >
+                  + {preset}
+                </button>
+              ))}
+            </div>
           </div>
+
+          {/* Wholesale / Bulk Metre Preview (8–50 Mtr MOQ) */}
+          {(() => {
+            const moq = Math.max(
+              WHOLESALE_MIN_METERS,
+              product.wholesaleMoqMeters || WHOLESALE_MIN_METERS
+            );
+            const baseRate = getBaseWholesaleRatePerMeter(product);
+            const starterTier = getWholesaleTier(moq, baseRate, moq);
+            const topTier = getWholesaleTier(35, baseRate, moq);
+            return (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gold-300/60 bg-ivory-50 p-3.5 text-xs dark:border-gold-400/30 dark:bg-[#292320]">
+                <div>
+                  <p className="font-bold text-maroon-700 dark:text-gold-300">
+                    Wholesale / Bulk Cut ({moq} – 50 Mtr MOQ)
+                  </p>
+                  <p className="mt-0.5 text-ink-600 dark:text-ink-300">
+                    {moq}–19 Mtr: <strong>{formatINR(starterTier.unitRatePerMeter)}/m</strong> • 35–50 Mtr:{" "}
+                    <strong>{formatINR(topTier.unitRatePerMeter)}/m</strong>
+                  </p>
+                </div>
+                <Link
+                  href={`/wholesale?product=${encodeURIComponent(product.slug)}`}
+                  className="inline-flex h-8 items-center rounded-lg bg-maroon-600 px-3 text-[11px] font-bold text-white hover:bg-maroon-700"
+                >
+                  Request Bulk Quote →
+                </Link>
+              </div>
+            );
+          })()}
 
           {/* Quantity + Desktop Action Buttons */}
           <div className="space-y-3">

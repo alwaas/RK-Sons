@@ -8,17 +8,27 @@ export async function GET() {
     return NextResponse.json({ error: "Admin access required" }, { status: 403 });
   }
 
-  const [products, categories, orders, coupons, banners, settings, queries, reviews] =
-    await Promise.all([
-      db.getProducts({ includeInactive: true }),
-      db.getCategories(),
-      db.getOrders(),
-      db.getCoupons(),
-      db.getBanners(),
-      db.getSettings(),
-      db.getQueries(),
-      db.getAllReviews(),
-    ]);
+  const [
+    products,
+    categories,
+    orders,
+    coupons,
+    banners,
+    settings,
+    queries,
+    reviews,
+    wholesaleInquiries,
+  ] = await Promise.all([
+    db.getProducts({ includeInactive: true }),
+    db.getCategories(),
+    db.getOrders(),
+    db.getCoupons(),
+    db.getBanners(),
+    db.getSettings(),
+    db.getQueries(),
+    db.getAllReviews(),
+    db.getWholesaleInquiries(),
+  ]);
 
   const totalRevenue = orders
     .filter((o) => o.orderStatus !== "cancelled" && o.orderStatus !== "refunded")
@@ -47,5 +57,6 @@ export async function GET() {
     settings,
     queries,
     reviews,
+    wholesaleInquiries,
   });
 }

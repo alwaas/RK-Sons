@@ -19,6 +19,7 @@ import type {
   ProductReview,
   StoreSettings,
   UserProfile,
+  WholesaleInquiry,
 } from "@/types/store";
 
 export interface LocalStoreData {
@@ -28,6 +29,7 @@ export interface LocalStoreData {
   banners: Banner[];
   orders: Order[];
   reviews: ProductReview[];
+  wholesaleInquiries: WholesaleInquiry[];
   settings: StoreSettings;
   queries: ContactQuery[];
   newsletter: string[];
@@ -52,6 +54,40 @@ function createInitialStore(): LocalStoreData {
     banners: SEED_BANNERS,
     orders: SEED_ORDERS,
     reviews: [],
+    wholesaleInquiries: [
+      {
+        id: "ws-seed-1",
+        inquiryNumber: "RKS-WS-2026-2001",
+        businessName: "Awasthi Vastra Kendra",
+        contactName: "Sandeep Awasthi",
+        phone: "9839067890",
+        city: "Akbarpur",
+        state: "Uttar Pradesh",
+        pincode: "224122",
+        department: "women",
+        transportPreference: "Local Tanda Pickup",
+        items: [
+          {
+            productId: "prod-1",
+            slug: "jaipur-floral-pure-cambric-cotton-suit",
+            title: "Jaipur Floral Pure Cambric 60×60 Cotton Unstitched Suit",
+            sku: "RKS-WCS-001",
+            fabric: "100% Pure Cambric 60×60 Cotton",
+            colorMix: "Royal Maroon & Emerald Mix",
+            meters: 24,
+            unitRatePerMeter: 112,
+            tierLabel: "20–34 Mtr (20% Bulk Slab)",
+            lineTotal: 2688,
+          },
+        ],
+        totalMeters: 24,
+        estimatedTotal: 2688,
+        status: "new",
+        notes: "Require assorted floral shade lot before next week bazaar.",
+        createdAt: "2026-11-28T10:30:00.000Z",
+        updatedAt: "2026-11-28T10:30:00.000Z",
+      },
+    ],
     settings: DEFAULT_STORE_SETTINGS,
     queries: [
       {

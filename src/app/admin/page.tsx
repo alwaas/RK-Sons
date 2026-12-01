@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
   Archive,
+  Building2,
   Download,
   Edit3,
   Image as ImageIcon,
@@ -32,6 +33,8 @@ import type {
   ProductReview,
   ProductVariant,
   StoreSettings,
+  WholesaleInquiry,
+  WholesaleInquiryStatus,
 } from "@/types/store";
 
 interface AdminOverview {
@@ -51,6 +54,7 @@ interface AdminOverview {
   settings: StoreSettings;
   queries: ContactQuery[];
   reviews: ProductReview[];
+  wholesaleInquiries: WholesaleInquiry[];
 }
 
 export default function AdminDashboardPage() {
@@ -65,7 +69,7 @@ export default function AdminDashboardPage() {
   const [loginError, setLoginError] = useState("");
 
   const [tab, setTab] = useState<
-    "products" | "orders" | "coupons" | "banners" | "settings" | "queries" | "reviews"
+    "products" | "orders" | "coupons" | "banners" | "settings" | "queries" | "reviews" | "wholesale"
   >("products");
 
   // Product editor state
@@ -90,6 +94,8 @@ export default function AdminDashboardPage() {
   const [pNew, setPNew] = useState(true);
   const [pBest, setPBest] = useState(false);
   const [pActive, setPActive] = useState(true);
+  const [pWholesaleMoq, setPWholesaleMoq] = useState("8");
+  const [pWholesaleRate, setPWholesaleRate] = useState("");
   const [savingProduct, setSavingProduct] = useState(false);
   const [uploadingImg, setUploadingImg] = useState(false);
 
@@ -183,6 +189,8 @@ export default function AdminDashboardPage() {
     setPNew(true);
     setPBest(false);
     setPActive(true);
+    setPWholesaleMoq("8");
+    setPWholesaleRate("");
   };
 
   const startEditProduct = (p: Product) => {
@@ -206,6 +214,8 @@ export default function AdminDashboardPage() {
     setPNew(p.isNewArrival);
     setPBest(p.isBestSeller);
     setPActive(p.isActive);
+    setPWholesaleMoq(String(p.wholesaleMoqMeters ?? 8));
+    setPWholesaleRate(p.wholesaleRatePerMeter ? String(p.wholesaleRatePerMeter) : "");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -266,6 +276,8 @@ export default function AdminDashboardPage() {
         isNewArrival: pNew,
         isBestSeller: pBest,
         isActive: pActive,
+        wholesaleMoqMeters: Math.max(8, Math.min(50, Number(pWholesaleMoq) || 8)),
+        wholesaleRatePerMeter: pWholesaleRate ? Number(pWholesaleRate) : undefined,
       };
 
       const url = editingId ? `/api/products/${editingId}` : "/api/products";
@@ -431,6 +443,40 @@ export default function AdminDashboardPage() {
     }
   };
 
+  const handleSaveWholesale = async (
+    id: string,
+    status: WholesaleInquiryStatus,
+    quotedTotal: string,
+    adminNotes: string
+  ) => {
+    const res = await fetch("/api/admin/wholesale", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        id,
+        status,
+        quotedTotal: quotedTotal ? Number(quotedTotal) : undefined,
+        adminNotes,
+      }),
+    });
+    if (res.ok) {
+      showToast("Wholesale inquiry updated");
+      fetchOverview();
+    } else {
+      showToast("Failed to update wholesale inquiry", "error");
+    }
+  };
+
+  const handleDeleteWholesale = async (id: string) => {
+    const res = await fetch(`/api/admin/wholesale?id=${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+    if (res.ok) {
+      showToast("Wholesale inquiry removed", "info");
+      fetchOverview();
+    }
+  };
+
   if (loading) {
     return (
       <div className="mx-auto max-w-6xl px-4 py-12 text-center text-sm text-ink-500">
@@ -560,6 +606,7 @@ export default function AdminDashboardPage() {
             ["settings", "Shipping & COD"],
             ["queries", "Customer Queries"],
             ["reviews", "Verified Reviews"],
+            ["wholesale", "Wholesale / Bulk"],
           ] as const
         ).map(([key, label]) => (
           <button
@@ -659,6 +706,31 @@ export default function AdminDashboardPage() {
                   min={0}
                   value={pStock}
                   onChange={(e) => setPStock(e.target.value)}
+                  className="mt-0.5 h-10 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm dark:border-ink-700 dark:bg-[#292320]"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="text-[11px] font-bold">Wholesale MOQ (Mtr, Min 8)</label>
+                <input
+                  type="number"
+                  min={8}
+                  max={50}
+                  value={pWholesaleMoq}
+                  onChange={(e) => setPWholesaleMoq(e.target.value)}
+                  className="mt-0.5 h-10 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm dark:border-ink-700 dark:bg-[#292320]"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] font-bold">Base Wholesale ₹/Mtr (Optional)</label>
+                <input
+                  type="number"
+                  min={20}
+                  value={pWholesaleRate}
+                  onChange={(e) => setPWholesaleRate(e.target.value)}
+                  placeholder="Auto from MRP/Sale"
                   className="mt-0.5 h-10 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm dark:border-ink-700 dark:bg-[#292320]"
                 />
               </div>
@@ -1307,6 +1379,143 @@ export default function AdminDashboardPage() {
           )}
         </div>
       )}
+
+      {/* TAB 8: WHOLESALE / BULK INQUIRIES (8-50 Mtr) */}
+      {tab === "wholesale" && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-ivory-300 bg-white p-4 shadow-card dark:border-ink-700/60 dark:bg-[#201B18]">
+            <div>
+              <h2 className="inline-flex items-center gap-2 font-serif text-xl font-bold">
+                <Building2 className="h-5 w-5 text-maroon-600" /> Wholesale Inquiries (Min 8 Mtr MOQ)
+              </h2>
+              <p className="text-xs text-ink-500">
+                Review metre estimates, set final bulk quoted totals, and update dispatch status.
+              </p>
+            </div>
+            <a
+              href="/api/admin/wholesale?format=csv"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-ivory-300 bg-ivory-50 px-4 text-xs font-bold hover:bg-ivory-200 dark:border-ink-700 dark:bg-[#292320]"
+            >
+              <Download className="h-4 w-4 text-maroon-600" /> Export Wholesale CSV
+            </a>
+          </div>
+
+          {(!data.wholesaleInquiries || data.wholesaleInquiries.length === 0) ? (
+            <div className="rounded-3xl border border-ivory-300 bg-white p-8 text-center text-sm text-ink-500 shadow-card dark:border-ink-700/60 dark:bg-[#201B18]">
+              No wholesale inquiries submitted yet.
+            </div>
+          ) : (
+            data.wholesaleInquiries.map((inq) => (
+              <AdminWholesaleRow
+                key={inq.id}
+                inquiry={inq}
+                onSave={handleSaveWholesale}
+                onDelete={handleDeleteWholesale}
+              />
+            ))
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function AdminWholesaleRow({
+  inquiry,
+  onSave,
+  onDelete,
+}: {
+  inquiry: WholesaleInquiry;
+  onSave: (
+    id: string,
+    status: WholesaleInquiryStatus,
+    quotedTotal: string,
+    adminNotes: string
+  ) => void;
+  onDelete: (id: string) => void;
+}) {
+  const [status, setStatus] = useState<WholesaleInquiryStatus>(inquiry.status);
+  const [quotedTotal, setQuotedTotal] = useState(
+    inquiry.quotedTotal ? String(inquiry.quotedTotal) : ""
+  );
+  const [adminNotes, setAdminNotes] = useState(inquiry.adminNotes || "");
+
+  return (
+    <div className="rounded-2xl border border-ivory-300 bg-white p-4 shadow-card space-y-3 dark:border-ink-700/60 dark:bg-[#201B18]">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="font-mono font-bold text-maroon-700 dark:text-gold-300">
+            {inquiry.inquiryNumber} • {inquiry.businessName}
+          </p>
+          <p className="text-xs text-ink-600 dark:text-ink-300">
+            {inquiry.contactName} (+91 {inquiry.phone}) • {inquiry.city}, {inquiry.state} ({inquiry.pincode})
+            {inquiry.gstin ? ` • GSTIN: ${inquiry.gstin}` : ""}
+          </p>
+          <p className="mt-1 text-xs font-semibold">
+            {inquiry.totalMeters} Mtr Total • Est. {formatINR(inquiry.estimatedTotal)} •{" "}
+            {inquiry.transportPreference}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            type="number"
+            min={0}
+            value={quotedTotal}
+            onChange={(e) => setQuotedTotal(e.target.value)}
+            placeholder="Quoted Total (₹)"
+            className="h-9 w-36 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-xs dark:border-ink-700 dark:bg-[#292320]"
+          />
+          <select
+            value={status}
+            onChange={(e) => setStatus(e.target.value as WholesaleInquiryStatus)}
+            className="h-9 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-xs font-bold capitalize dark:border-ink-700 dark:bg-[#292320]"
+          >
+            {["new", "quoted", "confirmed", "dispatched", "closed"].map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={() => onSave(inquiry.id, status, quotedTotal, adminNotes)}
+            className="h-9 rounded-xl bg-maroon-600 px-3.5 text-xs font-bold text-white hover:bg-maroon-700"
+          >
+            Save
+          </button>
+          <button
+            type="button"
+            onClick={() => onDelete(inquiry.id)}
+            aria-label="Delete wholesale inquiry"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-ivory-300 text-red-600 hover:bg-red-50 dark:border-ink-700"
+          >
+            <Trash2 className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+
+      <ul className="grid gap-1 text-xs text-ink-700 dark:text-ink-300 sm:grid-cols-2">
+        {inquiry.items.map((item, idx) => (
+          <li key={idx}>
+            • {item.title} ({item.colorMix}) — <strong>{item.meters} Mtr</strong> @{" "}
+            {formatINR(item.unitRatePerMeter)}/m ({formatINR(item.lineTotal)})
+          </li>
+        ))}
+      </ul>
+
+      {inquiry.notes && (
+        <p className="text-xs text-ink-500">
+          <strong>Buyer Note:</strong> {inquiry.notes}
+        </p>
+      )}
+
+      <input
+        value={adminNotes}
+        onChange={(e) => setAdminNotes(e.target.value)}
+        placeholder="Admin reply / bilty / rate note shown on buyer quote tracker..."
+        className="h-9 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-xs dark:border-ink-700 dark:bg-[#292320]"
+      />
     </div>
   );
 }

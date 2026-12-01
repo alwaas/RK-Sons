@@ -14,6 +14,8 @@ import type {
   SavedAddress,
   StoreSettings,
   UserProfile,
+  WholesaleInquiry,
+  WholesaleInquiryStatus,
 } from "@/types/store";
 import { mutateLocalStore, readLocalStore } from "./local-store";
 import { getSupabaseAdmin, isSupabaseConfigured } from "./supabase-client";
@@ -48,7 +50,35 @@ function mapProductRow(p: any): Product {
     isActive: p.is_active !== false,
     deliveryDaysMin: p.delivery_days_min ?? 3,
     deliveryDaysMax: p.delivery_days_max ?? 6,
+    wholesaleMoqMeters: p.wholesale_moq_meters ?? 8,
+    wholesaleRatePerMeter: p.wholesale_rate_per_meter ?? undefined,
     createdAt: p.created_at,
+  };
+}
+
+function mapWholesaleRow(w: any): WholesaleInquiry {
+  return {
+    id: w.id,
+    inquiryNumber: w.inquiry_number,
+    businessName: w.business_name,
+    contactName: w.contact_name,
+    phone: w.phone,
+    email: w.email || undefined,
+    gstin: w.gstin || undefined,
+    city: w.city,
+    state: w.state,
+    pincode: w.pincode,
+    department: w.department || "all",
+    transportPreference: w.transport_preference || "Transport / Bilty",
+    items: w.items || [],
+    totalMeters: w.total_meters ?? 0,
+    estimatedTotal: w.estimated_total ?? 0,
+    quotedTotal: w.quoted_total ?? undefined,
+    notes: w.notes || undefined,
+    adminNotes: w.admin_notes || undefined,
+    status: w.status || "new",
+    createdAt: w.created_at,
+    updatedAt: w.updated_at,
   };
 }
 
@@ -283,6 +313,8 @@ export const db = {
           is_active: product.isActive,
           delivery_days_min: product.deliveryDaysMin,
           delivery_days_max: product.deliveryDaysMax,
+          wholesale_moq_meters: product.wholesaleMoqMeters ?? 8,
+          wholesale_rate_per_meter: product.wholesaleRatePerMeter ?? null,
         });
         return product;
       }
@@ -1131,6 +1163,27 @@ export const db = {
     });
   },
 
+  async deleteUserAddress(userId: string, addressId: string): Promise<boolean> {
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        await sb
+          .from("addresses")
+          .delete()
+          .eq("id", addressId)
+          .eq("user_id", userId);
+        return true;
+      }
+    }
+    return mutateLocalStore((store) => {
+      const user = store.users.find((u) => u.id === userId);
+      if (!user) return false;
+      const before = user.addresses.length;
+      user.addresses = user.addresses.filter((a) => a.id !== addressId);
+      return user.addresses.length !== before;
+    });
+  },
+
   async syncUserCartAndWishlist(
     userId: string,
     patch: { cart?: CartItem[]; wishlist?: string[] }
@@ -1301,6 +1354,133 @@ export const db = {
     }
     mutateLocalStore((store) => {
       store.reviews = (store.reviews || []).filter((r) => r.id !== id);
+    });
+  },
+
+  async getWholesaleInquiries(): Promise<WholesaleInquiry[]> {
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        const { data } = await sb
+          .from("wholesale_inquiries")
+          .select("*")
+          .order("created_at", { ascending: false });
+        if (data) return data.map(mapWholesaleRow);
+      }
+    }
+    return [...(readLocalStore().wholesaleInquiries || [])].sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+  },
+
+  async getWholesaleInquiryByNumber(
+    inquiryNumber: string
+  ): Promise<WholesaleInquiry | null> {
+    const clean = inquiryNumber.trim().toUpperCase();
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        const { data } = await sb
+          .from("wholesale_inquiries")
+          .select("*")
+          .ilike("inquiry_number", clean)
+          .maybeSingle();
+        if (data) return mapWholesaleRow(data);
+      }
+    }
+    return (
+      (readLocalStore().wholesaleInquiries || []).find(
+        (w) => w.inquiryNumber.toUpperCase() === clean || w.id === inquiryNumber
+      ) || null
+    );
+  },
+
+  async createWholesaleInquiry(
+    inquiry: WholesaleInquiry
+  ): Promise<WholesaleInquiry> {
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        await sb.from("wholesale_inquiries").insert({
+          id: inquiry.id,
+          inquiry_number: inquiry.inquiryNumber,
+          business_name: inquiry.businessName,
+          contact_name: inquiry.contactName,
+          phone: inquiry.phone,
+          email: inquiry.email || null,
+          gstin: inquiry.gstin || null,
+          city: inquiry.city,
+          state: inquiry.state,
+          pincode: inquiry.pincode,
+          department: inquiry.department,
+          transport_preference: inquiry.transportPreference,
+          items: inquiry.items,
+          total_meters: inquiry.totalMeters,
+          estimated_total: inquiry.estimatedTotal,
+          quoted_total: inquiry.quotedTotal ?? null,
+          notes: inquiry.notes || null,
+          admin_notes: inquiry.adminNotes || null,
+          status: inquiry.status,
+        });
+        return inquiry;
+      }
+    }
+    return mutateLocalStore((store) => {
+      if (!store.wholesaleInquiries) store.wholesaleInquiries = [];
+      store.wholesaleInquiries.unshift(inquiry);
+      return inquiry;
+    });
+  },
+
+  async updateWholesaleInquiry(
+    id: string,
+    patch: {
+      status?: WholesaleInquiryStatus;
+      quotedTotal?: number;
+      adminNotes?: string;
+    }
+  ): Promise<WholesaleInquiry | null> {
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        const payload: Record<string, unknown> = {
+          updated_at: new Date().toISOString(),
+        };
+        if (patch.status) payload.status = patch.status;
+        if (patch.quotedTotal !== undefined) payload.quoted_total = patch.quotedTotal;
+        if (patch.adminNotes !== undefined) payload.admin_notes = patch.adminNotes;
+        const { data } = await sb
+          .from("wholesale_inquiries")
+          .update(payload)
+          .eq("id", id)
+          .select("*")
+          .single();
+        return data ? mapWholesaleRow(data) : null;
+      }
+    }
+    return mutateLocalStore((store) => {
+      const target = (store.wholesaleInquiries || []).find((w) => w.id === id);
+      if (!target) return null;
+      if (patch.status) target.status = patch.status;
+      if (patch.quotedTotal !== undefined) target.quotedTotal = patch.quotedTotal;
+      if (patch.adminNotes !== undefined) target.adminNotes = patch.adminNotes;
+      target.updatedAt = new Date().toISOString();
+      return target;
+    });
+  },
+
+  async deleteWholesaleInquiry(id: string): Promise<void> {
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        await sb.from("wholesale_inquiries").delete().eq("id", id);
+        return;
+      }
+    }
+    mutateLocalStore((store) => {
+      store.wholesaleInquiries = (store.wholesaleInquiries || []).filter(
+        (w) => w.id !== id
+      );
     });
   },
 };

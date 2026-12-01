@@ -76,6 +76,8 @@ create table if not exists public.products (
   is_active boolean not null default true,
   delivery_days_min integer not null default 3,
   delivery_days_max integer not null default 6,
+  wholesale_moq_meters integer not null default 8,
+  wholesale_rate_per_meter integer,
   created_at timestamptz not null default now()
 );
 
@@ -199,6 +201,31 @@ create table if not exists public.product_reviews (
   created_at timestamptz not null default now()
 );
 
+-- 12. Wholesale / Bulk Inquiries (Min 8 Mtr MOQ)
+create table if not exists public.wholesale_inquiries (
+  id text primary key,
+  inquiry_number text unique not null,
+  business_name text not null,
+  contact_name text not null,
+  phone text not null,
+  email text,
+  gstin text,
+  city text not null,
+  state text not null,
+  pincode text not null,
+  department text not null default 'all',
+  transport_preference text not null default 'Transport / Bilty',
+  items jsonb not null default '[]'::jsonb,
+  total_meters integer not null default 0,
+  estimated_total integer not null default 0,
+  quoted_total integer,
+  notes text,
+  admin_notes text,
+  status text not null default 'new' check (status in ('new', 'quoted', 'confirmed', 'dispatched', 'closed')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
 -- Indexes for fast storefront queries
 create index if not exists idx_products_category on public.products(category_slug);
 create index if not exists idx_products_active on public.products(is_active);
@@ -218,6 +245,7 @@ alter table public.banners enable row level security;
 alter table public.contact_queries enable row level security;
 alter table public.newsletter_subscribers enable row level security;
 alter table public.product_reviews enable row level security;
+alter table public.wholesale_inquiries enable row level security;
 
 -- Public read access for storefront catalog & config
 create policy "Public read categories" on public.categories for select using (true);

@@ -2,6 +2,23 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { calculateCouponDiscount } from "@/lib/pricing";
 
+export async function GET() {
+  const coupons = (await db.getCoupons()).filter(
+    (c) =>
+      c.isActive &&
+      (!c.expiresAt || new Date(c.expiresAt).getTime() >= Date.now())
+  );
+  return NextResponse.json({
+    coupons: coupons.map((c) => ({
+      code: c.code,
+      description: c.description,
+      minOrderAmount: c.minOrderAmount,
+      discountType: c.discountType,
+      discountValue: c.discountValue,
+    })),
+  });
+}
+
 export async function POST(request: Request) {
   try {
     const body = await request.json();

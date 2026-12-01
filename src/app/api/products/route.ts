@@ -54,6 +54,8 @@ export async function POST(request: Request) {
       isActive: d.isActive,
       deliveryDaysMin: 3,
       deliveryDaysMax: 6,
+      wholesaleMoqMeters: d.wholesaleMoqMeters ?? 8,
+      wholesaleRatePerMeter: d.wholesaleRatePerMeter,
     });
 
     revalidateStorefront(saved.slug);

@@ -1,17 +1,25 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { MessageCircle, Minus, Plus, ShoppingBag, Tag, Trash2, Truck } from "lucide-react";
 import { useStore } from "@/components/StoreProvider";
 import { buildWhatsAppUrl, calculateCartTotals, formatINR } from "@/lib/pricing";
 
+interface PublicCouponHint {
+  code: string;
+  description: string;
+  minOrderAmount: number;
+}
+
 export default function CartPage() {
   const {
     cart,
     updateCartQty,
+    updateCartItemNote,
     removeFromCart,
+    clearCart,
     appliedCoupon,
     setAppliedCoupon,
     settings,
@@ -21,13 +29,22 @@ export default function CartPage() {
   const [couponInput, setCouponInput] = useState(appliedCoupon?.code || "");
   const [checkingCoupon, setCheckingCoupon] = useState(false);
   const [couponError, setCouponError] = useState("");
+  const [availableCoupons, setAvailableCoupons] = useState<PublicCouponHint[]>([]);
+
+  useEffect(() => {
+    fetch("/api/coupons/validate")
+      .then((r) => r.json())
+      .then((data) => {
+        if (Array.isArray(data?.coupons)) setAvailableCoupons(data.coupons);
+      })
+      .catch(() => {});
+  }, []);
 
   const totals = calculateCartTotals(cart, settings, { coupon: appliedCoupon });
 
-  const handleApplyCoupon = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const applyCode = async (rawCode: string) => {
     setCouponError("");
-    const code = couponInput.trim().toUpperCase();
+    const code = rawCode.trim().toUpperCase();
     if (!code) return;
 
     setCheckingCoupon(true);
@@ -43,6 +60,7 @@ export default function CartPage() {
         setAppliedCoupon(null);
       } else {
         setAppliedCoupon(data.coupon);
+        setCouponInput(data.coupon.code);
         showToast(`Coupon ${data.coupon.code} applied!`);
       }
     } catch {
@@ -50,6 +68,11 @@ export default function CartPage() {
     } finally {
       setCheckingCoupon(false);
     }
+  };
+
+  const handleApplyCoupon = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await applyCode(couponInput);
   };
 
   if (cart.length === 0) {
@@ -76,9 +99,18 @@ export default function CartPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-      <h1 className="font-serif text-3xl font-bold text-ink-900 dark:text-ivory-50">
-        Shopping Cart ({cart.reduce((s, c) => s + c.quantity, 0)})
-      </h1>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="font-serif text-3xl font-bold text-ink-900 dark:text-ivory-50">
+          Shopping Cart ({cart.reduce((s, c) => s + c.quantity, 0)})
+        </h1>
+        <button
+          type="button"
+          onClick={clearCart}
+          className="text-xs font-semibold text-ink-500 underline hover:text-red-600 dark:text-ink-300"
+        >
+          Clear All Items
+        </button>
+      </div>
 
       {/* Free Shipping Bar */}
       <div className="mt-4 rounded-2xl border border-ivory-300 bg-white p-4 dark:border-ink-700/60 dark:bg-[#201B18]">
@@ -102,7 +134,7 @@ export default function CartPage() {
         <div className="space-y-4 lg:col-span-8">
           {cart.map((item) => (
             <div
-              key={`${item.productId}-${item.size}-${item.color}`}
+              key={`${item.productId}-${item.size}-${item.color}-${item.customNote || ""}`}
               className="flex gap-4 rounded-2xl border border-ivory-300 bg-white p-4 shadow-card dark:border-ink-700/60 dark:bg-[#201B18]"
             >
               <Link
@@ -130,15 +162,36 @@ export default function CartPage() {
                     <p className="mt-0.5 text-xs text-ink-500 dark:text-ink-300">
                       Color: {item.color} • Cut/Size: {item.size}
                     </p>
-                    {item.customNote && (
-                      <p className="mt-1 inline-block rounded-md bg-ivory-100 px-2 py-0.5 text-[11px] font-medium text-maroon-700 dark:bg-[#292320] dark:text-gold-300">
-                        Tailoring / Cut Note: {item.customNote}
-                      </p>
-                    )}
+                    <div className="mt-1.5 flex items-center gap-1.5">
+                      <input
+                        type="text"
+                        maxLength={120}
+                        value={item.customNote || ""}
+                        onChange={(e) =>
+                          updateCartItemNote(
+                            item.productId,
+                            item.size,
+                            item.color,
+                            item.customNote,
+                            e.target.value
+                          )
+                        }
+                        placeholder="Add cut / tailoring note (optional)"
+                        aria-label={`Tailoring note for ${item.title}`}
+                        className="h-7 w-full max-w-xs rounded-lg border border-ivory-300 bg-ivory-50 px-2.5 text-[11px] text-ink-800 placeholder:text-ink-400 focus:border-maroon-600 focus:outline-none dark:border-ink-700 dark:bg-[#292320] dark:text-ivory-100"
+                      />
+                    </div>
                   </div>
                   <button
                     type="button"
-                    onClick={() => removeFromCart(item.productId, item.size, item.color)}
+                    onClick={() =>
+                      removeFromCart(
+                        item.productId,
+                        item.size,
+                        item.color,
+                        item.customNote || ""
+                      )
+                    }
                     aria-label="Remove item"
                     className="rounded-lg p-1.5 text-ink-500 hover:bg-red-50 hover:text-red-600 dark:text-ink-300"
                   >
@@ -151,7 +204,13 @@ export default function CartPage() {
                     <button
                       type="button"
                       onClick={() =>
-                        updateCartQty(item.productId, item.size, item.color, item.quantity - 1)
+                        updateCartQty(
+                          item.productId,
+                          item.size,
+                          item.color,
+                          item.quantity - 1,
+                          item.customNote || ""
+                        )
                       }
                       aria-label="Decrease quantity"
                       className="flex h-9 w-9 items-center justify-center"
@@ -162,7 +221,13 @@ export default function CartPage() {
                     <button
                       type="button"
                       onClick={() =>
-                        updateCartQty(item.productId, item.size, item.color, item.quantity + 1)
+                        updateCartQty(
+                          item.productId,
+                          item.size,
+                          item.color,
+                          item.quantity + 1,
+                          item.customNote || ""
+                        )
                       }
                       aria-label="Increase quantity"
                       className="flex h-9 w-9 items-center justify-center"
@@ -219,6 +284,22 @@ export default function CartPage() {
                 </button>
               </div>
               {couponError && <p className="mt-1.5 text-xs text-red-600">{couponError}</p>}
+              {availableCoupons.length > 0 && !appliedCoupon && (
+                <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                  <span className="text-[11px] font-semibold text-ink-500">Tap to apply:</span>
+                  {availableCoupons.map((cpn) => (
+                    <button
+                      key={cpn.code}
+                      type="button"
+                      onClick={() => applyCode(cpn.code)}
+                      title={cpn.description}
+                      className="rounded-full border border-maroon-200 bg-maroon-50 px-2.5 py-0.5 text-[11px] font-bold text-maroon-700 hover:bg-maroon-600 hover:text-white dark:border-gold-400/30 dark:bg-maroon-900/40 dark:text-gold-300"
+                    >
+                      {cpn.code} (Min ₹{cpn.minOrderAmount})
+                    </button>
+                  ))}
+                </div>
+              )}
               {appliedCoupon && (
                 <div className="mt-2 flex items-center justify-between rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300">
                   <span>Applied: {appliedCoupon.code}</span>
@@ -283,7 +364,7 @@ export default function CartPage() {
                   "Namaste R K & Sons! Please help me place this cart order:",
                   ...cart.map(
                     (i, idx) =>
-                      `${idx + 1}. ${i.title} (${i.color}, ${i.size}) x${i.quantity} - ${formatINR(i.price * i.quantity)}`
+                      `${idx + 1}. ${i.title} (${i.color}, ${i.size}${i.customNote ? ` • Note: ${i.customNote}` : ""}) x${i.quantity} - ${formatINR(i.price * i.quantity)}`
                   ),
                   `Estimated Total: ${formatINR(totals.total)}`,
                 ].join("\n")

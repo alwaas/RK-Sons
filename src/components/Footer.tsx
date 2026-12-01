@@ -99,6 +99,7 @@ export function Footer() {
             <li><Link href="/unstitched-rayon-suit-material" className="hover:text-maroon-600">Women&apos;s Rayon Suits</Link></li>
             <li><Link href="/bedsheets" className="hover:text-maroon-600">Cotton Bedsheets</Link></li>
             <li><Link href="/home-furnishings" className="hover:text-maroon-600">Dohars &amp; Home Linen</Link></li>
+            <li><Link href="/wholesale" className="font-semibold text-maroon-700 hover:underline dark:text-gold-300">Wholesale / Bulk (8–50 Mtr)</Link></li>
           </ul>
         </div>
 

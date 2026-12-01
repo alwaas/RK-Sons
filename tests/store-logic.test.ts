@@ -4,8 +4,12 @@ import {
   calculateCartTotals,
   calculateCouponDiscount,
   formatINR,
+  getBaseWholesaleRatePerMeter,
   getDiscountPercent,
+  getWholesaleTier,
   isCodAvailableForPincode,
+  resolveIndianPincodeMeta,
+  WHOLESALE_MIN_METERS,
 } from "@/lib/pricing";
 import {
   checkRateLimit,
@@ -20,7 +24,12 @@ import {
   verifyRazorpayWebhookSignature,
   verifySessionToken,
 } from "@/lib/security";
-import { createOrderSchema, contactQuerySchema, reviewInputSchema } from "@/lib/validation";
+import {
+  createOrderSchema,
+  contactQuerySchema,
+  reviewInputSchema,
+  wholesaleInquirySchema,
+} from "@/lib/validation";
 
 describe("R K & Sons Pricing, Shipping & Tanda COD Rules", () => {
   it("charges ₹70 shipping below ₹999 and ₹0 at or above ₹999", () => {
@@ -256,6 +265,66 @@ describe("Security, Validation & Sanitization", () => {
       ],
     });
     expect(validOrderWithNote.success).toBe(true);
+  });
+
+  it("enforces minimum 8 Mtr MOQ, tiered wholesale rates (8-50 Mtr), PIN lookup, and GSTIN format", () => {
+    const baseRate = getBaseWholesaleRatePerMeter({
+      price: 899,
+      categorySlug: "unstitched-cotton-suit-material",
+    });
+    expect(baseRate).toBeGreaterThanOrEqual(85);
+
+    const belowMoq = getWholesaleTier(7, 200, WHOLESALE_MIN_METERS);
+    expect(belowMoq.valid).toBe(false);
+
+    const starter = getWholesaleTier(8, 200);
+    expect(starter.valid).toBe(true);
+    expect(starter.discountPercent).toBe(15);
+    expect(starter.unitRatePerMeter).toBe(170);
+    expect(starter.lineTotal).toBe(1360);
+
+    const midTier = getWholesaleTier(20, 200);
+    expect(midTier.discountPercent).toBe(20);
+
+    const millTier = getWholesaleTier(50, 200);
+    expect(millTier.discountPercent).toBe(25);
+    expect(millTier.unitRatePerMeter).toBe(150);
+
+    expect(resolveIndianPincodeMeta("224190")).toEqual({
+      city: "Tanda",
+      state: "Uttar Pradesh",
+    });
+    expect(resolveIndianPincodeMeta("110001")).toEqual({
+      city: "New Delhi",
+      state: "Delhi",
+    });
+
+    const badWholesale = wholesaleInquirySchema.safeParse({
+      businessName: "Sharma Vastra",
+      contactName: "Mohan",
+      phone: "9839011223",
+      city: "Tanda",
+      state: "Uttar Pradesh",
+      pincode: "224190",
+      department: "women",
+      transportPreference: "Local Tanda Pickup",
+      items: [{ productId: "prod-1", colorMix: "Maroon", meters: 6 }],
+    });
+    expect(badWholesale.success).toBe(false);
+
+    const goodWholesale = wholesaleInquirySchema.safeParse({
+      businessName: "Sharma Vastra",
+      contactName: "Mohan",
+      phone: "9839011223",
+      gstin: "09ABCDE1234F1Z5",
+      city: "Tanda",
+      state: "Uttar Pradesh",
+      pincode: "224190",
+      department: "women",
+      transportPreference: "Transport / Bilty (VRL / TCI)",
+      items: [{ productId: "prod-1", colorMix: "Assorted Shades", meters: 24 }],
+    });
+    expect(goodWholesale.success).toBe(true);
   });
 });
 

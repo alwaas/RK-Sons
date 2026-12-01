@@ -102,6 +102,7 @@ export const CATEGORY_NAV = [
   { label: "Bedsheets", href: "/bedsheets", dept: "home" },
   { label: "Home & More", href: "/home-furnishings", dept: "home" },
   { label: "Combos", href: "/combos", dept: "all" },
+  { label: "Wholesale (8-50m)", href: "/wholesale", dept: "all" },
 ] as const;
 
 export const SIZE_CHARTS: Record<

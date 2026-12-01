@@ -15,6 +15,7 @@ export function CartDrawer() {
     closeCartDrawer,
     updateCartQty,
     removeFromCart,
+    clearCart,
     appliedCoupon,
     settings,
   } = useStore();
@@ -105,7 +106,7 @@ export function CartDrawer() {
             <div className="space-y-4">
               {cart.map((item) => (
                 <div
-                  key={`${item.productId}-${item.size}-${item.color}`}
+                  key={`${item.productId}-${item.size}-${item.color}-${item.customNote || ""}`}
                   className="flex gap-3 rounded-2xl border border-ivory-200 p-3 dark:border-ink-800"
                 >
                   <Link
@@ -143,7 +144,12 @@ export function CartDrawer() {
                       <button
                         type="button"
                         onClick={() =>
-                          removeFromCart(item.productId, item.size, item.color)
+                          removeFromCart(
+                            item.productId,
+                            item.size,
+                            item.color,
+                            item.customNote || ""
+                          )
                         }
                         aria-label="Remove item"
                         className="p-1 text-ink-400 hover:text-red-600"
@@ -161,7 +167,8 @@ export function CartDrawer() {
                               item.productId,
                               item.size,
                               item.color,
-                              item.quantity - 1
+                              item.quantity - 1,
+                              item.customNote || ""
                             )
                           }
                           aria-label="Decrease quantity"
@@ -179,7 +186,8 @@ export function CartDrawer() {
                               item.productId,
                               item.size,
                               item.color,
-                              item.quantity + 1
+                              item.quantity + 1,
+                              item.customNote || ""
                             )
                           }
                           aria-label="Increase quantity"
@@ -205,9 +213,18 @@ export function CartDrawer() {
           <div className="border-t border-ivory-200 bg-ivory-50 p-5 space-y-3 dark:border-ink-800 dark:bg-[#201B18]">
             <div className="flex justify-between text-sm">
               <span className="text-ink-600 dark:text-ink-300">Subtotal</span>
-              <span className="font-bold text-ink-900 dark:text-ivory-50">
-                {formatINR(totals.subtotal)}
-              </span>
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={clearCart}
+                  className="text-[11px] font-semibold text-ink-500 underline hover:text-red-600"
+                >
+                  Clear Bag
+                </button>
+                <span className="font-bold text-ink-900 dark:text-ivory-50">
+                  {formatINR(totals.subtotal)}
+                </span>
+              </div>
             </div>
             <div className="grid grid-cols-2 gap-2.5">
               <Link

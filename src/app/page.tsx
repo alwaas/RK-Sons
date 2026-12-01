@@ -291,7 +291,30 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 7. Trust & Heritage Showroom Strip */}
+      {/* 7. Wholesale / Bulk Thaan Strip (8–50 Mtr) */}
+      <section className="cv-auto mx-auto max-w-7xl px-4 py-4 sm:px-6">
+        <div className="flex flex-col items-start justify-between gap-5 rounded-3xl border border-gold-300/60 bg-gradient-to-r from-[#2D0B14] to-maroon-700 p-6 text-ivory-50 shadow-card sm:flex-row sm:items-center sm:p-8">
+          <div className="max-w-2xl space-y-1.5">
+            <span className="inline-flex items-center gap-1 rounded-full bg-gold-500 px-3 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-ink-900">
+              Shopkeepers • Boutiques • Shadi Bulk
+            </span>
+            <h2 className="font-serif text-2xl font-bold sm:text-3xl">
+              Wholesale &amp; Bulk Fabric Rates (8 Mtr – 50 Mtr+)
+            </h2>
+            <p className="text-xs text-ivory-200 sm:text-sm">
+              Need full thaans or multi-metre fabric cuts? Order from 8 Metres minimum up to 50+ Metres with up to 25% tiered wholesale savings &amp; GST/Bilty dispatch.
+            </p>
+          </div>
+          <Link
+            href="/wholesale"
+            className="inline-flex h-12 shrink-0 items-center gap-2 rounded-full bg-gold-500 px-6 text-sm font-bold text-ink-900 shadow-md transition hover:bg-gold-300"
+          >
+            Open Wholesale Desk →
+          </Link>
+        </div>
+      </section>
+
+      {/* 8. Trust & Heritage Showroom Strip */}
       <section className="cv-auto mx-auto max-w-7xl px-4 py-8 sm:px-6">
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {[

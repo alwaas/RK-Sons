@@ -91,6 +91,14 @@ export async function POST(request: Request) {
       const variant = product.variants.find(
         (v) => v.colorName === reqItem.color
       );
+      if (variant && variant.stock < reqItem.quantity) {
+        return NextResponse.json(
+          {
+            error: `Insufficient stock for "${product.title}" (${variant.colorName}). Available: ${variant.stock}`,
+          },
+          { status: 400 }
+        );
+      }
       verifiedItems.push({
         productId: product.id,
         slug: product.slug,

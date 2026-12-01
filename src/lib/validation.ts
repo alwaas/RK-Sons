@@ -115,6 +115,8 @@ export const productInputSchema = z.object({
   isNewArrival: z.boolean().default(false),
   isBestSeller: z.boolean().default(false),
   isActive: z.boolean().default(true),
+  wholesaleMoqMeters: z.number().int().min(8).max(50).optional(),
+  wholesaleRatePerMeter: z.number().int().min(20).max(5000).optional(),
 });
 
 export const reviewInputSchema = z.object({
@@ -130,5 +132,70 @@ export const reviewInputSchema = z.object({
   rating: z.number().int().min(1).max(5),
   title: z.string().trim().min(3, "Enter a short review headline").max(100),
   comment: z.string().trim().min(10, "Please share a few words about the fabric/fit").max(600),
+});
+
+export const savedAddressSchema = shippingAddressSchema.extend({
+  label: z.string().trim().min(2, "Enter address label (e.g. Home, Shop)").max(30),
+  isDefault: z.boolean().default(false),
+});
+
+export const customerCancelOrderSchema = z.object({
+  orderNumber: z.string().trim().min(4).max(30),
+  phone: z
+    .string()
+    .trim()
+    .transform((v) => v.replace(/\D/g, "").slice(-10))
+    .refine((v) => indianPhoneRegex.test(v), {
+      message: "Enter the 10-digit checkout mobile number",
+    }),
+  reason: z.string().trim().max(200).optional().or(z.literal("")),
+});
+
+export const gstinRegex = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
+
+export const wholesaleInquirySchema = z.object({
+  businessName: z.string().trim().min(2, "Enter shop, boutique or family name").max(100),
+  contactName: z.string().trim().min(2, "Enter contact person name").max(80),
+  phone: z
+    .string()
+    .trim()
+    .transform((v) => v.replace(/\D/g, "").slice(-10))
+    .refine((v) => indianPhoneRegex.test(v), {
+      message: "Enter a valid 10-digit Indian mobile number",
+    }),
+  email: z.string().trim().email("Enter a valid email").optional().or(z.literal("")),
+  gstin: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .refine((v) => !v || gstinRegex.test(v), {
+      message: "Enter a valid 15-character GSTIN or leave blank",
+    })
+    .optional()
+    .or(z.literal("")),
+  city: z.string().trim().min(2, "Enter delivery city/town").max(60),
+  state: z.string().trim().min(2, "Select delivery state").max(60),
+  pincode: z
+    .string()
+    .trim()
+    .refine((v) => indianPincodeRegex.test(v), {
+      message: "Enter a valid 6-digit Indian PIN code",
+    }),
+  department: z.enum(["all", "men", "women", "home", "wedding"]),
+  transportPreference: z.string().trim().min(2).max(80),
+  notes: z.string().trim().max(400).optional().or(z.literal("")),
+  items: z
+    .array(
+      z.object({
+        productId: z.string().min(1),
+        colorMix: z.string().trim().min(1).max(80),
+        meters: z
+          .number()
+          .int()
+          .min(8, "Minimum wholesale order is 8 Metres per fabric")
+          .max(500, "For orders above 500 Metres per item, contact directly on WhatsApp"),
+      })
+    )
+    .min(1, "Add at least one fabric (min 8 Mtr) to your wholesale estimate"),
 });
 

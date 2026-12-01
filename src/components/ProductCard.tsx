@@ -130,7 +130,10 @@ export function ProductCard({
                   type="button"
                   title={v.colorName}
                   aria-label={`Select color ${v.colorName}`}
-                  onClick={() => setSelectedColorIdx(idx)}
+                  onClick={() => {
+                    setSelectedColorIdx(idx);
+                    if (v.imageUrl) setImgSrc(v.imageUrl);
+                  }}
                   className={`h-3 w-3 rounded-full border transition-transform ${
                     idx === selectedColorIdx
                       ? "scale-125 border-maroon-700 ring-1 ring-maroon-600/40"

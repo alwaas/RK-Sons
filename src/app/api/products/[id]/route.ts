@@ -57,6 +57,9 @@ export async function PATCH(
       isActive: d.isActive,
       deliveryDaysMin: existing.deliveryDaysMin,
       deliveryDaysMax: existing.deliveryDaysMax,
+      wholesaleMoqMeters: d.wholesaleMoqMeters ?? existing.wholesaleMoqMeters ?? 8,
+      wholesaleRatePerMeter:
+        d.wholesaleRatePerMeter ?? existing.wholesaleRatePerMeter,
     });
 
     revalidateStorefront(updated.slug);

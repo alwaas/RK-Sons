@@ -59,6 +59,8 @@ export interface Product {
   isActive: boolean;
   deliveryDaysMin: number;
   deliveryDaysMax: number;
+  wholesaleMoqMeters?: number;
+  wholesaleRatePerMeter?: number;
   createdAt: string;
 }
 
@@ -213,5 +215,49 @@ export interface SavedAddress extends ShippingAddress {
   id: string;
   label: string;
   isDefault: boolean;
+}
+
+export type WholesaleInquiryStatus =
+  | "new"
+  | "quoted"
+  | "confirmed"
+  | "dispatched"
+  | "closed";
+
+export interface WholesaleInquiryItem {
+  productId: string;
+  slug: string;
+  title: string;
+  sku: string;
+  fabric: string;
+  colorMix: string;
+  meters: number;
+  unitRatePerMeter: number;
+  tierLabel: string;
+  lineTotal: number;
+}
+
+export interface WholesaleInquiry {
+  id: string;
+  inquiryNumber: string;
+  businessName: string;
+  contactName: string;
+  phone: string;
+  email?: string;
+  gstin?: string;
+  city: string;
+  state: string;
+  pincode: string;
+  department: "all" | Department | "wedding";
+  transportPreference: string;
+  items: WholesaleInquiryItem[];
+  totalMeters: number;
+  estimatedTotal: number;
+  quotedTotal?: number;
+  notes?: string;
+  adminNotes?: string;
+  status: WholesaleInquiryStatus;
+  createdAt: string;
+  updatedAt: string;
 }
 

@@ -18,8 +18,9 @@ import {
   calculateCartTotals,
   formatINR,
   isCodAvailableForPincode,
+  resolveIndianPincodeMeta,
 } from "@/lib/pricing";
-import type { Order } from "@/types/store";
+import type { Order, SavedAddress } from "@/types/store";
 
 declare global {
   interface Window {
@@ -45,6 +46,7 @@ export default function CheckoutPage() {
   const [pincode, setPincode] = useState("224190");
   const [notes, setNotes] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<"razorpay" | "cod">("razorpay");
+  const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -72,7 +74,11 @@ export default function CheckoutPage() {
           setFullName((prev) => prev || data.user.fullName || "");
           setPhone((prev) => prev || data.user.phone || "");
           setEmail((prev) => prev || data.user.email || "");
-          const defAddr = data.user.addresses?.[0];
+          const addrs: SavedAddress[] = Array.isArray(data.user.addresses)
+            ? data.user.addresses
+            : [];
+          setSavedAddresses(addrs);
+          const defAddr = addrs.find((a) => a.isDefault) || addrs[0];
           if (defAddr) {
             setLine1((prev) => prev || defAddr.line1 || "");
             setCity(defAddr.city || "Tanda");
@@ -291,6 +297,31 @@ export default function CheckoutPage() {
               1. Delivery Address (पूरा पता)
             </h2>
 
+            {savedAddresses.length > 0 && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {savedAddresses.map((addr) => (
+                  <button
+                    key={addr.id}
+                    type="button"
+                    onClick={() => {
+                      setFullName(addr.fullName);
+                      setPhone(addr.phone);
+                      setLine1(addr.line1);
+                      setLine2(addr.line2 || "");
+                      setLandmark(addr.landmark || "");
+                      setCity(addr.city);
+                      setState(addr.state);
+                      setPincode(addr.pincode);
+                      showToast(`Loaded "${addr.label}" address`);
+                    }}
+                    className="rounded-xl border border-maroon-200 bg-maroon-50/70 px-3 py-1.5 text-xs font-semibold text-maroon-700 hover:bg-maroon-600 hover:text-white dark:border-gold-400/30 dark:bg-maroon-900/30 dark:text-gold-300"
+                  >
+                    Use {addr.label}: {addr.city} ({addr.pincode})
+                  </button>
+                ))}
+              </div>
+            )}
+
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="block text-xs font-bold text-ink-700 dark:text-ivory-200">
@@ -380,10 +411,25 @@ export default function CheckoutPage() {
                   inputMode="numeric"
                   maxLength={6}
                   value={pincode}
-                  onChange={(e) => setPincode(e.target.value.replace(/\D/g, ""))}
+                  onChange={(e) => {
+                    const nextPin = e.target.value.replace(/\D/g, "");
+                    setPincode(nextPin);
+                    if (nextPin.length === 6) {
+                      const meta = resolveIndianPincodeMeta(nextPin);
+                      if (meta?.state) setState(meta.state);
+                      if (meta?.city) setCity(meta.city);
+                    }
+                  }}
                   placeholder="224190"
                   className="mt-1 h-11 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3.5 text-sm font-mono dark:border-ink-700 dark:bg-[#292320]"
                 />
+                {pincode.length === 6 && (
+                  <p className="mt-1 text-[11px] font-medium text-ink-500 dark:text-ink-300">
+                    {codEligible
+                      ? "Tanda Local COD & 1–2 Day Delivery eligible"
+                      : "Prepaid Pan-India delivery (3–6 business days)"}
+                  </p>
+                )}
               </div>
 
               <div>
@@ -511,7 +557,7 @@ export default function CheckoutPage() {
             <ul className="mt-4 max-h-64 space-y-3 overflow-y-auto pr-1 text-sm">
               {cart.map((item) => (
                 <li
-                  key={`${item.productId}-${item.size}-${item.color}`}
+                  key={`${item.productId}-${item.size}-${item.color}-${item.customNote || ""}`}
                   className="flex items-start justify-between gap-3 border-b border-ivory-200 pb-3 dark:border-ink-700/50"
                 >
                   <div>
@@ -521,6 +567,11 @@ export default function CheckoutPage() {
                     <p className="text-xs text-ink-500">
                       {item.color} • {item.size} × {item.quantity}
                     </p>
+                    {item.customNote && (
+                      <p className="mt-0.5 text-[11px] font-medium text-maroon-700 dark:text-gold-300">
+                        Note: {item.customNote}
+                      </p>
+                    )}
                   </div>
                   <span className="font-bold text-ink-900 dark:text-ivory-100">
                     {formatINR(item.price * item.quantity)}

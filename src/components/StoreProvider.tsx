@@ -23,8 +23,9 @@ interface StoreContextValue {
   openCartDrawer: () => void;
   closeCartDrawer: () => void;
   addToCart: (item: CartItem, options?: { openDrawer?: boolean }) => void;
-  updateCartQty: (productId: string, size: string, color: string, qty: number) => void;
-  removeFromCart: (productId: string, size: string, color: string) => void;
+  updateCartQty: (productId: string, size: string, color: string, qty: number, customNote?: string) => void;
+  updateCartItemNote: (productId: string, size: string, color: string, oldNote: string | undefined, nextNote: string) => void;
+  removeFromCart: (productId: string, size: string, color: string, customNote?: string) => void;
   clearCart: () => void;
   toggleWishlist: (productId: string) => void;
   isWishlisted: (productId: string) => boolean;
@@ -146,25 +147,24 @@ export function StoreProvider({
   };
 
   const addToCart = (item: CartItem, options?: { openDrawer?: boolean }) => {
+    const noteClean = item.customNote?.trim() || undefined;
     setCart((prev) => {
       const idx = prev.findIndex(
         (c) =>
           c.productId === item.productId &&
           c.size === item.size &&
-          c.color === item.color
+          c.color === item.color &&
+          (c.customNote || "") === (noteClean || "")
       );
       if (idx >= 0) {
         const next = [...prev];
         next[idx] = {
           ...next[idx],
           quantity: Math.min(25, next[idx].quantity + item.quantity),
-          customNote: item.customNote?.trim()
-            ? item.customNote.trim()
-            : next[idx].customNote,
         };
         return next;
       }
-      return [...prev, item];
+      return [...prev, { ...item, customNote: noteClean }];
     });
     if (options?.openDrawer !== false) {
       setCartDrawerOpen(true);
@@ -173,33 +173,64 @@ export function StoreProvider({
     }
   };
 
+  const isSameCartLine = (
+    c: CartItem,
+    productId: string,
+    size: string,
+    color: string,
+    customNote?: string
+  ) =>
+    c.productId === productId &&
+    c.size === size &&
+    c.color === color &&
+    (customNote === undefined || (c.customNote || "") === (customNote || ""));
+
   const updateCartQty = (
     productId: string,
     size: string,
     color: string,
-    qty: number
+    qty: number,
+    customNote?: string
   ) => {
     setCart((prev) => {
       if (qty <= 0) {
         return prev.filter(
-          (c) =>
-            !(c.productId === productId && c.size === size && c.color === color)
+          (c) => !isSameCartLine(c, productId, size, color, customNote)
         );
       }
       return prev.map((c) =>
-        c.productId === productId && c.size === size && c.color === color
+        isSameCartLine(c, productId, size, color, customNote)
           ? { ...c, quantity: Math.min(25, qty) }
           : c
       );
     });
   };
 
-  const removeFromCart = (productId: string, size: string, color: string) => {
+  const updateCartItemNote = (
+    productId: string,
+    size: string,
+    color: string,
+    oldNote: string | undefined,
+    nextNote: string
+  ) => {
+    const cleaned = nextNote.trim().slice(0, 120) || undefined;
     setCart((prev) =>
-      prev.filter(
-        (c) =>
-          !(c.productId === productId && c.size === size && c.color === color)
+      prev.map((c) =>
+        isSameCartLine(c, productId, size, color, oldNote || "")
+          ? { ...c, customNote: cleaned }
+          : c
       )
+    );
+  };
+
+  const removeFromCart = (
+    productId: string,
+    size: string,
+    color: string,
+    customNote?: string
+  ) => {
+    setCart((prev) =>
+      prev.filter((c) => !isSameCartLine(c, productId, size, color, customNote))
     );
     showToast("Item removed from cart", "info");
   };
@@ -281,6 +312,7 @@ export function StoreProvider({
         closeCartDrawer: () => setCartDrawerOpen(false),
         addToCart,
         updateCartQty,
+        updateCartItemNote,
         removeFromCart,
         clearCart,
         toggleWishlist,

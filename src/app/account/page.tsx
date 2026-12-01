@@ -3,9 +3,11 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Heart, LogOut, MapPin, Package, Shield, User } from "lucide-react";
+import { Heart, LogOut, MapPin, Package, Plus, Shield, Trash2, User } from "lucide-react";
 import { ProductCard } from "@/components/ProductCard";
 import { useStore } from "@/components/StoreProvider";
+import { INDIAN_STATES } from "@/lib/constants";
+import { resolveIndianPincodeMeta } from "@/lib/pricing";
 import type { Product, SavedAddress } from "@/types/store";
 
 interface AccountUser {
@@ -23,8 +25,15 @@ export default function AccountPage() {
   const [user, setUser] = useState<AccountUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [products, setProducts] = useState<Product[]>([]);
+  const [showAddrForm, setShowAddrForm] = useState(false);
+  const [addrLabel, setAddrLabel] = useState("Home");
+  const [addrLine1, setAddrLine1] = useState("");
+  const [addrCity, setAddrCity] = useState("Tanda");
+  const [addrState, setAddrState] = useState("Uttar Pradesh");
+  const [addrPin, setAddrPin] = useState("224190");
+  const [savingAddr, setSavingAddr] = useState(false);
 
-  useEffect(() => {
+  const loadAccount = () => {
     Promise.all([
       fetch("/api/auth/me").then((r) => r.json()),
       fetch("/api/products").then((r) => r.json()),
@@ -34,7 +43,63 @@ export default function AccountPage() {
         if (Array.isArray(prodData?.products)) setProducts(prodData.products);
       })
       .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    loadAccount();
   }, []);
+
+  const handleAddAddress = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) return;
+    setSavingAddr(true);
+    try {
+      const res = await fetch("/api/account/addresses", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          label: addrLabel || "Home",
+          fullName: user.fullName,
+          phone: user.phone,
+          email: user.email,
+          line1: addrLine1,
+          city: addrCity,
+          state: addrState,
+          pincode: addrPin,
+          isDefault: user.addresses.length === 0,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.address) {
+        setUser((prev) =>
+          prev
+            ? { ...prev, addresses: [...prev.addresses, data.address] }
+            : prev
+        );
+        setAddrLine1("");
+        setShowAddrForm(false);
+        showToast("Address saved to your account");
+      } else {
+        showToast(data.error || "Unable to save address", "error");
+      }
+    } finally {
+      setSavingAddr(false);
+    }
+  };
+
+  const handleDeleteAddress = async (id: string) => {
+    const res = await fetch(`/api/account/addresses?id=${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+    if (res.ok) {
+      setUser((prev) =>
+        prev
+          ? { ...prev, addresses: prev.addresses.filter((a) => a.id !== id) }
+          : prev
+      );
+      showToast("Address removed", "info");
+    }
+  };
 
   const handleLogout = async () => {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -107,24 +172,111 @@ export default function AccountPage() {
           </div>
 
           <div className="rounded-3xl border border-ivory-300 bg-white p-6 shadow-card dark:border-ink-700/60 dark:bg-[#201B18]">
-            <h2 className="inline-flex items-center gap-2 font-serif text-xl font-bold">
-              <MapPin className="h-5 w-5 text-maroon-600" /> Saved Addresses
-            </h2>
+            <div className="flex items-center justify-between">
+              <h2 className="inline-flex items-center gap-2 font-serif text-xl font-bold">
+                <MapPin className="h-5 w-5 text-maroon-600" /> Saved Addresses
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowAddrForm((v) => !v)}
+                className="inline-flex items-center gap-1 rounded-xl border border-ivory-300 px-3 py-1.5 text-xs font-bold text-maroon-700 hover:bg-ivory-100 dark:border-ink-700 dark:text-gold-300"
+              >
+                <Plus className="h-3.5 w-3.5" /> {showAddrForm ? "Cancel" : "Add New"}
+              </button>
+            </div>
+
+            {showAddrForm && (
+              <form
+                onSubmit={handleAddAddress}
+                className="mt-4 grid gap-2.5 rounded-2xl border border-ivory-200 bg-ivory-50 p-3.5 text-xs dark:border-ink-700 dark:bg-[#292320]"
+              >
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    required
+                    value={addrLabel}
+                    onChange={(e) => setAddrLabel(e.target.value)}
+                    placeholder="Label (Home / Shop)"
+                    className="h-9 rounded-lg border border-ivory-300 bg-white px-2.5 dark:border-ink-700 dark:bg-[#201B18]"
+                  />
+                  <input
+                    required
+                    maxLength={6}
+                    value={addrPin}
+                    onChange={(e) => {
+                      const p = e.target.value.replace(/\D/g, "");
+                      setAddrPin(p);
+                      if (p.length === 6) {
+                        const meta = resolveIndianPincodeMeta(p);
+                        if (meta?.state) setAddrState(meta.state);
+                        if (meta?.city) setAddrCity(meta.city);
+                      }
+                    }}
+                    placeholder="6-digit PIN"
+                    className="h-9 rounded-lg border border-ivory-300 bg-white px-2.5 font-mono dark:border-ink-700 dark:bg-[#201B18]"
+                  />
+                </div>
+                <input
+                  required
+                  value={addrLine1}
+                  onChange={(e) => setAddrLine1(e.target.value)}
+                  placeholder="House / Shop No., Street / Mohalla"
+                  className="h-9 rounded-lg border border-ivory-300 bg-white px-2.5 dark:border-ink-700 dark:bg-[#201B18]"
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    required
+                    value={addrCity}
+                    onChange={(e) => setAddrCity(e.target.value)}
+                    placeholder="City / Town"
+                    className="h-9 rounded-lg border border-ivory-300 bg-white px-2.5 dark:border-ink-700 dark:bg-[#201B18]"
+                  />
+                  <select
+                    value={addrState}
+                    onChange={(e) => setAddrState(e.target.value)}
+                    className="h-9 rounded-lg border border-ivory-300 bg-white px-2 dark:border-ink-700 dark:bg-[#201B18]"
+                  >
+                    {INDIAN_STATES.map((st) => (
+                      <option key={st} value={st}>
+                        {st}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <button
+                  type="submit"
+                  disabled={savingAddr}
+                  className="h-9 rounded-lg bg-maroon-600 font-bold text-white hover:bg-maroon-700"
+                >
+                  {savingAddr ? "Saving..." : "Save Address"}
+                </button>
+              </form>
+            )}
+
             {user.addresses.length === 0 ? (
               <p className="mt-4 text-sm text-ink-500">
-                No saved addresses yet. Addresses entered during checkout appear here.
+                No saved addresses yet. Add one above or place an order at checkout.
               </p>
             ) : (
               <ul className="mt-4 space-y-3 text-sm">
                 {user.addresses.map((addr) => (
                   <li
                     key={addr.id}
-                    className="rounded-xl border border-ivory-200 bg-ivory-50 p-3 dark:border-ink-700 dark:bg-[#292320]"
+                    className="flex items-start justify-between gap-2 rounded-xl border border-ivory-200 bg-ivory-50 p-3 dark:border-ink-700 dark:bg-[#292320]"
                   >
-                    <p className="font-bold">{addr.label} — {addr.fullName}</p>
-                    <p className="text-xs text-ink-600 dark:text-ink-300">
-                      {addr.line1}, {addr.city}, {addr.state} - {addr.pincode}
-                    </p>
+                    <div>
+                      <p className="font-bold">{addr.label} — {addr.fullName}</p>
+                      <p className="text-xs text-ink-600 dark:text-ink-300">
+                        {addr.line1}, {addr.city}, {addr.state} - {addr.pincode}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteAddress(addr.id)}
+                      aria-label={`Delete ${addr.label} address`}
+                      className="rounded-lg p-1.5 text-ink-500 hover:bg-red-50 hover:text-red-600"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
                   </li>
                 ))}
               </ul>

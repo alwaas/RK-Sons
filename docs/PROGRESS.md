@@ -43,3 +43,9 @@
 - [x] Added custom cut / tailoring note (`customNote`) across PDP, `StoreProvider`, `CartDrawer`, `/cart`, `/checkout`, `/api/orders`, and `/order-success`.
 - [x] Added Google Shopping / Meta XML Catalog Feed (`/api/feed.xml`) and PWA Web App Manifest (`src/app/manifest.ts` + `public/icon.svg`).
 - [x] Verified `npm run typecheck`, `npm run lint`, `npm test` (13/13), `npm run build` (70 static pages), and live E2E server probe (30 routes + API flows).
+
+### Iteration 10 — Wholesale / Bulk Orders (Min 8 Mtr – 50 Mtr MOQ) & Usability Upgrades
+- [x] Implemented complete Wholesale / Bulk Fabric Desk (`/wholesale`, `/api/wholesale`, `/api/admin/wholesale`) with **8 Metres minimum MOQ up to 50+ Metres slabs** (`8–19 Mtr: 15% Off`, `20–34 Mtr: 20% Off`, `35–50+ Mtr: 25% Off`), GSTIN validation, transport/bilty options, printable proforma invoice, WhatsApp bulk quote export, and `RKS-WS-...` live quote tracking.
+- [x] Added Wholesale MOQ (Metres) & Base Rate fields per product and **Wholesale / Bulk** moderation + CSV export tab in `/admin`.
+- [x] Upgraded Storefront UX: Variant-level stock check on `POST /api/orders`, cart line separation & inline edit for `customNote`, 1-click Available Coupon pills (`GET /api/coupons/validate`), PIN auto-fill for Indian City/State on Checkout & Account, Saved Address Add/Delete (`/account` + `/api/account/addresses`), Customer Self-Cancel (`POST /api/orders/cancel`) & 1-click Buy Again (`/orders`), swatch image switch (`ProductCard`), and PDP Bulk Rate preview.
+- [x] Verified `npm run typecheck`, `npm run lint`, `npm test` (14/14), `npm run build` (75 static pages), and live E2E probe (31 routes + all API/Wholesale/Cancel flows).
