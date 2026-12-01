@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { revalidateStorefront } from "@/lib/revalidate";
 import { getCurrentSession, sanitizeSlug, sanitizeText } from "@/lib/security";
 import { productInputSchema } from "@/lib/validation";
 
@@ -55,6 +56,7 @@ export async function POST(request: Request) {
       deliveryDaysMax: 6,
     });
 
+    revalidateStorefront(saved.slug);
     return NextResponse.json({ product: saved }, { status: 201 });
   } catch {
     return NextResponse.json({ error: "Failed to save product" }, { status: 500 });

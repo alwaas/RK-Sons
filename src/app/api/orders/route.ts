@@ -4,6 +4,7 @@ import Razorpay from "razorpay";
 import { db } from "@/lib/db";
 import { sendOrderConfirmationEmail } from "@/lib/email";
 import { calculateCartTotals, isCodAvailableForPincode } from "@/lib/pricing";
+import { revalidateStorefront } from "@/lib/revalidate";
 import {
   checkRateLimit,
   getClientIp,
@@ -175,6 +176,7 @@ export async function POST(request: Request) {
     };
 
     const created = await db.createOrder(order);
+    revalidateStorefront();
 
     if (paymentMethod === "cod") {
       await sendOrderConfirmationEmail(created);

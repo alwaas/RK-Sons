@@ -81,20 +81,22 @@ export function StoreProvider({
       // Ignore storage errors
     }
 
-    // Merge server-synced cart & wishlist for signed-in users
-    fetch("/api/account/sync")
-      .then((r) => r.json())
-      .then((data) => {
-        if (data?.authenticated) {
-          if (Array.isArray(data.cart) && data.cart.length > 0) {
-            setCart((prev) => (prev.length > 0 ? prev : data.cart));
+    // Merge server-synced cart & wishlist only when logged-in hint cookie exists
+    if (typeof document !== "undefined" && document.cookie.includes("rk_auth=1")) {
+      fetch("/api/account/sync")
+        .then((r) => r.json())
+        .then((data) => {
+          if (data?.authenticated) {
+            if (Array.isArray(data.cart) && data.cart.length > 0) {
+              setCart((prev) => (prev.length > 0 ? prev : data.cart));
+            }
+            if (Array.isArray(data.wishlist) && data.wishlist.length > 0) {
+              setWishlist((prev) => Array.from(new Set([...prev, ...data.wishlist])));
+            }
           }
-          if (Array.isArray(data.wishlist) && data.wishlist.length > 0) {
-            setWishlist((prev) => Array.from(new Set([...prev, ...data.wishlist])));
-          }
-        }
-      })
-      .catch(() => {});
+        })
+        .catch(() => {});
+    }
 
     setHydrated(true);
   }, []);
@@ -106,11 +108,13 @@ export function StoreProvider({
     } catch {
       // Ignore
     }
-    fetch("/api/account/sync", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ cart }),
-    }).catch(() => {});
+    if (typeof document !== "undefined" && document.cookie.includes("rk_auth=1")) {
+      fetch("/api/account/sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ cart }),
+      }).catch(() => {});
+    }
   }, [cart, hydrated]);
 
   useEffect(() => {
@@ -120,11 +124,13 @@ export function StoreProvider({
     } catch {
       // Ignore
     }
-    fetch("/api/account/sync", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ wishlist }),
-    }).catch(() => {});
+    if (typeof document !== "undefined" && document.cookie.includes("rk_auth=1")) {
+      fetch("/api/account/sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ wishlist }),
+      }).catch(() => {});
+    }
   }, [wishlist, hydrated]);
 
   const showToast = (text: string, tone: ToastMessage["tone"] = "success") => {

@@ -15,7 +15,7 @@ import { ProductCard } from "@/components/ProductCard";
 import { db } from "@/lib/db";
 import { buildWhatsAppUrl } from "@/lib/pricing";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export default async function HomePage() {
   const [categories, products, settings] = await Promise.all([
@@ -185,7 +185,7 @@ export default async function HomePage() {
 
       {/* 4. Festive / Offer Banner */}
       {settings.promoBannerActive && (
-        <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+        <section className="cv-auto mx-auto max-w-7xl px-4 py-8 sm:px-6">
           <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-maroon-800 via-maroon-700 to-maroon-600 px-6 py-8 text-ivory-50 shadow-lg sm:px-10 sm:py-10">
             <div className="flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
               <div className="max-w-2xl space-y-2">
@@ -221,7 +221,7 @@ export default async function HomePage() {
       )}
 
       {/* 5. New Arrivals */}
-      <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+      <section className="cv-auto mx-auto max-w-7xl px-4 py-8 sm:px-6">
         <div className="flex items-end justify-between gap-4">
           <div>
             <p className="text-xs font-bold uppercase tracking-widest text-maroon-600 dark:text-gold-300">
@@ -246,7 +246,7 @@ export default async function HomePage() {
       </section>
 
       {/* 6. Best Sellers */}
-      <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+      <section className="cv-auto mx-auto max-w-7xl px-4 py-8 sm:px-6">
         <div className="flex items-end justify-between gap-4">
           <div>
             <p className="text-xs font-bold uppercase tracking-widest text-maroon-600 dark:text-gold-300">
@@ -271,7 +271,7 @@ export default async function HomePage() {
       </section>
 
       {/* 7. Trust Badges */}
-      <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+      <section className="cv-auto mx-auto max-w-7xl px-4 py-8 sm:px-6">
         <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
           {[
             {
@@ -312,7 +312,7 @@ export default async function HomePage() {
       </section>
 
       {/* 8. Local Tanda Storefront & Department Contacts */}
-      <section className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+      <section className="cv-auto mx-auto max-w-7xl px-4 py-6 sm:px-6">
         <div className="grid gap-6 rounded-3xl border border-ivory-300 bg-white p-6 shadow-card sm:p-8 lg:grid-cols-2 dark:border-ink-700/60 dark:bg-[#201B18]">
           <div className="space-y-3">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-maroon-50 px-3 py-1 text-xs font-bold text-maroon-700 dark:bg-maroon-900/40 dark:text-gold-300">

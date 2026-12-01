@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { revalidateStorefront } from "@/lib/revalidate";
 import { getCurrentSession, sanitizeText } from "@/lib/security";
 
 export async function PATCH(request: Request) {
@@ -61,6 +62,7 @@ export async function PATCH(request: Request) {
 
     // Clean undefined keys
     const fresh = await db.getSettings();
+    revalidateStorefront();
     return NextResponse.json({ settings: updated || fresh });
   } catch {
     return NextResponse.json(

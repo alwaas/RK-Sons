@@ -1,9 +1,11 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CatalogBrowser } from "@/components/CatalogBrowser";
+import { ProductGridSkeleton } from "@/components/ProductGridSkeleton";
 import { db } from "@/lib/db";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: "Shop All Products — Men's Wear, Unstitched Suits & Bedsheets",
@@ -12,12 +14,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/shop" },
 };
 
-export default async function ShopPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ q?: string; category?: string; sort?: string }>;
-}) {
-  const params = await searchParams;
+export default async function ShopPage() {
   const [categories, products] = await Promise.all([
     db.getCategories(),
     db.getProducts(),
@@ -40,13 +37,9 @@ export default async function ShopPage({
         </p>
       </header>
 
-      <CatalogBrowser
-        products={products}
-        categories={categories}
-        initialCategory={params.category || "all"}
-        initialQuery={params.q || ""}
-        initialSort={params.sort || "featured"}
-      />
+      <Suspense fallback={<ProductGridSkeleton count={8} />}>
+        <CatalogBrowser products={products} categories={categories} />
+      </Suspense>
     </div>
   );
 }

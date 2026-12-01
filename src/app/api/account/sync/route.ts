@@ -33,3 +33,4 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid sync payload" }, { status: 400 });
   }
 }
+

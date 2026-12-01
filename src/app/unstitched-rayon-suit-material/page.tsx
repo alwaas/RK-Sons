@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { CategoryPageView } from "@/components/CategoryPageView";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: "Women's Unstitched Rayon Suit Material",

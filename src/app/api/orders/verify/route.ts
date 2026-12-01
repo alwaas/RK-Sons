@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { sendOrderConfirmationEmail } from "@/lib/email";
+import { revalidateStorefront } from "@/lib/revalidate";
 import { signOrderReceiptToken, verifyRazorpaySignature } from "@/lib/security";
 
 export async function POST(request: Request) {
@@ -21,6 +22,7 @@ export async function POST(request: Request) {
         paymentStatus: "failed",
         orderStatus: "cancelled",
       });
+      revalidateStorefront();
       return NextResponse.json({ verified: false, order: updated });
     }
 

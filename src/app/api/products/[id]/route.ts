@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { revalidateStorefront } from "@/lib/revalidate";
 import { getCurrentSession, sanitizeSlug, sanitizeText } from "@/lib/security";
 import { productInputSchema } from "@/lib/validation";
 
@@ -58,6 +59,7 @@ export async function PATCH(
       deliveryDaysMax: existing.deliveryDaysMax,
     });
 
+    revalidateStorefront(updated.slug);
     return NextResponse.json({ product: updated });
   } catch {
     return NextResponse.json({ error: "Failed to update product" }, { status: 500 });
@@ -81,5 +83,6 @@ export async function DELETE(
   if (!ok) {
     return NextResponse.json({ error: "Product not found" }, { status: 404 });
   }
+  revalidateStorefront();
   return NextResponse.json({ ok: true });
 }

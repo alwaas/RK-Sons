@@ -43,7 +43,7 @@ export function ProductCard({
   };
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-2xl border border-ivory-300/90 bg-white shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-card-hover dark:border-ink-700/60 dark:bg-[#201B18]">
+    <article className="group flex flex-col overflow-hidden rounded-2xl border border-ivory-300/90 bg-white shadow-card transition-shadow duration-200 hover:shadow-card-hover dark:border-ink-700/60 dark:bg-[#201B18]">
       <div className="relative aspect-[3/4] w-full overflow-hidden bg-ivory-100 dark:bg-[#292320]">
         <Link href={`/products/${product.slug}`} className="block h-full w-full">
           <Image
@@ -82,7 +82,7 @@ export function ProductCard({
           type="button"
           onClick={() => toggleWishlist(product.id)}
           aria-label={wishlisted ? "Remove from wishlist" : "Add to wishlist"}
-          className="absolute right-2.5 top-2.5 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-ink-700 shadow-sm backdrop-blur-xs transition hover:scale-105 dark:bg-ink-900/80 dark:text-ivory-100"
+          className="absolute right-2.5 top-2.5 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-ink-700 shadow-sm transition-transform hover:scale-105 dark:bg-ink-900/90 dark:text-ivory-100"
         >
           <Heart
             className={`h-4 w-4 ${
@@ -96,7 +96,7 @@ export function ProductCard({
           <button
             type="button"
             onClick={handleQuickAdd}
-            className="absolute bottom-2.5 left-2.5 right-2.5 hidden h-10 items-center justify-center gap-1.5 rounded-xl bg-maroon-600/95 text-xs font-bold text-white opacity-0 shadow-md backdrop-blur-xs transition group-hover:opacity-100 sm:flex hover:bg-maroon-700"
+            className="absolute bottom-2.5 left-2.5 right-2.5 hidden h-10 items-center justify-center gap-1.5 rounded-xl bg-maroon-600/95 text-xs font-bold text-white opacity-0 shadow-md transition-opacity group-hover:opacity-100 sm:flex hover:bg-maroon-700"
           >
             <ShoppingBag className="h-3.5 w-3.5" />
             Quick Add to Cart
@@ -121,7 +121,7 @@ export function ProductCard({
 
         <Link
           href={`/products/${product.slug}`}
-          className="mt-1 line-clamp-2 text-sm sm:text-[15px] font-semibold leading-snug text-ink-900 hover:text-maroon-700 dark:text-ivory-100 dark:hover:text-gold-300"
+          className="mt-1 line-clamp-2 min-h-[2.5rem] text-sm sm:text-[15px] font-semibold leading-snug text-ink-900 hover:text-maroon-700 dark:text-ivory-100 dark:hover:text-gold-300"
         >
           {lang === "hi" && product.titleHi ? product.titleHi : product.title}
         </Link>

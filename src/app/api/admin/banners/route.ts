@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { revalidateStorefront } from "@/lib/revalidate";
 import { getCurrentSession, sanitizeText } from "@/lib/security";
 
 export async function POST(request: Request) {
@@ -33,6 +34,7 @@ export async function POST(request: Request) {
       isActive: body.isActive !== false,
       sortOrder: Number(body.sortOrder || 1),
     });
+    revalidateStorefront();
     return NextResponse.json({ banner: saved });
   } catch {
     return NextResponse.json({ error: "Failed to save banner" }, { status: 500 });
@@ -49,5 +51,7 @@ export async function DELETE(request: Request) {
   const id = searchParams.get("id");
   if (!id) return NextResponse.json({ error: "Missing id" }, { status: 400 });
   await db.deleteBanner(id);
+  revalidateStorefront();
   return NextResponse.json({ ok: true });
 }
+

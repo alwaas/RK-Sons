@@ -4,12 +4,13 @@
 
 @layer base {
   html {
-    scroll-behavior: smooth;
+    scrollbar-gutter: stable;
     -webkit-tap-highlight-color: transparent;
   }
 
   body {
     @apply bg-ivory-100 text-ink-900 antialiased dark:bg-[#141110] dark:text-[#F5EFE6];
+    overflow-x: clip;
   }
 
   :focus-visible {
@@ -24,5 +25,9 @@
   .no-scrollbar {
     -ms-overflow-style: none;
     scrollbar-width: none;
+  }
+  .cv-auto {
+    content-visibility: auto;
+    contain-intrinsic-size: 1px 520px;
   }
 }

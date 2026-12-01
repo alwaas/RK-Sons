@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Filter, Search, SlidersHorizontal, X } from "lucide-react";
 import type { Category, Product } from "@/types/store";
 import { ProductCard } from "./ProductCard";
@@ -22,6 +23,7 @@ export function CatalogBrowser({
   initialSort = "featured",
   hideCategoryFilter = false,
 }: CatalogBrowserProps) {
+  const searchParams = useSearchParams();
   const [query, setQuery] = useState(initialQuery);
   const [category, setCategory] = useState(initialCategory);
   const [fabric, setFabric] = useState("all");
@@ -29,6 +31,16 @@ export function CatalogBrowser({
   const [inStockOnly, setInStockOnly] = useState(false);
   const [sort, setSort] = useState(initialSort);
   const [filtersOpen, setFiltersOpen] = useState(false);
+
+  useEffect(() => {
+    if (hideCategoryFilter) return;
+    const urlQ = searchParams.get("q");
+    const urlCat = searchParams.get("category");
+    const urlSort = searchParams.get("sort");
+    if (urlQ !== null) setQuery(urlQ);
+    if (urlCat !== null) setCategory(urlCat);
+    if (urlSort !== null) setSort(urlSort);
+  }, [searchParams, hideCategoryFilter]);
 
   const fabrics = useMemo(() => {
     const set = new Set<string>();

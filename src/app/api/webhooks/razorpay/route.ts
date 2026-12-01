@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { sendOrderConfirmationEmail } from "@/lib/email";
+import { revalidateStorefront } from "@/lib/revalidate";
 import { verifyRazorpayWebhookSignature } from "@/lib/security";
 
 export async function POST(request: Request) {
@@ -49,6 +50,7 @@ export async function POST(request: Request) {
           paymentStatus: "failed",
           orderStatus: "cancelled",
         });
+        revalidateStorefront();
       }
     }
 
@@ -57,3 +59,4 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Malformed webhook payload" }, { status: 400 });
   }
 }
+

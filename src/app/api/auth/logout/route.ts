@@ -8,5 +8,10 @@ export async function POST() {
     path: "/",
     maxAge: 0,
   });
+  res.cookies.set("rk_auth", "", {
+    httpOnly: false,
+    path: "/",
+    maxAge: 0,
+  });
   return res;
 }

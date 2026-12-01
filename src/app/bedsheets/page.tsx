@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { CategoryPageView } from "@/components/CategoryPageView";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: "Pure Cotton King & Double Bedsheets with Pillow Covers",

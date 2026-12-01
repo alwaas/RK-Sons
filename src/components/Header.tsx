@@ -62,7 +62,7 @@ export function Header() {
       </div>
 
       {/* Sticky Header */}
-      <header className="sticky top-0 z-40 border-b border-ivory-300/80 bg-ivory-50/95 backdrop-blur-md dark:border-ink-700/60 dark:bg-[#1A1614]/95">
+      <header className="sticky top-0 z-40 border-b border-ivory-300/80 bg-ivory-50/[0.98] dark:border-ink-700/60 dark:bg-[#1A1614]/[0.98]">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-3 sm:px-6">
           <div className="flex items-center gap-2">
             <button
@@ -155,7 +155,7 @@ export function Header() {
             >
               <ShoppingBag className="h-4 w-4" />
               <span className="hidden sm:inline">Cart</span>
-              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-gold-500 px-1 text-xs font-bold text-ink-900">
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-gold-500 px-1 text-xs font-bold tabular-nums text-ink-900">
                 {cartCount}
               </span>
             </Link>
