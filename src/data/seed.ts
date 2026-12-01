@@ -277,7 +277,7 @@ export const SEED_PRODUCTS: Product[] = [
     shortDescription: "Ready-to-wear breathable stretch cotton trouser ideal for daily office & travel.",
     description:
       "Tailored for Indian weather and active days, this enzyme-washed stretch cotton chino features reinforced pockets, clean tapered leg styling, and fade-resistant dye.",
-    images: ["/images/products/mens-pants-navy.svg", "/images/products/mens-pants.jpg"],
+    images: ["/images/products/mens-pants.jpg", "/images/products/mens-pants-navy.svg"],
     sizes: ["30", "32", "34", "36", "38"],
     sizeChartType: "mens-pant",
     variants: [
@@ -347,7 +347,7 @@ export const SEED_PRODUCTS: Product[] = [
     shortDescription: "Pre-shrunk unstitched cotton-linen shirt cloth cut (2.25m) for custom tailoring.",
     description:
       "Crafted in our signature Tanda textile tradition, this cool linen-cotton shirting length stitches into a comfortable half-sleeve or full-sleeve shirt for summer and festive wear.",
-    images: ["/images/products/mens-shirt-linen.svg", "/images/products/mens-shirt-oxford.svg"],
+    images: ["/images/products/mens-shirt-linen.svg", "/images/products/mens-shirt-oxford.jpg"],
     sizes: ["2.25m Unstitched Cut", "2.50m Full Cut"],
     sizeChartType: "mens-shirt",
     variants: [
@@ -415,7 +415,7 @@ export const SEED_PRODUCTS: Product[] = [
     shortDescription: "4.50m breathable pure cotton unstitched kurta-pajama cloth for tailored comfort.",
     description:
       "Preferred by customers across Ambedkar Nagar and all over India for crisp tailoring and zero synthetic feel. Ideal for daily wear, summer functions, and gifting.",
-    images: ["/images/products/mens-kurta-maroon.svg", "/images/products/mens-kurta-ivory.svg"],
+    images: ["/images/products/mens-kurta-maroon.svg", "/images/products/mens-kurta-ivory.jpg"],
     sizes: ["4.50m Standard Set", "5.00m XL Set"],
     sizeChartType: "mens-kurta",
     variants: [
@@ -552,7 +552,7 @@ export const SEED_PRODUCTS: Product[] = [
     shortDescription: "Quick-dry, high-absorbency 450 GSM combed cotton bath towel combo (Set of 2).",
     description:
       "Locally trusted Tanda weave bath towels made from 100% combed cotton loops for quick drying and plush feel.",
-    images: ["/images/products/home-towel.svg", "/images/products/home-dohar.svg"],
+    images: ["/images/products/home-towel.svg", "/images/products/home-dohar.jpg"],
     sizes: ["Standard Pack of 2 (28×56 in)"],
     sizeChartType: "none",
     variants: [

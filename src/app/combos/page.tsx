@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { CombosClient } from "@/components/CombosClient";
 import { db } from "@/lib/db";
 
@@ -13,8 +14,29 @@ export const metadata: Metadata = {
 
 export default async function CombosPage() {
   const products = await db.getProducts();
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://rkandsons.in";
+  const breadcrumbSchema = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: siteUrl },
+      { "@type": "ListItem", position: 2, name: "Value Combos", item: `${siteUrl}/combos` },
+    ],
+  };
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 space-y-8">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+      />
+
+      <nav aria-label="Breadcrumb" className="text-xs text-ink-500 dark:text-ink-300">
+        <Link href="/" className="hover:text-maroon-600">Home</Link>
+        <span className="mx-2">/</span>
+        <span className="font-semibold text-ink-900 dark:text-ivory-100">Value Combos</span>
+      </nav>
+
       <header>
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-maroon-600 dark:text-gold-300">
           Curated Bundles

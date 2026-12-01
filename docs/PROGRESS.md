@@ -94,3 +94,13 @@
 - [x] Updated `src/app/robots.ts` to explicitly allow `/api/feed.xml` for Google Merchant & Meta Catalog crawlers while disallowing `/cart` and `/wishlist`.
 - [x] Created `src/components/PurchaseTracker.tsx` and mounted it on `src/app/order-success/page.tsx` with `sessionStorage` deduplication per `orderNumber`.
 - [x] Verified `npm run typecheck`, `npm run lint`, `npm test` (15/15), `npm run build` (77 static pages), and live E2E probe (32 routes + `/robots.txt` + `/api/newsletter` + `/api/admin/newsletter` CSV & DELETE).
+
+### Iteration 19 — Studio Photo Promotion, Bilingual Wishlist & Footer Navigation
+- [x] Promoted studio `.jpg` assets across `src/data/seed.ts` (`prod-6`, `prod-8`, `prod-10`, `prod-14`) for higher catalog visual realism.
+- [x] Upgraded `src/components/WishlistClient.tsx` with bilingual Hindi/English (`lang === "hi"`) copy, `/combos` & `/wholesale` links, and recommended/recently-viewed fabric cards when empty.
+- [x] Added `Value Combos` (`/combos`) and `Fabric & Cut Calculator` (`/guides`) links to `src/components/Footer.tsx`.
+
+### Iteration 20 — SEO Breadcrumb Parity, Dependency Audit Sync & Final Release
+- [x] Added `BreadcrumbList` JSON-LD structured data to `/combos` (`src/app/combos/page.tsx`) and `/wholesale` (`src/app/wholesale/page.tsx`).
+- [x] Synced `docs/AUDIT_REPORT.md` (`npm audit --omit=dev` exact findings) and `docs/QA_REPORT.md`.
+- [x] Completed final TypeScript, ESLint, Vitest, Production Next.js build, and live E2E server QA verification.

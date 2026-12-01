@@ -25,5 +25,5 @@ All **5 Critical/High** blockers and **6 Medium/SEO/Performance** items identifi
 | **E1** | Checkout trust & catalog price filters | **Fixed** | Added price-range chips in `CatalogBrowser.tsx`, plus UPI trust pills and delivery estimates on `/checkout`. |
 
 ### Remaining Long-Term Recommendations (Operational)
-- **M1 (`npm audit --omit=dev`):** Upgrade Next.js to `16.x` and Zod to `4.x` during your next scheduled major dependency window.
+- **M1 (`npm audit --omit=dev`):** Currently reports 3 production dependency advisories (1 moderate in `next`/`postcss`, 1 high transitive in `postcss` via `next`, 1 high in `zod <4.6.6`), all requiring major semver upgrades (`next@16.4.6`, `zod@4.6.7`). Schedule during the next dedicated major-version upgrade window with regression testing.
 - **M3 (Distributed Rate Limiting):** Replace in-memory `RATE_LIMIT_MAP` with Upstash Redis / Vercel KV when scaling across high-concurrency regions.

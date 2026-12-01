@@ -109,6 +109,8 @@ export function Footer() {
           </h3>
           <ul className="mt-3 space-y-2 text-sm text-ink-700 dark:text-ink-300">
             <li><Link href="/orders" className="hover:text-maroon-600">Track My Order</Link></li>
+            <li><Link href="/combos" className="hover:text-maroon-600">Value Combos</Link></li>
+            <li><Link href="/guides" className="hover:text-maroon-600">Fabric &amp; Cut Calculator</Link></li>
             <li><Link href="/about" className="hover:text-maroon-600">About R K &amp; Sons</Link></li>
             <li><Link href="/contact" className="hover:text-maroon-600">Contact Us</Link></li>
             <li><Link href="/faq" className="hover:text-maroon-600">FAQs (सवाल-जवाब)</Link></li>
