@@ -28,6 +28,14 @@ const FAQS = [
     q: "Can I return or exchange an item if the size doesn't fit?",
     a: "Yes! Unused, unwashed, and unstitched products can be exchanged or returned within 7 days of delivery. Contact us on WhatsApp (8887545425) with your Order Number.",
   },
+  {
+    q: "Do you supply fabrics in wholesale or bulk for boutiques, shops, or weddings?",
+    a: "Yes! Our Wholesale & Bulk Fabric Desk accepts orders starting from a minimum of 8 Metres per fabric up to 50+ Metres slabs with 15%–25% tiered savings, GSTIN billing, and transport/bilty dispatch from Tanda.",
+  },
+  {
+    q: "Can I cancel an unpaid pending order online?",
+    a: "Yes. Visit Track My Order (/orders), look up your order with your 10-digit phone number, and click Cancel Order while the status is still pending.",
+  },
 ];
 
 export default function FaqPage() {

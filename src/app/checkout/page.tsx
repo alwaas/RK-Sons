@@ -34,7 +34,15 @@ declare global {
 
 export default function CheckoutPage() {
   const router = useRouter();
-  const { cart, appliedCoupon, settings, clearCart, showToast, lang } = useStore();
+  const {
+    cart,
+    appliedCoupon,
+    setAppliedCoupon,
+    settings,
+    clearCart,
+    showToast,
+    lang,
+  } = useStore();
   const t = tUi(lang);
 
   const [fullName, setFullName] = useState("");
@@ -49,6 +57,11 @@ export default function CheckoutPage() {
   const [notes, setNotes] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<"razorpay" | "cod">("razorpay");
   const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
+  const [couponCodeInput, setCouponCodeInput] = useState(appliedCoupon?.code || "");
+  const [couponFeedback, setCouponFeedback] = useState("");
+  const [availableCoupons, setAvailableCoupons] = useState<
+    { code: string; description: string; minOrderAmount: number }[]
+  >([]);
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -69,6 +82,13 @@ export default function CheckoutPage() {
   }, [codEligible, paymentMethod]);
 
   useEffect(() => {
+    fetch("/api/coupons/validate")
+      .then((r) => r.json())
+      .then((data) => {
+        if (Array.isArray(data?.coupons)) setAvailableCoupons(data.coupons);
+      })
+      .catch(() => {});
+
     fetch("/api/auth/me")
       .then((r) => r.json())
       .then((data) => {
@@ -96,6 +116,30 @@ export default function CheckoutPage() {
     coupon: appliedCoupon,
     paymentMethod,
   });
+
+  const handleApplyCheckoutCoupon = async (rawCode: string) => {
+    const code = rawCode.trim().toUpperCase();
+    setCouponFeedback("");
+    if (!code) return;
+    try {
+      const res = await fetch("/api/coupons/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code, subtotal: totals.subtotal }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.valid) {
+        setCouponFeedback(data.reason || "Invalid coupon code");
+        setAppliedCoupon(null);
+      } else {
+        setAppliedCoupon(data.coupon);
+        setCouponCodeInput(data.coupon.code);
+        showToast(`Coupon ${data.coupon.code} applied!`);
+      }
+    } catch {
+      setCouponFeedback("Unable to validate coupon right now.");
+    }
+  };
 
   if (cart.length === 0) {
     return (
@@ -581,6 +625,59 @@ export default function CheckoutPage() {
                 </li>
               ))}
             </ul>
+
+            {/* Direct Checkout Coupon Bar (for Buy Now & Cart shoppers) */}
+            <div className="mt-4 border-t border-ivory-200 pt-3 dark:border-ink-700/50">
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={couponCodeInput}
+                  onChange={(e) => setCouponCodeInput(e.target.value.toUpperCase())}
+                  placeholder="Promo code (e.g. RKS10)"
+                  aria-label="Coupon code"
+                  className="h-9 flex-1 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-xs uppercase dark:border-ink-700 dark:bg-[#292320]"
+                />
+                {appliedCoupon ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAppliedCoupon(null);
+                      setCouponCodeInput("");
+                      setCouponFeedback("");
+                    }}
+                    className="h-9 rounded-xl border border-red-200 bg-red-50 px-3 text-xs font-bold text-red-700"
+                  >
+                    Remove
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => handleApplyCheckoutCoupon(couponCodeInput)}
+                    className="h-9 rounded-xl bg-ink-900 px-3.5 text-xs font-bold text-white hover:bg-maroon-700 dark:bg-gold-500 dark:text-ink-900"
+                  >
+                    Apply
+                  </button>
+                )}
+              </div>
+              {couponFeedback && (
+                <p className="mt-1 text-[11px] text-red-600">{couponFeedback}</p>
+              )}
+              {!appliedCoupon && availableCoupons.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {availableCoupons.map((cpn) => (
+                    <button
+                      key={cpn.code}
+                      type="button"
+                      onClick={() => handleApplyCheckoutCoupon(cpn.code)}
+                      title={cpn.description}
+                      className="rounded-full border border-maroon-200 bg-maroon-50 px-2.5 py-0.5 text-[11px] font-bold text-maroon-700 hover:bg-maroon-600 hover:text-white dark:border-gold-400/30 dark:bg-maroon-900/40 dark:text-gold-300"
+                    >
+                      {cpn.code} (₹{cpn.minOrderAmount}+)
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
 
             <dl className="mt-4 space-y-2 text-sm">
               <div className="flex justify-between">

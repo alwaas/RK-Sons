@@ -67,3 +67,9 @@
 - [x] Added Admin Inventory CSV Export (`src/app/api/admin/products/export/route.ts`), customNote visibility inside Orders CSV (`src/app/api/admin/orders/export/route.ts`), and 1-click Low-Stock Restock alert chips inside `/admin` (`src/app/admin/page.tsx`).
 - [x] Synchronized `supabase/seed.sql` category studio image paths, `README.md`, and `docs/DEPLOYMENT_GUIDE.md` (`/api/health` & `/api/feed.xml`).
 - [x] Verified `npm run typecheck`, `npm run lint`, `npm test` (14/14), `npm run build` (76 static pages), and live E2E probe (32 routes + Inventory CSV export + all API flows).
+
+### Iteration 14 — Error Boundary, Checkout Direct Coupons & About/FAQ Wholesale Parity
+- [x] Added branded App Router error boundary (`src/app/error.tsx`) with retry (`reset()`) and Home fallback.
+- [x] Added direct coupon promo input + 1-tap clickable offer pills inside Checkout (`src/app/checkout/page.tsx`) so "Buy Now" shoppers can apply coupons without visiting `/cart` first.
+- [x] Updated `/about` (`src/app/about/page.tsx`) and `/faq` (`src/app/faq/page.tsx` + `FAQPage` JSON-LD) to include Wholesale 8–50 Mtr slabs and self-cancel info.
+- [x] Verified `npm run typecheck`, `npm run lint`, `npm test` (14/14), `npm run build` (76 static pages), and live E2E probe (32 routes + all API flows).

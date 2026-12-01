@@ -36,6 +36,7 @@ export default function AboutPage() {
             <li>• Men&apos;s Festive &amp; Daily Kurta-Pajama Sets &amp; Cloth</li>
             <li>• Women&apos;s Unstitched Pure Cotton &amp; Rayon Suits</li>
             <li>• King &amp; Double Cotton Bedsheets, Dohars &amp; Towels</li>
+            <li>• Wholesale &amp; Wedding Bulk Cuts (8 Mtr – 50 Mtr+ Slabs)</li>
           </ul>
         </div>
 
@@ -65,6 +66,9 @@ export default function AboutPage() {
         <div className="mt-4 flex flex-wrap gap-3">
           <Link href="/shop" className="rounded-xl bg-maroon-600 px-5 py-2.5 text-sm font-bold text-white">
             Explore Products
+          </Link>
+          <Link href="/wholesale" className="rounded-xl border border-gold-300 bg-gold-500/15 px-5 py-2.5 text-sm font-bold text-maroon-700 dark:text-gold-300">
+            Wholesale Desk (8–50 Mtr)
           </Link>
           <Link href="/contact" className="rounded-xl border border-ivory-300 px-5 py-2.5 text-sm font-bold">
             Contact Us
