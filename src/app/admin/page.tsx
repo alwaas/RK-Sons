@@ -552,12 +552,18 @@ export default function AdminDashboardPage() {
             Manage products, variants, orders, tracking, coupons, shipping, COD PINs &amp; inquiries
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <a
             href="/api/admin/orders/export"
             className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-ivory-300 bg-white px-4 text-xs font-bold hover:bg-ivory-100 dark:border-ink-700 dark:bg-[#201B18]"
           >
             <Download className="h-4 w-4 text-maroon-600" /> Export Orders CSV
+          </a>
+          <a
+            href="/api/admin/products/export"
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-ivory-300 bg-white px-4 text-xs font-bold hover:bg-ivory-100 dark:border-ink-700 dark:bg-[#201B18]"
+          >
+            <Download className="h-4 w-4 text-maroon-600" /> Export Inventory CSV
           </a>
           <button
             type="button"
@@ -978,6 +984,26 @@ export default function AdminDashboardPage() {
           </form>
 
           <div className="space-y-3 lg:col-span-7">
+            {data.products.some((p) => p.isActive && p.stock <= 10) && (
+              <div className="rounded-2xl border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-900">
+                <p className="font-bold">Low Stock Alert (≤ 10 ready):</p>
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {data.products
+                    .filter((p) => p.isActive && p.stock <= 10)
+                    .map((p) => (
+                      <button
+                        key={`low-${p.id}`}
+                        type="button"
+                        onClick={() => startEditProduct(p)}
+                        className="rounded-lg border border-amber-400 bg-white px-2.5 py-1 font-semibold hover:bg-amber-100"
+                      >
+                        {p.sku} ({p.stock} left) — Restock
+                      </button>
+                    ))}
+                </div>
+              </div>
+            )}
+
             {data.products.map((p) => (
               <div
                 key={p.id}

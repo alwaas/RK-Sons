@@ -50,7 +50,14 @@ export async function GET() {
       o.discountAmount,
       o.shippingFee,
       o.total,
-      csvCell(o.items.map((i) => `${i.title} (${i.size}) x${i.quantity}`).join("; ")),
+      csvCell(
+        o.items
+          .map(
+            (i) =>
+              `${i.title} (${i.size}${i.customNote ? `, Note: ${i.customNote}` : ""}) x${i.quantity}`
+          )
+          .join("; ")
+      ),
     ].join(",")
   );
 

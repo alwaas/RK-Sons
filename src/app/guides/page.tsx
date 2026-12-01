@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { FabricCalculator } from "@/components/FabricCalculator";
 
 export const metadata: Metadata = {
   title: "Fabric & Styling Guides",
   description:
-    "Helpful buying guides from R K & Sons on choosing pure cotton suits, unstitched fabric cut lengths, kurta-pajama fabrics, and bedsheet thread counts.",
+    "Helpful buying guides and fabric cut-length calculator from R K & Sons on choosing pure cotton suits, unstitched fabric cut lengths, kurta-pajama fabrics, and wholesale thaan orders.",
   alternates: { canonical: "/guides" },
 };
 
@@ -33,6 +34,14 @@ const GUIDES = [
     link: "/mens-kurta-pajama",
     cta: "Shop Men's Kurta Pajama →",
   },
+  {
+    slug: "wholesale-8-to-50-meter-fabric-buying",
+    title: "Wholesale & Wedding Thaan Guide (8 Mtr – 50 Mtr Slabs)",
+    summary:
+      "How shopkeepers, boutiques, and wedding families save 15%–25% on bulk metre orders with transport & bilty dispatch from Tanda.",
+    link: "/wholesale",
+    cta: "Open Wholesale Desk →",
+  },
 ];
 
 export default function GuidesPage() {
@@ -46,11 +55,13 @@ export default function GuidesPage() {
           Fabric &amp; Sizing Guides
         </h1>
         <p className="mt-2 text-sm text-ink-600 dark:text-ink-300">
-          Practical guides to help Indian families choose the right cloth cut, weave, and size before ordering.
+          Practical guides and an interactive metre calculator to help Indian families and boutique buyers choose the right cloth cut before ordering.
         </p>
       </header>
 
-      <div className="grid gap-6 md:grid-cols-3">
+      <FabricCalculator />
+
+      <div className="grid gap-6 md:grid-cols-2">
         {GUIDES.map((g) => (
           <article
             key={g.slug}

@@ -2,7 +2,7 @@
 
 ## 1. Supabase Setup (Free Tier PostgreSQL & Auth)
 1. Create a free project at [supabase.com](https://supabase.com) (choose **Mumbai `ap-south-1`** region for fastest Indian latency).
-2. Open **SQL Editor** → paste and run `supabase/schema.sql`.
+2. Open **SQL Editor** → paste and run `supabase/schema.sql` (12 tables + RLS policies including `product_reviews` and `wholesale_inquiries`).
 3. Then run `supabase/seed.sql` to populate categories, coupons, banners, and store settings.
 4. Copy `Project URL`, `anon public key`, and `service_role key` from **Project Settings → API**.
 
@@ -27,3 +27,4 @@
 3. Add all variables from `.env.example` into **Vercel Project Settings → Environment Variables**.
 4. Click **Deploy**. Your site gets automatic HTTPS (`*.vercel.app`) and CDN caching.
 5. Connect your custom domain (e.g., `rkandsons.in`) in **Project Settings → Domains**.
+6. Verify live readiness at `/api/health` (`{"ok":true,"mode":"supabase"}`), XML catalog at `/api/feed.xml`, and submit `/sitemap.xml` in Google Search Console.

@@ -8,6 +8,8 @@ A mobile-first, SEO-ready, production-grade Indian ethnic & casual clothing and 
 - **Women's / Girls' Department:** `+91 7860711856`
 - **Shipping Rules:** Pan-India delivery — **FREE above ₹999**, flat **₹70 below ₹999** (admin-editable)
 - **Payments:** Razorpay Online (UPI, Cards, Netbanking, Wallets) + **Cash on Delivery (COD) in Tanda area PIN codes (`224190`, etc.)**
+- **Wholesale / Bulk Desk (`/wholesale`):** Tiered wholesale rates starting from **8 Metres minimum MOQ up to 50+ Metres** (15%–25% off) with GSTIN & transport/bilty quote tracking (`RKS-WS-...`)
+- **Additional Features:** Order-verified reviews (`/api/reviews`), curated value combos (`/combos`), interactive fabric cut calculator (`/guides`), tailoring cut notes, XML catalog feed (`/api/feed.xml`), PWA manifest (`/manifest.webmanifest`), and health check (`/api/health`)
 
 ---
 

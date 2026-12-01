@@ -12,8 +12,8 @@
 | TypeScript Strict Check | `npm run typecheck` | **Passed** (0 errors) |
 | ESLint | `npm run lint` | **Passed** (`✔ No ESLint warnings or errors`) |
 | Unit & Validation Suite | `npm test` (Vitest v3.2.7) | **Passed** (`14 passed (14)` in `tests/store-logic.test.ts`) |
-| Production Bundle | `npm run build` | **Passed** (`✓ Compiled successfully`, `75/75` static pages generated, `103 kB` shared First Load JS) |
-| Live E2E Probe | `qa-probe.mjs` on `next start -p 3100` | **Passed** (All 32 public/API/SEO routes returned `200`, `/api/health` verified, 404 returned `404`, Wholesale 8–50 Mtr MOQ, self-cancel, coupons list, customNote, verified reviews, feed XML, and admin moderation verified) |
+| Production Bundle | `npm run build` | **Passed** (`✓ Compiled successfully`, `76/76` static pages generated, `103 kB` shared First Load JS) |
+| Live E2E Probe | `qa-probe.mjs` on `next start -p 3100` | **Passed** (All 32 public/API/SEO routes returned `200`, `/api/health` & Inventory CSV verified, 404 returned `404`, Wholesale 8–50 Mtr MOQ, self-cancel, coupons list, customNote, verified reviews, feed XML, and admin moderation verified) |
 
 ---
 
@@ -33,7 +33,7 @@
 - **Coupons:** Verified `RKS10` minimum-order check (`₹1,499`), 10% calculation, and ₹350 cap.
 - **Checkout & Idempotency:** Verified duplicate `idempotencyKey` returns the existing order without creating duplicate entries, and Razorpay verification updates payment status cleanly.
 - **Order Tracking:** Verified `/api/orders/track` returns order details when Order Number + matching 10-digit phone match, and returns `403` on phone mismatch.
-- **Admin Security & Operations:** Unauthenticated `/api/admin/overview` returns `403`; authenticated Admin login sets HTTP-only cookie and unlocks overview, product CRUD, order updates, CSV export, settings, coupons, and queries.
+- **Admin Security & Operations:** Unauthenticated `/api/admin/overview` returns `403`; authenticated Admin login sets HTTP-only cookie and unlocks overview, product CRUD, order updates, Orders CSV & Inventory CSV exports (`/api/admin/orders/export`, `/api/admin/products/export`), settings, coupons, and queries.
 - **Security Headers:** Confirmed `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`, `Content-Security-Policy` on live responses.
 
 ---

@@ -61,3 +61,9 @@
 - [x] Added mobile-friendly 1-tap quick filter strip + Hindi/English filter labels (`src/lib/i18n.ts`, `src/components/CatalogBrowser.tsx`) and category-level Bulk / Wholesale (8–50 Mtr) shortcut CTA (`src/components/CategoryPageView.tsx`).
 - [x] Added `/api/health` readiness endpoint (`src/app/api/health/route.ts`) reporting active DB mode (`supabase` vs `local-json`), active products, and categories.
 - [x] Verified `npm run typecheck`, `npm run lint`, `npm test` (14/14), `npm run build` (75 static pages), and live E2E probe (32 routes + `/api/health` + all API/Wholesale flows).
+
+### Iteration 13 — Fabric Cut Calculator, Inventory CSV Export & Deployment Sync
+- [x] Built interactive Cloth Cut & Metre Calculator (`src/components/FabricCalculator.tsx`) on `/guides` (`src/app/guides/page.tsx`) calculating garment metres and highlighting Wholesale 8–50 Mtr eligibility.
+- [x] Added Admin Inventory CSV Export (`src/app/api/admin/products/export/route.ts`), customNote visibility inside Orders CSV (`src/app/api/admin/orders/export/route.ts`), and 1-click Low-Stock Restock alert chips inside `/admin` (`src/app/admin/page.tsx`).
+- [x] Synchronized `supabase/seed.sql` category studio image paths, `README.md`, and `docs/DEPLOYMENT_GUIDE.md` (`/api/health` & `/api/feed.xml`).
+- [x] Verified `npm run typecheck`, `npm run lint`, `npm test` (14/14), `npm run build` (76 static pages), and live E2E probe (32 routes + Inventory CSV export + all API flows).
