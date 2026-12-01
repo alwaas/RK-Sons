@@ -176,10 +176,22 @@ function OrderCard({ order }: { order: Order }) {
       )}
 
       {order.trackingNumber && (
-        <p className="mb-3 inline-flex items-center gap-1.5 rounded-xl bg-ivory-100 px-3 py-1.5 text-xs font-semibold dark:bg-[#292320]">
-          <Truck className="h-4 w-4 text-maroon-600" />
-          Tracking ID: <span className="font-mono">{order.trackingNumber}</span>
-        </p>
+        <div className="mb-3 flex flex-wrap items-center gap-3 rounded-xl bg-ivory-100 px-3 py-2 text-xs font-semibold dark:bg-[#292320]">
+          <span className="inline-flex items-center gap-1.5">
+            <Truck className="h-4 w-4 text-maroon-600" />
+            Tracking ID: <span className="font-mono">{order.trackingNumber}</span>
+          </span>
+          {order.trackingUrl && (
+            <a
+              href={order.trackingUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-maroon-600 underline hover:text-maroon-800 dark:text-gold-300"
+            >
+              Track Shipment ↗
+            </a>
+          )}
+        </div>
       )}
 
       <ul className="space-y-1 text-sm text-ink-700 dark:text-ink-300">

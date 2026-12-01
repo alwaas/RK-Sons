@@ -19,7 +19,10 @@ interface StoreContextValue {
   lang: "en" | "hi";
   settings: StoreSettings;
   cartCount: number;
-  addToCart: (item: CartItem) => void;
+  cartDrawerOpen: boolean;
+  openCartDrawer: () => void;
+  closeCartDrawer: () => void;
+  addToCart: (item: CartItem, options?: { openDrawer?: boolean }) => void;
   updateCartQty: (productId: string, size: string, color: string, qty: number) => void;
   removeFromCart: (productId: string, size: string, color: string) => void;
   clearCart: () => void;
@@ -53,6 +56,7 @@ export function StoreProvider({
   const [appliedCoupon, setAppliedCoupon] = useState<Coupon | null>(null);
   const [darkMode, setDarkMode] = useState(false);
   const [lang, setLang] = useState<"en" | "hi">("en");
+  const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
@@ -141,7 +145,7 @@ export function StoreProvider({
     }, 3200);
   };
 
-  const addToCart = (item: CartItem) => {
+  const addToCart = (item: CartItem, options?: { openDrawer?: boolean }) => {
     setCart((prev) => {
       const idx = prev.findIndex(
         (c) =>
@@ -159,7 +163,11 @@ export function StoreProvider({
       }
       return [...prev, item];
     });
-    showToast(`Added "${item.title}" to cart`);
+    if (options?.openDrawer !== false) {
+      setCartDrawerOpen(true);
+    } else {
+      showToast(`Added "${item.title}" to bag`);
+    }
   };
 
   const updateCartQty = (
@@ -265,6 +273,9 @@ export function StoreProvider({
         lang,
         settings,
         cartCount,
+        cartDrawerOpen,
+        openCartDrawer: () => setCartDrawerOpen(true),
+        closeCartDrawer: () => setCartDrawerOpen(false),
         addToCart,
         updateCartQty,
         removeFromCart,

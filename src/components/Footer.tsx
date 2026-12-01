@@ -36,7 +36,7 @@ export function Footer() {
   };
 
   return (
-    <footer className="mt-16 border-t border-ivory-300 bg-ivory-200/70 pb-24 lg:pb-10 dark:border-ink-700/60 dark:bg-[#171311]">
+    <footer className="mt-16 border-t border-ivory-300 bg-ivory-200/70 pb-24 print:hidden lg:pb-10 dark:border-ink-700/60 dark:bg-[#171311]">
       {/* Newsletter Band */}
       <div className="border-b border-ivory-300/80 bg-maroon-700 text-ivory-50 dark:border-ink-700/60">
         <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-4 px-4 py-8 sm:px-6 lg:flex-row lg:items-center">

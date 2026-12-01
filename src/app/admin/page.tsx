@@ -294,12 +294,13 @@ export default function AdminDashboardPage() {
   const handleUpdateOrder = async (
     orderId: string,
     orderStatus: OrderStatus,
-    trackingNumber: string
+    trackingNumber: string,
+    trackingUrl: string
   ) => {
     const res = await fetch("/api/admin/orders", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ orderId, orderStatus, trackingNumber }),
+      body: JSON.stringify({ orderId, orderStatus, trackingNumber, trackingUrl }),
     });
     if (res.ok) {
       showToast("Order updated");
@@ -647,19 +648,97 @@ export default function AdminDashboardPage() {
               className="h-10 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm dark:border-ink-700 dark:bg-[#292320]"
             />
 
-            <div className="grid grid-cols-2 gap-2">
-              <input
-                value={pColor}
-                onChange={(e) => setPColor(e.target.value)}
-                placeholder="Primary Color Name"
-                className="h-10 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm dark:border-ink-700 dark:bg-[#292320]"
-              />
-              <input
-                value={pColorHex}
-                onChange={(e) => setPColorHex(e.target.value)}
-                placeholder="#6B1D2F"
-                className="h-10 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm dark:border-ink-700 dark:bg-[#292320]"
-              />
+            <div className="space-y-2 rounded-2xl border border-ivory-200 bg-ivory-50/70 p-3 dark:border-ink-700/60 dark:bg-[#292320]">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-ink-600 dark:text-ink-300">
+                  Color Variants
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPExtraVariants((prev) => [
+                      ...prev,
+                      {
+                        colorName: `Shade ${prev.length + 2}`,
+                        colorHex: "#1E3A5F",
+                        skuSuffix: `V${prev.length + 2}`,
+                        stock: 10,
+                      },
+                    ])
+                  }
+                  className="text-xs font-bold text-maroon-600 hover:underline dark:text-gold-300"
+                >
+                  + Add Color
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  value={pColor}
+                  onChange={(e) => setPColor(e.target.value)}
+                  placeholder="Primary Color Name"
+                  className="h-9 rounded-xl border border-ivory-300 bg-white px-3 text-xs dark:border-ink-700 dark:bg-[#201B18]"
+                />
+                <input
+                  value={pColorHex}
+                  onChange={(e) => setPColorHex(e.target.value)}
+                  placeholder="#6B1D2F"
+                  className="h-9 rounded-xl border border-ivory-300 bg-white px-3 text-xs dark:border-ink-700 dark:bg-[#201B18]"
+                />
+              </div>
+
+              {pExtraVariants.map((v, idx) => (
+                <div key={idx} className="grid grid-cols-12 items-center gap-1.5">
+                  <input
+                    value={v.colorName}
+                    onChange={(e) =>
+                      setPExtraVariants((prev) =>
+                        prev.map((item, i) =>
+                          i === idx ? { ...item, colorName: e.target.value } : item
+                        )
+                      )
+                    }
+                    placeholder="Color"
+                    className="col-span-5 h-9 rounded-xl border border-ivory-300 bg-white px-2.5 text-xs dark:border-ink-700 dark:bg-[#201B18]"
+                  />
+                  <input
+                    value={v.colorHex}
+                    onChange={(e) =>
+                      setPExtraVariants((prev) =>
+                        prev.map((item, i) =>
+                          i === idx ? { ...item, colorHex: e.target.value } : item
+                        )
+                      )
+                    }
+                    placeholder="#Hex"
+                    className="col-span-3 h-9 rounded-xl border border-ivory-300 bg-white px-2 text-xs font-mono dark:border-ink-700 dark:bg-[#201B18]"
+                  />
+                  <input
+                    type="number"
+                    min={0}
+                    value={v.stock}
+                    onChange={(e) =>
+                      setPExtraVariants((prev) =>
+                        prev.map((item, i) =>
+                          i === idx ? { ...item, stock: Number(e.target.value) } : item
+                        )
+                      )
+                    }
+                    placeholder="Qty"
+                    className="col-span-2 h-9 rounded-xl border border-ivory-300 bg-white px-2 text-xs dark:border-ink-700 dark:bg-[#201B18]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPExtraVariants((prev) => prev.filter((_, i) => i !== idx))
+                    }
+                    aria-label="Remove color variant"
+                    className="col-span-2 flex h-9 items-center justify-center rounded-xl text-red-600 hover:bg-red-50"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))}
             </div>
 
             <select
@@ -1130,10 +1209,11 @@ function AdminOrderRow({
   onSave,
 }: {
   order: Order;
-  onSave: (id: string, status: OrderStatus, tracking: string) => void;
+  onSave: (id: string, status: OrderStatus, tracking: string, trackingUrl: string) => void;
 }) {
   const [status, setStatus] = useState<OrderStatus>(order.orderStatus);
   const [tracking, setTracking] = useState(order.trackingNumber || "");
+  const [trackingUrl, setTrackingUrl] = useState(order.trackingUrl || "");
 
   return (
     <div className="rounded-2xl border border-ivory-300 bg-white p-4 shadow-card dark:border-ink-700/60 dark:bg-[#201B18]">
@@ -1154,7 +1234,13 @@ function AdminOrderRow({
             value={tracking}
             onChange={(e) => setTracking(e.target.value)}
             placeholder="Tracking ID"
-            className="h-9 w-40 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-xs font-mono dark:border-ink-700 dark:bg-[#292320]"
+            className="h-9 w-36 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-xs font-mono dark:border-ink-700 dark:bg-[#292320]"
+          />
+          <input
+            value={trackingUrl}
+            onChange={(e) => setTrackingUrl(e.target.value)}
+            placeholder="Courier URL (optional)"
+            className="h-9 w-44 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-xs dark:border-ink-700 dark:bg-[#292320]"
           />
           <select
             value={status}
@@ -1171,7 +1257,7 @@ function AdminOrderRow({
           </select>
           <button
             type="button"
-            onClick={() => onSave(order.id, status, tracking)}
+            onClick={() => onSave(order.id, status, tracking, trackingUrl)}
             className="h-9 rounded-xl bg-maroon-600 px-3.5 text-xs font-bold text-white hover:bg-maroon-700"
           >
             Save

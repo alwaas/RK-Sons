@@ -3,14 +3,17 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
-  CheckCircle2,
+  Award,
+  Layers,
   MapPin,
   MessageCircle,
   RefreshCw,
+  Ruler,
   ShieldCheck,
   Sparkles,
   Truck,
 } from "lucide-react";
+import { HomeShowcaseTabs } from "@/components/HomeShowcaseTabs";
 import { ProductCard } from "@/components/ProductCard";
 import { db } from "@/lib/db";
 import { buildWhatsAppUrl } from "@/lib/pricing";
@@ -18,102 +21,86 @@ import { buildWhatsAppUrl } from "@/lib/pricing";
 export const revalidate = 60;
 
 export default async function HomePage() {
-  const [categories, products, settings] = await Promise.all([
+  const [categories, products, settings, banners] = await Promise.all([
     db.getCategories(),
     db.getProducts(),
     db.getSettings(),
+    db.getBanners(),
   ]);
 
-  const featured = products.filter((p) => p.isFeatured).slice(0, 4);
+  const heroBanner = banners.find((b) => b.isActive && b.placement === "hero");
+  const promoBanner = banners.find(
+    (b) => b.isActive && (b.placement === "festival" || b.placement === "mid-page")
+  );
+
   const newArrivals = products.filter((p) => p.isNewArrival).slice(0, 4);
-  const bestSellers = products.filter((p) => p.isBestSeller).slice(0, 4);
 
   return (
     <div>
-      {/* 1. Hero Banner (LCP Optimized) */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-ivory-50 via-ivory-100 to-ivory-200 dark:from-[#1D1816] dark:via-[#171311] dark:to-[#241B1D]">
-        <div className="mx-auto grid max-w-7xl items-center gap-6 px-4 py-8 sm:px-6 sm:py-12 lg:grid-cols-12 lg:gap-10 lg:py-16">
-          <div className="space-y-5 lg:col-span-6">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-gold-500/40 bg-gold-100/80 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-maroon-700 dark:bg-maroon-900/50 dark:text-gold-300">
-              <Sparkles className="h-3.5 w-3.5 text-gold-600 dark:text-gold-300" />
-              {settings.heroBadge}
-            </span>
+      {/* 1. Full-Bleed Editorial Lookbook Hero */}
+      <section className="relative overflow-hidden bg-[#220910] text-ivory-50">
+        <div className="relative mx-auto max-w-7xl">
+          <div className="grid min-h-[460px] items-center lg:min-h-[540px] lg:grid-cols-12">
+            {/* Editorial Copy */}
+            <div className="relative z-10 space-y-5 px-5 py-12 sm:px-8 lg:col-span-6 lg:py-16">
+              <p className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.22em] text-gold-300">
+                <Sparkles className="h-3.5 w-3.5" />
+                Pure Cotton • Rayon • Handloom Heritage
+              </p>
 
-            <h1 className="font-serif text-3xl font-bold leading-[1.12] tracking-tight text-ink-900 sm:text-5xl dark:text-ivory-50">
-              {settings.heroTitle}
-            </h1>
+              <h1 className="font-serif text-3xl font-bold leading-[1.08] tracking-tight text-white sm:text-5xl lg:text-[54px]">
+                {heroBanner?.title || settings.heroTitle}
+              </h1>
 
-            <p className="max-w-xl text-sm leading-relaxed text-ink-700 sm:text-base dark:text-ink-300">
-              {settings.heroSubtitle}
-            </p>
+              <p className="max-w-lg text-sm leading-relaxed text-ivory-200/95 sm:text-base">
+                {heroBanner?.subtitle || settings.heroSubtitle}
+              </p>
 
-            <div className="flex flex-col gap-3 pt-1 sm:flex-row">
-              <Link
-                href={settings.heroCtaLink}
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-maroon-600 px-6 text-sm font-bold text-white shadow-md transition hover:bg-maroon-700"
-              >
-                {settings.heroCtaText}
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-              <a
-                href={buildWhatsAppUrl(
-                  settings.whatsappPrimary,
-                  "Namaste R K & Sons! Please share today's new suit & fabric collection."
-                )}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-maroon-600/30 bg-white px-6 text-sm font-bold text-maroon-700 transition hover:bg-maroon-50 dark:border-gold-500/40 dark:bg-[#241F1C] dark:text-gold-300"
-              >
-                <MessageCircle className="h-4 w-4 text-emerald-600" />
-                Order / Inquiry on WhatsApp
-              </a>
+              <div className="flex flex-wrap items-center gap-3 pt-2">
+                <Link
+                  href={heroBanner?.ctaLink || settings.heroCtaLink}
+                  className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-gold-500 px-7 text-sm font-bold text-ink-900 shadow-lg transition hover:bg-gold-300"
+                >
+                  {heroBanner?.ctaText || settings.heroCtaText}
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+                <Link
+                  href="/unstitched-cotton-suit-material"
+                  className="inline-flex h-12 items-center justify-center rounded-full border border-ivory-200/40 px-6 text-sm font-semibold text-ivory-50 transition hover:bg-white/10"
+                >
+                  Women&apos;s Suits
+                </Link>
+              </div>
+
+              <div className="flex flex-wrap gap-x-6 gap-y-1 pt-3 text-xs text-ivory-200/85">
+                <span>• Free Shipping ₹{settings.freeShippingThreshold}+</span>
+                <span>• Verified Full Cut Lengths</span>
+                <span>• Pan-India Delivery</span>
+              </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 text-xs font-medium text-ink-700 dark:text-ink-300">
-              <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                Free Shipping ₹{settings.freeShippingThreshold}+
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                COD in Tanda (224190)
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                Pure Fabric Guarantee
-              </span>
-            </div>
-          </div>
-
-          <div className="relative lg:col-span-6">
-            <div className="relative aspect-[16/10] w-full overflow-hidden rounded-3xl border border-ivory-300 shadow-xl dark:border-ink-700">
+            {/* Clean Atmospheric Photography */}
+            <div className="relative h-64 sm:h-80 lg:col-span-6 lg:h-[540px]">
               <Image
-                src="/images/hero-banner.jpg"
-                alt="R K & Sons Tanda — Unstitched cotton suits, men's kurta pajama, and trouser fabrics"
+                src={heroBanner?.imageUrl || "/images/hero-banner.jpg"}
+                alt="R K & Sons Heritage Indian Fabrics & Clothing Collection"
                 fill
                 priority
                 sizes="(max-width: 1024px) 100vw, 50vw"
                 className="object-cover"
               />
-              <div className="absolute bottom-3 left-3 right-3 rounded-2xl bg-white/90 p-3 backdrop-blur-md sm:bottom-4 sm:left-4 sm:right-auto sm:max-w-xs dark:bg-[#1A1614]/90">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-maroon-600 dark:text-gold-300">
-                  Direct Showroom Store
-                </p>
-                <p className="text-xs font-semibold text-ink-900 dark:text-ivory-100">
-                  Chintaura Mubarakpur Road, Tanda, U.P.
-                </p>
-              </div>
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#220910] via-transparent to-transparent lg:bg-gradient-to-r lg:from-[#220910] lg:via-[#220910]/20 lg:to-transparent" />
             </div>
           </div>
         </div>
       </section>
 
-      {/* 2. Shop by Category */}
-      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14">
+      {/* 2. Shop by Department (Mobile Story Strip + Editorial Cards) */}
+      <section className="mx-auto max-w-7xl px-4 pt-10 sm:px-6 sm:pt-14">
         <div className="flex items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-maroon-600 dark:text-gold-300">
-              Browse Departments
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-maroon-600 dark:text-gold-300">
+              Explore Collections
             </p>
             <h2 className="mt-1 font-serif text-2xl font-bold text-ink-900 sm:text-3xl dark:text-ivory-50">
               Shop by Category
@@ -123,96 +110,100 @@ export default async function HomePage() {
             href="/shop"
             className="text-sm font-semibold text-maroon-600 hover:underline dark:text-gold-300"
           >
-            View All →
+            All Categories →
           </Link>
         </div>
 
-        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
+        {/* Mobile Story Circles */}
+        <div className="mt-5 flex gap-4 overflow-x-auto no-scrollbar pb-2 sm:hidden">
+          {categories.map((cat) => (
+            <Link
+              key={`mob-${cat.id}`}
+              href={cat.route}
+              className="flex w-20 shrink-0 flex-col items-center text-center"
+            >
+              <div className="relative h-18 w-18 overflow-hidden rounded-full border-2 border-maroon-600/30 p-0.5">
+                <div className="relative h-full w-full overflow-hidden rounded-full bg-ivory-200">
+                  <Image
+                    src={cat.imageUrl}
+                    alt={cat.name}
+                    fill
+                    sizes="72px"
+                    className="object-cover"
+                  />
+                </div>
+              </div>
+              <span className="mt-1.5 line-clamp-2 text-[11px] font-semibold leading-tight text-ink-900 dark:text-ivory-100">
+                {cat.name.replace("Women's ", "").replace("Men's ", "")}
+              </span>
+            </Link>
+          ))}
+        </div>
+
+        {/* Desktop & Tablet Editorial Category Grid */}
+        <div className="mt-6 hidden gap-4 sm:grid sm:grid-cols-3 lg:grid-cols-4">
           {categories.map((cat) => (
             <Link
               key={cat.id}
               href={cat.route}
-              className="group relative overflow-hidden rounded-2xl border border-ivory-300 bg-white p-3 shadow-card transition hover:-translate-y-0.5 hover:shadow-card-hover dark:border-ink-700/60 dark:bg-[#201B18]"
+              className="group relative aspect-[4/5] overflow-hidden rounded-2xl bg-ivory-200 shadow-card dark:bg-[#201B18]"
             >
-              <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-ivory-100 dark:bg-[#292320]">
-                <Image
-                  src={cat.imageUrl}
-                  alt={cat.name}
-                  fill
-                  loading="lazy"
-                  sizes="(max-width: 640px) 50vw, 25vw"
-                  className="object-cover transition-transform duration-300 group-hover:scale-105"
-                />
-              </div>
-              <div className="mt-3">
-                <h3 className="text-sm font-bold text-ink-900 group-hover:text-maroon-600 sm:text-base dark:text-ivory-100 dark:group-hover:text-gold-300">
+              <Image
+                src={cat.imageUrl}
+                alt={cat.name}
+                fill
+                loading="lazy"
+                sizes="(max-width: 1024px) 33vw, 25vw"
+                className="object-cover transition-transform duration-500 group-hover:scale-105"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
+              <div className="absolute bottom-0 left-0 right-0 p-4 text-white">
+                <p className="text-[11px] font-medium text-gold-300">{cat.nameHi}</p>
+                <h3 className="font-serif text-lg font-bold leading-snug">
                   {cat.name}
                 </h3>
-                <p className="text-xs text-ink-500 dark:text-ink-300">
-                  {cat.nameHi}
-                </p>
+                <span className="mt-1 inline-block text-xs font-semibold text-ivory-200 group-hover:underline">
+                  Explore →
+                </span>
               </div>
             </Link>
           ))}
         </div>
       </section>
 
-      {/* 3. Featured Products */}
-      <section className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-10">
-        <div className="flex items-end justify-between gap-4">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-maroon-600 dark:text-gold-300">
-              Handpicked Quality
-            </p>
-            <h2 className="mt-1 font-serif text-2xl font-bold text-ink-900 sm:text-3xl dark:text-ivory-50">
-              Featured Products
-            </h2>
-          </div>
-          <Link
-            href="/shop"
-            className="text-sm font-semibold text-maroon-600 hover:underline dark:text-gold-300"
-          >
-            See All →
-          </Link>
-        </div>
+      {/* 3. Tabbed Curated Showcase */}
+      <HomeShowcaseTabs products={products} />
 
-        <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-          {featured.map((product, idx) => (
-            <ProductCard key={product.id} product={product} priority={idx < 2} />
-          ))}
-        </div>
-      </section>
-
-      {/* 4. Festive / Offer Banner */}
-      {settings.promoBannerActive && (
-        <section className="cv-auto mx-auto max-w-7xl px-4 py-8 sm:px-6">
-          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-maroon-800 via-maroon-700 to-maroon-600 px-6 py-8 text-ivory-50 shadow-lg sm:px-10 sm:py-10">
+      {/* 4. Dynamic Admin Festival / Offer Banner */}
+      {(promoBanner || settings.promoBannerActive) && (
+        <section className="cv-auto mx-auto max-w-7xl px-4 py-6 sm:px-6">
+          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-maroon-800 via-maroon-700 to-[#4E1221] px-6 py-9 text-ivory-50 shadow-lg sm:px-10 sm:py-12">
             <div className="flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
               <div className="max-w-2xl space-y-2">
                 <span className="inline-block rounded-full bg-gold-500 px-3 py-0.5 text-xs font-extrabold uppercase tracking-wider text-ink-900">
-                  Limited Time Store Offer
+                  Festive &amp; Bundle Offer
                 </span>
-                <h2 className="font-serif text-2xl font-bold sm:text-3xl">
-                  {settings.promoBannerTitle}
+                <h2 className="font-serif text-2xl font-bold sm:text-4xl">
+                  {promoBanner?.title || settings.promoBannerTitle}
                 </h2>
                 <p className="text-sm text-ivory-200 sm:text-base">
-                  {settings.promoBannerSubtitle}
+                  {promoBanner?.subtitle || settings.promoBannerSubtitle}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-3">
-                <div className="rounded-xl border border-dashed border-gold-300 bg-maroon-900/50 px-4 py-2.5 text-center">
-                  <p className="text-[10px] uppercase tracking-wider text-gold-300">
-                    Coupon Code
+                <div className="rounded-2xl border border-dashed border-gold-300 bg-maroon-900/60 px-5 py-3 text-center">
+                  <p className="text-[10px] uppercase tracking-widest text-gold-300">
+                    Use Code
                   </p>
                   <p className="font-mono text-lg font-bold tracking-widest text-white">
                     {settings.promoBannerCode}
                   </p>
                 </div>
                 <Link
-                  href="/shop"
-                  className="inline-flex h-12 items-center rounded-xl bg-gold-500 px-6 text-sm font-bold text-ink-900 hover:bg-gold-300"
+                  href={promoBanner?.ctaLink || "/shop"}
+                  className="inline-flex h-12 items-center rounded-full bg-gold-500 px-7 text-sm font-bold text-ink-900 hover:bg-gold-300"
                 >
-                  Shop Offer →
+                  {promoBanner?.ctaText || "Shop Offer →"}
                 </Link>
               </div>
             </div>
@@ -220,12 +211,67 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* 5. New Arrivals */}
-      <section className="cv-auto mx-auto max-w-7xl px-4 py-8 sm:px-6">
+      {/* 5. The R K & Sons Craft & Fabric Standard */}
+      <section className="cv-auto mx-auto max-w-7xl px-4 py-10 sm:px-6">
+        <div className="rounded-3xl border border-ivory-300 bg-white p-6 shadow-card sm:p-10 dark:border-ink-700/60 dark:bg-[#201B18]">
+          <div className="max-w-2xl">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-maroon-600 dark:text-gold-300">
+              The R K &amp; Sons Standard
+            </p>
+            <h2 className="mt-1 font-serif text-2xl font-bold text-ink-900 sm:text-3xl dark:text-ivory-50">
+              Why Families Choose Our Fabrics Across India
+            </h2>
+            <p className="mt-2 text-sm text-ink-600 dark:text-ink-300">
+              Born in Tanda&apos;s renowned handloom textile belt, every metre is checked for yarn purity, colorfast dyeing, and generous tailoring allowance.
+            </p>
+          </div>
+
+          <div className="mt-7 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              {
+                icon: Layers,
+                title: "60×60 Pure Cambric",
+                desc: "Breathable, skin-friendly cotton suits & shirts woven for Indian weather.",
+              },
+              {
+                icon: Ruler,
+                title: "True Full Cut Lengths",
+                desc: "Full 2.50m + 2.50m unstitched suits & 1.30m wide-width trouser cuts.",
+              },
+              {
+                icon: Award,
+                title: "Colorfast Tested",
+                desc: "Minimal shrinkage and lasting dyes across bedsheets, kurtas, and prints.",
+              },
+              {
+                icon: ShieldCheck,
+                title: "Direct Store Value",
+                desc: "Honest pricing without middlemen markups — plus stylist help on WhatsApp.",
+              },
+            ].map((item) => (
+              <div
+                key={item.title}
+                className="rounded-2xl border border-ivory-200 bg-ivory-50/70 p-4 dark:border-ink-700/50 dark:bg-[#292320]"
+              >
+                <item.icon className="h-6 w-6 text-maroon-600 dark:text-gold-300" />
+                <h3 className="mt-3 text-sm font-bold text-ink-900 dark:text-ivory-100">
+                  {item.title}
+                </h3>
+                <p className="mt-1 text-xs leading-relaxed text-ink-600 dark:text-ink-300">
+                  {item.desc}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 6. New Arrivals Strip */}
+      <section className="cv-auto mx-auto max-w-7xl px-4 py-6 sm:px-6">
         <div className="flex items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-maroon-600 dark:text-gold-300">
-              Fresh Stock
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-maroon-600 dark:text-gold-300">
+              Just Landed
             </p>
             <h2 className="mt-1 font-serif text-2xl font-bold text-ink-900 sm:text-3xl dark:text-ivory-50">
               New Arrivals
@@ -245,148 +291,71 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 6. Best Sellers */}
+      {/* 7. Trust & Heritage Showroom Strip */}
       <section className="cv-auto mx-auto max-w-7xl px-4 py-8 sm:px-6">
-        <div className="flex items-end justify-between gap-4">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-maroon-600 dark:text-gold-300">
-              Customer Favorites
-            </p>
-            <h2 className="mt-1 font-serif text-2xl font-bold text-ink-900 sm:text-3xl dark:text-ivory-50">
-              Best Sellers
-            </h2>
-          </div>
-          <Link
-            href="/shop"
-            className="text-sm font-semibold text-maroon-600 hover:underline dark:text-gold-300"
-          >
-            Browse All →
-          </Link>
-        </div>
-        <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-          {bestSellers.map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
-        </div>
-      </section>
-
-      {/* 7. Trust Badges */}
-      <section className="cv-auto mx-auto max-w-7xl px-4 py-8 sm:px-6">
-        <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {[
             {
               icon: ShieldCheck,
-              title: "100% Secure Payments",
-              desc: "UPI, Cards & Netbanking via Razorpay + Tanda COD",
+              title: "Razorpay Protected",
+              desc: "UPI, GPay, PhonePe, Cards & Netbanking",
             },
             {
               icon: Truck,
               title: `Free Delivery ₹${settings.freeShippingThreshold}+`,
-              desc: `Pan-India shipping. Flat ₹${settings.standardShippingFee} below ₹${settings.freeShippingThreshold}`,
+              desc: `Flat ₹${settings.standardShippingFee} below ₹${settings.freeShippingThreshold} Pan-India`,
             },
             {
               icon: RefreshCw,
               title: "7-Day Easy Exchange",
-              desc: "Simple return/exchange on unused, unwashed items",
+              desc: "Simple return on unused, unstitched items",
             },
             {
-              icon: Sparkles,
-              title: "Genuine Fabric Promise",
-              desc: "Verified cut lengths & authentic cotton/rayon weaves",
+              icon: MessageCircle,
+              title: "Personal Fabric Help",
+              desc: `Men: ${settings.phoneMen} • Women: ${settings.phoneWomen}`,
             },
           ].map((item) => (
             <div
               key={item.title}
-              className="rounded-2xl border border-ivory-300 bg-white p-4 sm:p-5 shadow-card dark:border-ink-700/60 dark:bg-[#201B18]"
+              className="rounded-2xl border border-ivory-300 bg-white p-4 shadow-card dark:border-ink-700/60 dark:bg-[#201B18]"
             >
-              <item.icon className="h-7 w-7 text-maroon-600 dark:text-gold-300" />
-              <h3 className="mt-3 text-sm sm:text-base font-bold text-ink-900 dark:text-ivory-100">
+              <item.icon className="h-5 w-5 text-maroon-600 dark:text-gold-300" />
+              <h3 className="mt-2.5 text-sm font-bold text-ink-900 dark:text-ivory-100">
                 {item.title}
               </h3>
-              <p className="mt-1 text-xs leading-relaxed text-ink-500 dark:text-ink-300">
+              <p className="mt-0.5 text-xs text-ink-500 dark:text-ink-300">
                 {item.desc}
               </p>
             </div>
           ))}
         </div>
-      </section>
 
-      {/* 8. Local Tanda Storefront & Department Contacts */}
-      <section className="cv-auto mx-auto max-w-7xl px-4 py-6 sm:px-6">
-        <div className="grid gap-6 rounded-3xl border border-ivory-300 bg-white p-6 shadow-card sm:p-8 lg:grid-cols-2 dark:border-ink-700/60 dark:bg-[#201B18]">
-          <div className="space-y-3">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-maroon-50 px-3 py-1 text-xs font-bold text-maroon-700 dark:bg-maroon-900/40 dark:text-gold-300">
-              <MapPin className="h-3.5 w-3.5" /> Visit Our Showroom
+        <div className="mt-6 flex flex-col items-start justify-between gap-4 rounded-2xl border border-ivory-300 bg-white px-5 py-4 sm:flex-row sm:items-center dark:border-ink-700/60 dark:bg-[#201B18]">
+          <div className="flex items-start gap-2.5 text-xs sm:text-sm text-ink-700 dark:text-ink-300">
+            <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-maroon-600 dark:text-gold-300" />
+            <span>
+              <strong>Flagship Store:</strong> {settings.address} — {settings.pincode} (Local COD eligible in Tanda area)
             </span>
-            <h2 className="font-serif text-2xl font-bold text-ink-900 sm:text-3xl dark:text-ivory-50">
-              R K &amp; Sons — Tanda, Ambedkar Nagar
-            </h2>
-            <p className="text-sm leading-relaxed text-ink-700 dark:text-ink-300">
-              Located on <strong>Chintaura Mubarakpur Road, Tanda, Ambedkar Nagar, U.P. — 224190</strong>.
-              Shop online from anywhere in India or enjoy local Cash on Delivery in Tanda and nearby pin codes.
-            </p>
-            <div className="flex flex-wrap gap-3 pt-2">
-              <Link
-                href="/about"
-                className="inline-flex h-11 items-center rounded-xl border border-ivory-300 px-5 text-sm font-semibold text-ink-900 hover:bg-ivory-100 dark:border-ink-700 dark:text-ivory-100"
-              >
-                About Our Store
-              </Link>
-              <Link
-                href="/contact"
-                className="inline-flex h-11 items-center rounded-xl bg-maroon-600 px-5 text-sm font-semibold text-white hover:bg-maroon-700"
-              >
-                Contact &amp; Directions
-              </Link>
-            </div>
           </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="rounded-2xl border border-ivory-200 bg-ivory-50 p-4 dark:border-ink-700 dark:bg-[#292320]">
-              <p className="text-xs font-bold uppercase tracking-wider text-maroon-600 dark:text-gold-300">
-                Men&apos;s &amp; Support Desk
-              </p>
-              <p className="mt-1 text-lg font-bold text-ink-900 dark:text-ivory-100">
-                +91 {settings.phoneMen}
-              </p>
-              <p className="mt-1 text-xs text-ink-500 dark:text-ink-300">
-                Pants, Shirts, Kurta-Pajama &amp; Order Support
-              </p>
-              <a
-                href={buildWhatsAppUrl(
-                  settings.whatsappPrimary,
-                  "Namaste Men's Dept (R K & Sons)! I want to ask about men's wear."
-                )}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 hover:underline dark:text-emerald-400"
-              >
-                <MessageCircle className="h-4 w-4" /> WhatsApp Men&apos;s Dept →
-              </a>
-            </div>
-
-            <div className="rounded-2xl border border-ivory-200 bg-ivory-50 p-4 dark:border-ink-700 dark:bg-[#292320]">
-              <p className="text-xs font-bold uppercase tracking-wider text-maroon-600 dark:text-gold-300">
-                Women&apos;s / Girls&apos; Dept
-              </p>
-              <p className="mt-1 text-lg font-bold text-ink-900 dark:text-ivory-100">
-                +91 {settings.phoneWomen}
-              </p>
-              <p className="mt-1 text-xs text-ink-500 dark:text-ink-300">
-                Unstitched Cotton &amp; Rayon Suits, Ethnic Wear
-              </p>
-              <a
-                href={buildWhatsAppUrl(
-                  settings.whatsappWomen,
-                  "Namaste Women's Dept (R K & Sons)! I want to ask about unstitched suits."
-                )}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 hover:underline dark:text-emerald-400"
-              >
-                <MessageCircle className="h-4 w-4" /> WhatsApp Women&apos;s Dept →
-              </a>
-            </div>
+          <div className="flex shrink-0 gap-2">
+            <Link
+              href="/guides"
+              className="rounded-xl border border-ivory-300 px-3.5 py-2 text-xs font-bold hover:bg-ivory-100 dark:border-ink-700"
+            >
+              Fabric Guides
+            </Link>
+            <a
+              href={buildWhatsAppUrl(
+                settings.whatsappPrimary,
+                "Namaste R K & Sons! I would like assistance choosing fabrics."
+              )}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-xl bg-[#15803D] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#166534]"
+            >
+              WhatsApp Stylist
+            </a>
           </div>
         </div>
       </section>

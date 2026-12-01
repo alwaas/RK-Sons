@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CheckCircle2, Lock, MessageCircle, Package } from "lucide-react";
+import { PrintInvoiceButton } from "@/components/PrintInvoiceButton";
 import { db } from "@/lib/db";
 import { buildWhatsAppUrl, formatINR } from "@/lib/pricing";
 import { getCurrentSession, verifyOrderReceiptToken } from "@/lib/security";
@@ -120,7 +121,7 @@ export default async function OrderSuccessPage({
           </div>
         </div>
 
-        <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+        <div className="mt-6 flex flex-col gap-3 sm:flex-row print:hidden">
           <a
             href={buildWhatsAppUrl(settings.whatsappPrimary, waText)}
             target="_blank"
@@ -130,6 +131,7 @@ export default async function OrderSuccessPage({
             <MessageCircle className="h-4 w-4" />
             Send Summary on WhatsApp
           </a>
+          <PrintInvoiceButton />
           <Link
             href="/orders"
             className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-ivory-300 bg-ivory-50 px-5 text-sm font-bold text-ink-900 hover:bg-ivory-200 dark:border-ink-700 dark:bg-[#292320] dark:text-ivory-100"

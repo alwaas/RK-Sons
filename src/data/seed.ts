@@ -46,7 +46,7 @@ export const SEED_CATEGORIES: Category[] = [
     department: "women",
     description:
       "100% pure cambric & mulmul cotton 3-piece unstitched suit materials with full-length dupattas.",
-    imageUrl: "/images/products/cotton-suit-jaipur.svg",
+    imageUrl: "/images/products/cotton-suit-jaipur.jpg",
     sortOrder: 4,
   },
   {
@@ -105,7 +105,7 @@ export const SEED_PRODUCTS: Product[] = [
     shortDescription: "Breathable 3-piece Rajasthani block-print unstitched cotton suit with soft mulmul dupatta.",
     description:
       "Crafted for Indian summers and everyday elegance, this 3-piece unstitched cotton suit set features fine Jaipur-inspired floral block printing on 60x60 pure cambric cotton. Full 2.50m top and 2.50m bottom lengths accommodate all tailored styles including straight kurtis, salwars, and palazzos.",
-    images: ["/images/products/cotton-suit-jaipur.svg", "/images/products/cotton-suit-chikankari.svg"],
+    images: ["/images/products/cotton-suit-jaipur.jpg", "/images/products/cotton-suit-chikankari.svg"],
     sizes: ["Unstitched 3-Pc Set (2.5m + 2.5m + 2.25m)"],
     sizeChartType: "unstitched-suit",
     variants: [

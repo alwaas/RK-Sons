@@ -117,7 +117,23 @@ export function ProductDetailClient({
 
   const handleBuyNow = () => {
     if (outOfStock) return;
-    handleAddToCart();
+    addToCart(
+      {
+        productId: product.id,
+        slug: product.slug,
+        title: product.title,
+        sku: `${product.sku}-${activeVariant?.skuSuffix || "STD"}`,
+        image: selectedImage,
+        price: product.price,
+        mrp: product.mrp,
+        fabric: product.fabric,
+        size: selectedSize,
+        color: selectedColor,
+        quantity,
+        department: product.department,
+      },
+      { openDrawer: false }
+    );
     router.push("/checkout");
   };
 

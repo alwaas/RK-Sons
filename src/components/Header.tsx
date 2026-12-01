@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -16,22 +17,59 @@ import {
   Languages,
 } from "lucide-react";
 import { CATEGORY_NAV } from "@/lib/constants";
-import { buildWhatsAppUrl } from "@/lib/pricing";
+import { buildWhatsAppUrl, formatINR } from "@/lib/pricing";
 import { BrandLogo } from "./BrandLogo";
 import { useStore } from "./StoreProvider";
 
-export function Header() {
+export interface SearchPreviewItem {
+  id: string;
+  title: string;
+  slug: string;
+  price: number;
+  fabric: string;
+  categoryName: string;
+  image: string;
+}
+
+export function Header({
+  searchItems = [],
+}: {
+  searchItems?: SearchPreviewItem[];
+}) {
   const router = useRouter();
-  const { cartCount, wishlist, darkMode, toggleDarkMode, lang, toggleLang, settings } =
-    useStore();
+  const {
+    cartCount,
+    wishlist,
+    darkMode,
+    toggleDarkMode,
+    lang,
+    toggleLang,
+    settings,
+    openCartDrawer,
+  } = useStore();
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [searchFocused, setSearchFocused] = useState(false);
+
+  const suggestions = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (q.length < 2) return [];
+    return searchItems
+      .filter(
+        (item) =>
+          item.title.toLowerCase().includes(q) ||
+          item.fabric.toLowerCase().includes(q) ||
+          item.categoryName.toLowerCase().includes(q)
+      )
+      .slice(0, 5);
+  }, [searchItems, searchQuery]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     const q = searchQuery.trim();
     setSearchOpen(false);
+    setSearchFocused(false);
     setMenuOpen(false);
     router.push(q ? `/shop?q=${encodeURIComponent(q)}` : "/shop");
   };
@@ -39,12 +77,12 @@ export function Header() {
   return (
     <>
       {/* Announcement Bar */}
-      <div className="bg-maroon-700 text-ivory-50 text-xs sm:text-[13px] py-2 px-3">
+      <div className="bg-maroon-800 text-ivory-50 text-xs sm:text-[13px] py-2 px-3 print:hidden">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-2">
           <p className="truncate font-medium">
             {lang === "hi"
-              ? "₹999+ पर मुफ़्त डिलीवरी (पूरे भारत में) • टांडा (224190) में COD उपलब्ध"
-              : settings.announcementText}
+              ? "₹999+ पर पूरे भारत में मुफ़्त डिलीवरी • शुद्ध कॉटन व रेयॉन फैब्रिक"
+              : "Free Pan-India Shipping ₹999+ • Pure Cotton, Rayon & Handloom Textiles • Use Code RKS10"}
           </p>
           <a
             href={buildWhatsAppUrl(
@@ -56,13 +94,13 @@ export function Header() {
             className="hidden sm:inline-flex shrink-0 items-center gap-1 rounded-full bg-gold-500/20 px-2.5 py-0.5 font-semibold text-gold-300 hover:bg-gold-500/30"
           >
             <PhoneCall className="h-3.5 w-3.5" />
-            WhatsApp: {settings.phoneMen}
+            Stylist Help: {settings.phoneMen}
           </a>
         </div>
       </div>
 
       {/* Sticky Header */}
-      <header className="sticky top-0 z-40 border-b border-ivory-300/80 bg-ivory-50/[0.98] dark:border-ink-700/60 dark:bg-[#1A1614]/[0.98]">
+      <header className="sticky top-0 z-40 border-b border-ivory-300/80 bg-ivory-50/[0.98] print:hidden dark:border-ink-700/60 dark:bg-[#1A1614]/[0.98]">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-3 sm:px-6">
           <div className="flex items-center gap-2">
             <button
@@ -76,7 +114,7 @@ export function Header() {
             <BrandLogo />
           </div>
 
-          {/* Desktop Search */}
+          {/* Desktop Search with Live Suggestions */}
           <form
             onSubmit={handleSearch}
             className="hidden md:flex flex-1 max-w-md items-center relative"
@@ -85,6 +123,8 @@ export function Header() {
             <input
               type="search"
               value={searchQuery}
+              onFocus={() => setSearchFocused(true)}
+              onBlur={() => setTimeout(() => setSearchFocused(false), 180)}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={
                 lang === "hi"
@@ -94,6 +134,49 @@ export function Header() {
               aria-label="Search products"
               className="h-10 w-full rounded-full border border-ivory-300 bg-white pl-10 pr-4 text-sm text-ink-900 placeholder:text-ink-500 focus:border-maroon-600 focus:outline-none dark:border-ink-700 dark:bg-[#241F1C] dark:text-ivory-100"
             />
+
+            {searchFocused && suggestions.length > 0 && (
+              <div className="absolute left-0 right-0 top-12 z-50 overflow-hidden rounded-2xl border border-ivory-300 bg-white shadow-2xl dark:border-ink-700 dark:bg-[#201B18]">
+                <ul className="divide-y divide-ivory-200 dark:divide-ink-700/50">
+                  {suggestions.map((item) => (
+                    <li key={item.id}>
+                      <Link
+                        href={`/products/${item.slug}`}
+                        onClick={() => setSearchFocused(false)}
+                        className="flex items-center gap-3 p-2.5 hover:bg-ivory-100 dark:hover:bg-[#292320]"
+                      >
+                        <div className="relative h-12 w-10 shrink-0 overflow-hidden rounded-lg bg-ivory-100">
+                          <Image
+                            src={item.image}
+                            alt={item.title}
+                            fill
+                            sizes="40px"
+                            className="object-cover"
+                          />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold text-ink-900 dark:text-ivory-100">
+                            {item.title}
+                          </p>
+                          <p className="truncate text-xs text-ink-500">
+                            {item.fabric} • {item.categoryName}
+                          </p>
+                        </div>
+                        <span className="shrink-0 text-xs font-bold text-maroon-700 dark:text-gold-300">
+                          {formatINR(item.price)}
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+                <button
+                  type="submit"
+                  className="block w-full bg-ivory-100 py-2.5 text-center text-xs font-bold text-maroon-700 hover:bg-ivory-200 dark:bg-[#292320] dark:text-gold-300"
+                >
+                  View all results for &ldquo;{searchQuery.trim()}&rdquo; →
+                </button>
+              </div>
+            )}
           </form>
 
           {/* Action Icons */}
@@ -136,7 +219,7 @@ export function Header() {
             </Link>
 
             <Link
-              href="/account#wishlist"
+              href="/wishlist"
               className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl text-ink-700 hover:bg-ivory-200 dark:text-ivory-200 dark:hover:bg-ink-700/40"
               aria-label={`Wishlist (${wishlist.length})`}
             >
@@ -148,17 +231,18 @@ export function Header() {
               )}
             </Link>
 
-            <Link
-              href="/cart"
+            <button
+              type="button"
+              onClick={openCartDrawer}
               className="relative inline-flex h-10 items-center gap-1.5 rounded-xl bg-maroon-600 px-3 text-sm font-semibold text-ivory-50 shadow-sm hover:bg-maroon-700"
-              aria-label={`Cart (${cartCount} items)`}
+              aria-label={`Open Bag (${cartCount} items)`}
             >
               <ShoppingBag className="h-4 w-4" />
-              <span className="hidden sm:inline">Cart</span>
+              <span className="hidden sm:inline">Bag</span>
               <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-gold-500 px-1 text-xs font-bold tabular-nums text-ink-900">
                 {cartCount}
               </span>
-            </Link>
+            </button>
           </div>
         </div>
 
@@ -181,11 +265,14 @@ export function Header() {
               ))}
             </ul>
             <div className="flex items-center gap-4 text-xs font-medium text-ink-500 dark:text-ink-300">
+              <Link href="/guides" className="hover:text-maroon-600 dark:hover:text-gold-300">
+                Fabric Guides
+              </Link>
               <Link href="/orders" className="hover:text-maroon-600 dark:hover:text-gold-300">
                 Track Order
               </Link>
               <Link href="/contact" className="hover:text-maroon-600 dark:hover:text-gold-300">
-                Contact Us
+                Contact
               </Link>
               <Link href="/admin" className="hover:text-maroon-600 dark:hover:text-gold-300">
                 Admin
@@ -216,6 +303,24 @@ export function Header() {
                 Go
               </button>
             </div>
+            {suggestions.length > 0 && (
+              <ul className="mt-2 divide-y divide-ivory-200 rounded-xl border border-ivory-300 bg-white dark:divide-ink-700 dark:border-ink-700 dark:bg-[#201B18]">
+                {suggestions.map((item) => (
+                  <li key={item.id}>
+                    <Link
+                      href={`/products/${item.slug}`}
+                      onClick={() => setSearchOpen(false)}
+                      className="flex items-center justify-between px-3 py-2 text-xs"
+                    >
+                      <span className="truncate font-semibold">{item.title}</span>
+                      <span className="ml-2 font-bold text-maroon-700 dark:text-gold-300">
+                        {formatINR(item.price)}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
           </form>
         )}
       </header>
@@ -229,7 +334,7 @@ export function Header() {
           aria-label="Mobile Navigation"
         >
           <div
-            className="fixed inset-0 bg-black/50 backdrop-blur-xs"
+            className="fixed inset-0 bg-black/50"
             onClick={() => setMenuOpen(false)}
           />
           <div className="relative z-10 flex h-full w-80 max-w-[85vw] flex-col bg-ivory-50 p-5 shadow-2xl dark:bg-[#1A1614]">
@@ -265,6 +370,8 @@ export function Header() {
                   Customer Support
                 </p>
                 {[
+                  { label: "Saved Wishlist", href: "/wishlist" },
+                  { label: "Fabric & Size Guides", href: "/guides" },
                   { label: "Track Order / My Orders", href: "/orders" },
                   { label: "Login / Account", href: "/account" },
                   { label: "About R K & Sons", href: "/about" },
@@ -297,4 +404,3 @@ export function Header() {
     </>
   );
 }
-

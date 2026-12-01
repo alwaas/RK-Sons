@@ -3,9 +3,9 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Minus, Plus, ShoppingBag, Tag, Trash2, Truck } from "lucide-react";
+import { MessageCircle, Minus, Plus, ShoppingBag, Tag, Trash2, Truck } from "lucide-react";
 import { useStore } from "@/components/StoreProvider";
-import { calculateCartTotals, formatINR } from "@/lib/pricing";
+import { buildWhatsAppUrl, calculateCartTotals, formatINR } from "@/lib/pricing";
 
 export default function CartPage() {
   const {
@@ -270,6 +270,26 @@ export default function CartPage() {
             >
               Proceed to Checkout →
             </Link>
+
+            <a
+              href={buildWhatsAppUrl(
+                settings.whatsappPrimary,
+                [
+                  "Namaste R K & Sons! Please help me place this cart order:",
+                  ...cart.map(
+                    (i, idx) =>
+                      `${idx + 1}. ${i.title} (${i.color}, ${i.size}) x${i.quantity} - ${formatINR(i.price * i.quantity)}`
+                  ),
+                  `Estimated Total: ${formatINR(totals.total)}`,
+                ].join("\n")
+              )}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-2.5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#15803D] text-xs font-bold text-white hover:bg-[#166534]"
+            >
+              <MessageCircle className="h-4 w-4" />
+              Share Entire Bag on WhatsApp
+            </a>
 
             <p className="mt-3 text-center text-xs text-ink-500 dark:text-ink-300">
               Cash on Delivery (COD) available in Tanda (224190) area. Online UPI/Cards across India.

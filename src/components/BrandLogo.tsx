@@ -13,45 +13,46 @@ export function BrandLogo({ compact = false, className = "" }: BrandLogoProps) {
       className={`inline-flex items-center gap-2.5 group focus-visible:rounded-lg ${className}`}
       aria-label="R K & Sons Home"
     >
-      <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-maroon-600 text-ivory-50 shadow-sm ring-1 ring-gold-500/50 transition-transform group-hover:scale-[1.03]">
+      <span className="relative flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full border border-gold-500/60 bg-maroon-700 text-ivory-50 shadow-sm transition-transform group-hover:scale-[1.03]">
         <svg
           viewBox="0 0 40 40"
-          className="h-7 w-7"
+          className="h-6 w-6"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
           aria-hidden="true"
         >
-          <rect
-            x="3"
-            y="3"
-            width="34"
-            height="34"
-            rx="8"
+          <circle
+            cx="20"
+            cy="20"
+            r="17"
             stroke="#E5C76B"
-            strokeWidth="1.5"
-            strokeDasharray="3 2"
+            strokeWidth="1.2"
+            strokeOpacity="0.85"
           />
-          <path
-            d="M11 28V12H17.5C20.2 12 21.8 13.4 21.8 15.8C21.8 17.8 20.6 19.1 18.6 19.6L22.4 28H19.1L15.7 20.1H14V28H11ZM14 17.6H17.1C18.4 17.6 19 17 19 15.9C19 14.8 18.4 14.3 17.1 14.3H14V17.6Z"
+          <text
+            x="20"
+            y="24.5"
+            textAnchor="middle"
+            fontFamily="Georgia, serif"
+            fontSize="13.5"
+            fontWeight="700"
+            letterSpacing="0.8"
             fill="#FAF7F2"
-          />
-          <path
-            d="M24.2 12H27V19.1L31.4 12H34.5L29.6 19.6L34.7 28H31.4L27 20.7V28H24.2V12Z"
-            fill="#E5C76B"
-          />
+          >
+            RK
+          </text>
         </svg>
       </span>
       {!compact && (
         <span className="flex flex-col leading-none">
-          <span className="font-serif text-xl sm:text-2xl font-bold tracking-tight text-maroon-700 dark:text-gold-300">
-            R K &amp; Sons
+          <span className="font-serif text-xl sm:text-2xl font-bold tracking-wide text-maroon-800 dark:text-gold-300">
+            R K &amp; SONS
           </span>
-          <span className="text-[10px] font-medium uppercase tracking-[0.18em] text-ink-500 dark:text-ink-300">
-            Tanda • Pure Fabrics
+          <span className="mt-0.5 text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.22em] text-ink-500 dark:text-ink-300">
+            Heritage Indian Textiles
           </span>
         </span>
       )}
     </Link>
   );
 }
-

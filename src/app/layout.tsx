@@ -6,6 +6,7 @@ import "@fontsource/plus-jakarta-sans/latin-700.css";
 import "@fontsource/cormorant-garamond/latin-600.css";
 import "@fontsource/cormorant-garamond/latin-700.css";
 import { AnalyticsScripts } from "@/components/AnalyticsScripts";
+import { CartDrawer } from "@/components/CartDrawer";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { MobileBottomNav } from "@/components/MobileBottomNav";
@@ -69,7 +70,20 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const settings = await db.getSettings();
+  const [settings, products] = await Promise.all([
+    db.getSettings(),
+    db.getProducts(),
+  ]);
+
+  const searchItems = products.map((p) => ({
+    id: p.id,
+    title: p.title,
+    slug: p.slug,
+    price: p.price,
+    fabric: p.fabric,
+    categoryName: p.categoryName,
+    image: p.images[0] || "/images/products/cotton-suit-jaipur.svg",
+  }));
 
   const orgSchema = {
     "@context": "https://schema.org",
@@ -113,10 +127,11 @@ export default async function RootLayout({
         />
         <StoreProvider initialSettings={settings}>
           <div className="flex min-h-screen flex-col">
-            <Header />
+            <Header searchItems={searchItems} />
             <main className="flex-1">{children}</main>
             <Footer />
             <MobileBottomNav />
+            <CartDrawer />
           </div>
         </StoreProvider>
         <AnalyticsScripts />
