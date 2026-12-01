@@ -75,6 +75,20 @@ export interface CartItem {
   color: string;
   quantity: number;
   department: Department;
+  customNote?: string;
+}
+
+export interface ProductReview {
+  id: string;
+  productId: string;
+  orderNumber: string;
+  reviewerName: string;
+  rating: number;
+  title: string;
+  comment: string;
+  isVerifiedPurchase: boolean;
+  isApproved: boolean;
+  createdAt: string;
 }
 
 export interface Coupon {

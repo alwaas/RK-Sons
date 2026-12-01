@@ -130,6 +130,11 @@ export default function CartPage() {
                     <p className="mt-0.5 text-xs text-ink-500 dark:text-ink-300">
                       Color: {item.color} • Cut/Size: {item.size}
                     </p>
+                    {item.customNote && (
+                      <p className="mt-1 inline-block rounded-md bg-ivory-100 px-2 py-0.5 text-[11px] font-medium text-maroon-700 dark:bg-[#292320] dark:text-gold-300">
+                        Tailoring / Cut Note: {item.customNote}
+                      </p>
+                    )}
                   </div>
                   <button
                     type="button"

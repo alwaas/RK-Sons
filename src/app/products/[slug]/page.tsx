@@ -47,9 +47,19 @@ export default async function ProductDetailPage({
     notFound();
   }
 
+  const initialReviews = await db.getProductReviews(product.id);
   const relatedProducts = allProducts
     .filter((p) => p.id !== product.id && p.categorySlug === product.categorySlug)
     .slice(0, 4);
+  const pairWithProduct =
+    allProducts.find(
+      (p) =>
+        p.id !== product.id &&
+        p.department === product.department &&
+        p.categorySlug !== product.categorySlug
+    ) ||
+    allProducts.find((p) => p.id !== product.id && p.categorySlug !== product.categorySlug) ||
+    null;
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://rkandsons.in";
   const productSchema = {
@@ -85,6 +95,8 @@ export default async function ProductDetailPage({
         product={product}
         relatedProducts={relatedProducts}
         allProducts={allProducts}
+        pairWithProduct={pairWithProduct}
+        initialReviews={initialReviews}
       />
     </>
   );

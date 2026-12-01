@@ -158,6 +158,9 @@ export function StoreProvider({
         next[idx] = {
           ...next[idx],
           quantity: Math.min(25, next[idx].quantity + item.quantity),
+          customNote: item.customNote?.trim()
+            ? item.customNote.trim()
+            : next[idx].customNote,
         };
         return next;
       }

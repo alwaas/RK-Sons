@@ -1,0 +1,35 @@
+import type { Metadata } from "next";
+import { CombosClient } from "@/components/CombosClient";
+import { db } from "@/lib/db";
+
+export const revalidate = 60;
+
+export const metadata: Metadata = {
+  title: "Value Combos & Family Fabric Packs",
+  description:
+    "Curated R K & Sons value bundles: Formal Office Shirt + Pant Cloth Combo, Festive Kurta + Unstitched Suit Pack, and Bedsheet + Dohar Sets.",
+  alternates: { canonical: "/combos" },
+};
+
+export default async function CombosPage() {
+  const products = await db.getProducts();
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 space-y-8">
+      <header>
+        <p className="text-xs font-bold uppercase tracking-[0.2em] text-maroon-600 dark:text-gold-300">
+          Curated Bundles
+        </p>
+        <h1 className="mt-1 font-serif text-3xl font-bold text-ink-900 sm:text-4xl dark:text-ivory-50">
+          Value Combos &amp; Gift Sets
+        </h1>
+        <p className="mt-1 text-sm text-ink-600 dark:text-ink-300">
+          Add matching outfits or home linen pairs in one click — all combos unlock FREE Pan-India delivery + extra coupon savings with{" "}
+          <code className="font-mono font-bold">RKS10</code>.
+        </p>
+      </header>
+
+      <CombosClient products={products} />
+    </div>
+  );
+}
+

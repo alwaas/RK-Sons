@@ -11,9 +11,9 @@
 |---|---|---|
 | TypeScript Strict Check | `npm run typecheck` | **Passed** (0 errors) |
 | ESLint | `npm run lint` | **Passed** (`✔ No ESLint warnings or errors`) |
-| Unit & Validation Suite | `npm test` (Vitest v3.2.7) | **Passed** (`10 passed (10)` in `tests/store-logic.test.ts`) |
-| Production Bundle | `npm run build` | **Passed** (`✓ Compiled successfully`, `37/37` static pages generated, `103 kB` shared First Load JS) |
-| Live E2E Probe | `qa-probe.mjs` on `next start -p 3100` | **Passed** (All 26 public/API/SEO routes returned `200`, 404 route returned `404`, all API flows verified) |
+| Unit & Validation Suite | `npm test` (Vitest v3.2.7) | **Passed** (`13 passed (13)` in `tests/store-logic.test.ts`) |
+| Production Bundle | `npm run build` | **Passed** (`✓ Compiled successfully`, `70/70` static pages generated, `103 kB` shared First Load JS) |
+| Live E2E Probe | `qa-probe.mjs` on `next start -p 3100` | **Passed** (All 30 public/API/SEO routes returned `200`, 404 route returned `404`, customNote, verified reviews, feed XML, and admin moderation verified) |
 
 ---
 
@@ -24,7 +24,9 @@
 - **Fix:** Updated `size` max length to `80` and `color` max length to `60` in `src/lib/validation.ts` and `src/app/api/orders/route.ts`, added regression coverage in `tests/store-logic.test.ts`, and re-verified full build + live E2E probe.
 
 ### Verified User & Admin Flows
-- **Storefront & SEO Routes (26 checked):** `/`, `/shop`, `/mens-pants`, `/mens-cotton-shirts`, `/mens-kurta-pajama`, `/unstitched-cotton-suit-material`, `/unstitched-rayon-suit-material`, `/bedsheets`, `/home-furnishings`, `/products/[slug]`, `/cart`, `/checkout`, `/orders`, `/login`, `/account`, `/about`, `/contact`, `/shipping-policy`, `/return-policy`, `/privacy-policy`, `/terms`, `/faq`, `/guides`, `/admin`, `/sitemap.xml`, `/robots.txt` all returned `200 OK`; unknown routes return `404`.
+- **Storefront & SEO Routes (30 checked):** `/`, `/shop`, `/mens-pants`, `/mens-cotton-shirts`, `/mens-kurta-pajama`, `/unstitched-cotton-suit-material`, `/unstitched-rayon-suit-material`, `/bedsheets`, `/home-furnishings`, `/products/[slug]`, `/cart`, `/wishlist`, `/combos`, `/checkout`, `/orders`, `/login`, `/account`, `/about`, `/contact`, `/shipping-policy`, `/return-policy`, `/privacy-policy`, `/terms`, `/faq`, `/guides`, `/admin`, `/sitemap.xml`, `/robots.txt`, `/api/feed.xml`, `/manifest.webmanifest` all returned `200 OK`; unknown routes return `404`.
+- **Verified Buyer Reviews & Admin Moderation:** Verified `/api/reviews` rejects mismatched order phone (`400`/`403`), publishes reviews matching Order Number + Phone containing `productId` (`201`), surfaces them on `GET /api/reviews`, and supports Admin hide/delete (`PATCH`/`DELETE /api/admin/reviews`).
+- **Custom Tailoring Note & XML Catalog Feed:** Verified `customNote` persists through `POST /api/orders` onto order line items, and `/api/feed.xml` outputs valid Google Merchant / Meta `<rss>` XML with INR pricing.
 - **Shipping & Tanda COD Rules:** Verified `₹70` shipping below `₹999`, `₹0` (Free) at/above `₹999`, COD accepted for Tanda `224190` and rejected (`400`) outside Tanda (`226001` / `110001`).
 - **Coupons:** Verified `RKS10` minimum-order check (`₹1,499`), 10% calculation, and ₹350 cap.
 - **Checkout & Idempotency:** Verified duplicate `idempotencyKey` returns the existing order without creating duplicate entries, and Razorpay verification updates payment status cleanly.

@@ -36,6 +36,7 @@ export const checkoutItemSchema = z.object({
   size: z.string().min(1).max(80),
   color: z.string().min(1).max(60),
   quantity: z.number().int().min(1).max(25),
+  customNote: z.string().trim().max(120).optional().or(z.literal("")),
 });
 
 export const createOrderSchema = z.object({
@@ -114,5 +115,20 @@ export const productInputSchema = z.object({
   isNewArrival: z.boolean().default(false),
   isBestSeller: z.boolean().default(false),
   isActive: z.boolean().default(true),
+});
+
+export const reviewInputSchema = z.object({
+  productId: z.string().min(1),
+  orderNumber: z.string().trim().min(4).max(30),
+  phone: z
+    .string()
+    .trim()
+    .transform((v) => v.replace(/\D/g, "").slice(-10))
+    .refine((v) => indianPhoneRegex.test(v), {
+      message: "Enter the 10-digit mobile number used for your order",
+    }),
+  rating: z.number().int().min(1).max(5),
+  title: z.string().trim().min(3, "Enter a short review headline").max(100),
+  comment: z.string().trim().min(10, "Please share a few words about the fabric/fit").max(600),
 });
 

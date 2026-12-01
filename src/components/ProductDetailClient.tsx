@@ -26,18 +26,23 @@ import {
   getDiscountPercent,
   isCodAvailableForPincode,
 } from "@/lib/pricing";
-import type { Product } from "@/types/store";
+import type { Product, ProductReview } from "@/types/store";
 import { ProductCard } from "./ProductCard";
+import { ProductReviewsSection } from "./ProductReviewsSection";
 import { useStore } from "./StoreProvider";
 
 export function ProductDetailClient({
   product,
   relatedProducts,
   allProducts,
+  pairWithProduct,
+  initialReviews = [],
 }: {
   product: Product;
   relatedProducts: Product[];
   allProducts: Product[];
+  pairWithProduct?: Product | null;
+  initialReviews?: ProductReview[];
 }) {
   const router = useRouter();
   const {
@@ -59,6 +64,7 @@ export function ProductDetailClient({
     product.sizes[0] || "Standard"
   );
   const [quantity, setQuantity] = useState(1);
+  const [customNote, setCustomNote] = useState("");
   const [zoomOpen, setZoomOpen] = useState(false);
   const [sizeChartOpen, setSizeChartOpen] = useState(false);
   const [pinInput, setPinInput] = useState("224190");
@@ -112,6 +118,7 @@ export function ProductDetailClient({
       color: selectedColor,
       quantity,
       department: product.department,
+      customNote: customNote.trim() || undefined,
     });
   };
 
@@ -131,6 +138,7 @@ export function ProductDetailClient({
         color: selectedColor,
         quantity,
         department: product.department,
+        customNote: customNote.trim() || undefined,
       },
       { openDrawer: false }
     );
@@ -348,6 +356,21 @@ export function ProductDetailClient({
             </div>
           </div>
 
+          {/* Optional Custom Cut / Tailoring Note */}
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-ink-700 dark:text-ivory-200">
+              Custom Cut / Gift Note (Optional)
+            </label>
+            <input
+              type="text"
+              maxLength={120}
+              value={customNote}
+              onChange={(e) => setCustomNote(e.target.value)}
+              placeholder="e.g. Include matching cotton lining / extra 0.25m cut / gift wrap"
+              className="mt-1.5 h-10 w-full rounded-xl border border-ivory-300 bg-white px-3.5 text-xs text-ink-900 dark:border-ink-700 dark:bg-[#201B18] dark:text-ivory-100"
+            />
+          </div>
+
           {/* Quantity + Desktop Action Buttons */}
           <div className="space-y-3">
             <div className="flex items-center gap-4">
@@ -484,8 +507,90 @@ export function ProductDetailClient({
               </span>
             </div>
           </div>
+
+          {/* Complete the Look / Pair With */}
+          {pairWithProduct && (
+            <div className="rounded-2xl border border-gold-500/40 bg-ivory-50 p-4 dark:border-gold-500/30 dark:bg-[#292320]">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-maroon-600 dark:text-gold-300">
+                Complete the Look / Pair With
+              </p>
+              <div className="mt-2.5 flex items-center justify-between gap-3">
+                <Link
+                  href={`/products/${pairWithProduct.slug}`}
+                  className="flex items-center gap-3 min-w-0"
+                >
+                  <div className="relative h-14 w-11 shrink-0 overflow-hidden rounded-lg bg-white">
+                    <Image
+                      src={pairWithProduct.images[0] || "/images/products/cotton-suit-jaipur.jpg"}
+                      alt={pairWithProduct.title}
+                      fill
+                      sizes="44px"
+                      className="object-cover"
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-bold text-ink-900 dark:text-ivory-100">
+                      {pairWithProduct.title}
+                    </p>
+                    <p className="text-xs font-semibold text-maroon-700 dark:text-gold-300">
+                      {formatINR(pairWithProduct.price)}
+                    </p>
+                  </div>
+                </Link>
+                <button
+                  type="button"
+                  disabled={outOfStock || pairWithProduct.stock <= 0}
+                  onClick={() => {
+                    addToCart(
+                      {
+                        productId: product.id,
+                        slug: product.slug,
+                        title: product.title,
+                        sku: `${product.sku}-${activeVariant?.skuSuffix || "STD"}`,
+                        image: selectedImage,
+                        price: product.price,
+                        mrp: product.mrp,
+                        fabric: product.fabric,
+                        size: selectedSize,
+                        color: selectedColor,
+                        quantity: 1,
+                        department: product.department,
+                        customNote: customNote.trim() || undefined,
+                      },
+                      { openDrawer: false }
+                    );
+                    addToCart({
+                      productId: pairWithProduct.id,
+                      slug: pairWithProduct.slug,
+                      title: pairWithProduct.title,
+                      sku: `${pairWithProduct.sku}-${pairWithProduct.variants[0]?.skuSuffix || "STD"}`,
+                      image:
+                        pairWithProduct.images[0] ||
+                        "/images/products/cotton-suit-jaipur.jpg",
+                      price: pairWithProduct.price,
+                      mrp: pairWithProduct.mrp,
+                      fabric: pairWithProduct.fabric,
+                      size: pairWithProduct.sizes[0] || "Standard",
+                      color: pairWithProduct.variants[0]?.colorName || "Default",
+                      quantity: 1,
+                      department: pairWithProduct.department,
+                    });
+                  }}
+                  className="shrink-0 rounded-xl bg-maroon-600 px-3 py-2 text-xs font-bold text-white hover:bg-maroon-700 disabled:opacity-40"
+                >
+                  + Add Both
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
+
+      {/* Verified Customer Reviews */}
+      <ProductReviewsSection
+        productId={product.id}
+        initialReviews={initialReviews}
+      />
 
       {/* Related Products */}
       {relatedProducts.length > 0 && (

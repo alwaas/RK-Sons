@@ -104,6 +104,9 @@ export async function POST(request: Request) {
         color: sanitizeText(reqItem.color, 60),
         quantity: reqItem.quantity,
         department: product.department,
+        customNote: reqItem.customNote
+          ? sanitizeText(reqItem.customNote, 120)
+          : undefined,
       });
     }
 

@@ -16,6 +16,7 @@ import type {
   Coupon,
   Order,
   Product,
+  ProductReview,
   StoreSettings,
   UserProfile,
 } from "@/types/store";
@@ -26,6 +27,7 @@ export interface LocalStoreData {
   coupons: Coupon[];
   banners: Banner[];
   orders: Order[];
+  reviews: ProductReview[];
   settings: StoreSettings;
   queries: ContactQuery[];
   newsletter: string[];
@@ -49,6 +51,7 @@ function createInitialStore(): LocalStoreData {
     coupons: SEED_COUPONS,
     banners: SEED_BANNERS,
     orders: SEED_ORDERS,
+    reviews: [],
     settings: DEFAULT_STORE_SETTINGS,
     queries: [
       {

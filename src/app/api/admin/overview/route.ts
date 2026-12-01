@@ -8,7 +8,7 @@ export async function GET() {
     return NextResponse.json({ error: "Admin access required" }, { status: 403 });
   }
 
-  const [products, categories, orders, coupons, banners, settings, queries] =
+  const [products, categories, orders, coupons, banners, settings, queries, reviews] =
     await Promise.all([
       db.getProducts({ includeInactive: true }),
       db.getCategories(),
@@ -17,6 +17,7 @@ export async function GET() {
       db.getBanners(),
       db.getSettings(),
       db.getQueries(),
+      db.getAllReviews(),
     ]);
 
   const totalRevenue = orders
@@ -45,5 +46,6 @@ export async function GET() {
     banners,
     settings,
     queries,
+    reviews,
   });
 }

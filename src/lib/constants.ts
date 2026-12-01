@@ -101,6 +101,7 @@ export const CATEGORY_NAV = [
   { label: "Rayon Suits", href: "/unstitched-rayon-suit-material", dept: "women" },
   { label: "Bedsheets", href: "/bedsheets", dept: "home" },
   { label: "Home & More", href: "/home-furnishings", dept: "home" },
+  { label: "Combos", href: "/combos", dept: "all" },
 ] as const;
 
 export const SIZE_CHARTS: Record<

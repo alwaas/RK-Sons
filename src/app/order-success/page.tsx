@@ -98,6 +98,11 @@ export default async function OrderSuccessPage({
                 <li key={idx} className="flex justify-between gap-2">
                   <span>
                     {item.title} ({item.color}, {item.size}) × {item.quantity}
+                    {item.customNote ? (
+                      <span className="block text-xs text-maroon-700 dark:text-gold-300">
+                        Note: {item.customNote}
+                      </span>
+                    ) : null}
                   </span>
                   <span className="font-semibold">
                     {formatINR(item.price * item.quantity)}

@@ -33,3 +33,13 @@
 - [x] Fixed Windows `&` path script shims in `package.json`, switched to offline-safe self-hosted `@fontsource` typography, and caught & fixed checkout `size` validation max length (`40` → `80`) during live E2E probing.
 - [x] Passed `npm run typecheck`, `npm run lint`, `npm test` (10/10), `npm run build` (37/37 pages), and live E2E server QA probe (26 routes + API flows).
 - [x] Completed `README.md`, `ADMIN_GUIDE.md`, `DEPLOYMENT_GUIDE.md`, `SEO_CHECKLIST.md`, `SECURITY_CHECKLIST.md`, `QA_REPORT.md`, and `SCALE_UP_PLAN.md`.
+
+### Iteration 8 — D2C Brand Elevation & Performance Pass
+- [x] Upgraded editorial D2C storefront layout (`HomeShowcaseTabs`, slide-out `CartDrawer` with free-shipping bar, `WishlistClient` / `/wishlist`, multi-variant swatches, printable invoice via `PrintInvoiceButton`).
+
+### Iteration 9 — Verified Reviews, Value Combos, Tailoring Notes & Feed/PWA
+- [x] Added Order-verified Customer Reviews (`GET`/`POST /api/reviews`, `ProductReviewsSection`, and Admin moderation tab via `PATCH`/`DELETE /api/admin/reviews` — strictly genuine buyers verified by Order Number + Phone).
+- [x] Added Curated Value Combos (`/combos`) and PDP `"Complete the Look / Pair With"` 1-click pairing.
+- [x] Added custom cut / tailoring note (`customNote`) across PDP, `StoreProvider`, `CartDrawer`, `/cart`, `/checkout`, `/api/orders`, and `/order-success`.
+- [x] Added Google Shopping / Meta XML Catalog Feed (`/api/feed.xml`) and PWA Web App Manifest (`src/app/manifest.ts` + `public/icon.svg`).
+- [x] Verified `npm run typecheck`, `npm run lint`, `npm test` (13/13), `npm run build` (70 static pages), and live E2E server probe (30 routes + API flows).

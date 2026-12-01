@@ -10,6 +10,7 @@ import type {
   Order,
   OrderStatus,
   Product,
+  ProductReview,
   SavedAddress,
   StoreSettings,
   UserProfile,
@@ -1163,6 +1164,143 @@ export const db = {
         cart: user.cart || [],
         wishlist: user.wishlist || [],
       };
+    });
+  },
+
+  async getProductReviews(productId: string): Promise<ProductReview[]> {
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        const { data } = await sb
+          .from("product_reviews")
+          .select("*")
+          .eq("product_id", productId)
+          .eq("is_approved", true)
+          .order("created_at", { ascending: false });
+        if (data) {
+          return data.map((r) => ({
+            id: r.id,
+            productId: r.product_id,
+            orderNumber: r.order_number,
+            reviewerName: r.reviewer_name,
+            rating: r.rating,
+            title: r.title,
+            comment: r.comment,
+            isVerifiedPurchase: Boolean(r.is_verified_purchase),
+            isApproved: Boolean(r.is_approved),
+            createdAt: r.created_at,
+          }));
+        }
+      }
+    }
+    return (readLocalStore().reviews || [])
+      .filter((r) => r.productId === productId && r.isApproved)
+      .sort(
+        (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      );
+  },
+
+  async getAllReviews(): Promise<ProductReview[]> {
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        const { data } = await sb
+          .from("product_reviews")
+          .select("*")
+          .order("created_at", { ascending: false });
+        if (data) {
+          return data.map((r) => ({
+            id: r.id,
+            productId: r.product_id,
+            orderNumber: r.order_number,
+            reviewerName: r.reviewer_name,
+            rating: r.rating,
+            title: r.title,
+            comment: r.comment,
+            isVerifiedPurchase: Boolean(r.is_verified_purchase),
+            isApproved: Boolean(r.is_approved),
+            createdAt: r.created_at,
+          }));
+        }
+      }
+    }
+    return [...(readLocalStore().reviews || [])].sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+  },
+
+  async submitReview(review: ProductReview): Promise<ProductReview> {
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        await sb.from("product_reviews").insert({
+          id: review.id,
+          product_id: review.productId,
+          order_number: review.orderNumber,
+          reviewer_name: review.reviewerName,
+          rating: review.rating,
+          title: review.title,
+          comment: review.comment,
+          is_verified_purchase: review.isVerifiedPurchase,
+          is_approved: review.isApproved,
+        });
+        return review;
+      }
+    }
+    return mutateLocalStore((store) => {
+      if (!store.reviews) store.reviews = [];
+      store.reviews.unshift(review);
+      return review;
+    });
+  },
+
+  async moderateReview(
+    id: string,
+    isApproved: boolean
+  ): Promise<ProductReview | null> {
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        const { data } = await sb
+          .from("product_reviews")
+          .update({ is_approved: isApproved })
+          .eq("id", id)
+          .select("*")
+          .single();
+        if (data) {
+          return {
+            id: data.id,
+            productId: data.product_id,
+            orderNumber: data.order_number,
+            reviewerName: data.reviewer_name,
+            rating: data.rating,
+            title: data.title,
+            comment: data.comment,
+            isVerifiedPurchase: Boolean(data.is_verified_purchase),
+            isApproved: Boolean(data.is_approved),
+            createdAt: data.created_at,
+          };
+        }
+      }
+    }
+    return mutateLocalStore((store) => {
+      const r = (store.reviews || []).find((item) => item.id === id);
+      if (!r) return null;
+      r.isApproved = isApproved;
+      return r;
+    });
+  },
+
+  async deleteReview(id: string): Promise<void> {
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        await sb.from("product_reviews").delete().eq("id", id);
+        return;
+      }
+    }
+    mutateLocalStore((store) => {
+      store.reviews = (store.reviews || []).filter((r) => r.id !== id);
     });
   },
 };

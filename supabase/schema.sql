@@ -185,6 +185,20 @@ create table if not exists public.newsletter_subscribers (
   created_at timestamptz not null default now()
 );
 
+-- 11. Verified Product Reviews
+create table if not exists public.product_reviews (
+  id text primary key,
+  product_id text not null references public.products(id) on delete cascade,
+  order_number text not null,
+  reviewer_name text not null,
+  rating integer not null check (rating between 1 and 5),
+  title text not null,
+  comment text not null,
+  is_verified_purchase boolean not null default true,
+  is_approved boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
 -- Indexes for fast storefront queries
 create index if not exists idx_products_category on public.products(category_slug);
 create index if not exists idx_products_active on public.products(is_active);
@@ -203,12 +217,14 @@ alter table public.store_settings enable row level security;
 alter table public.banners enable row level security;
 alter table public.contact_queries enable row level security;
 alter table public.newsletter_subscribers enable row level security;
+alter table public.product_reviews enable row level security;
 
 -- Public read access for storefront catalog & config
 create policy "Public read categories" on public.categories for select using (true);
 create policy "Public read active products" on public.products for select using (is_active = true);
 create policy "Public read settings" on public.store_settings for select using (true);
 create policy "Public read active banners" on public.banners for select using (is_active = true);
+create policy "Public read approved reviews" on public.product_reviews for select using (is_approved = true);
 
 -- User own profile & addresses & orders
 create policy "Users read own profile" on public.profiles for select using (auth.uid() = id);

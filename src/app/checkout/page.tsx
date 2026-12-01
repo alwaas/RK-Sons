@@ -135,6 +135,7 @@ export default function CheckoutPage() {
             size: c.size,
             color: c.color,
             quantity: c.quantity,
+            customNote: c.customNote || "",
           })),
           couponCode: appliedCoupon?.code || "",
           paymentMethod,

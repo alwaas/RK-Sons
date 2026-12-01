@@ -12,9 +12,12 @@ import {
   RefreshCw,
   Save,
   ShieldCheck,
+  Star,
   Tag,
   Trash2,
   Upload,
+  CheckCircle2,
+  XCircle,
 } from "lucide-react";
 import { useStore } from "@/components/StoreProvider";
 import { formatINR } from "@/lib/pricing";
@@ -26,6 +29,7 @@ import type {
   Order,
   OrderStatus,
   Product,
+  ProductReview,
   ProductVariant,
   StoreSettings,
 } from "@/types/store";
@@ -46,6 +50,7 @@ interface AdminOverview {
   banners: Banner[];
   settings: StoreSettings;
   queries: ContactQuery[];
+  reviews: ProductReview[];
 }
 
 export default function AdminDashboardPage() {
@@ -60,7 +65,7 @@ export default function AdminDashboardPage() {
   const [loginError, setLoginError] = useState("");
 
   const [tab, setTab] = useState<
-    "products" | "orders" | "coupons" | "banners" | "settings" | "queries"
+    "products" | "orders" | "coupons" | "banners" | "settings" | "queries" | "reviews"
   >("products");
 
   // Product editor state
@@ -400,6 +405,32 @@ export default function AdminDashboardPage() {
     fetchOverview();
   };
 
+  const handleModerateReview = async (id: string, isApproved: boolean) => {
+    const res = await fetch("/api/admin/reviews", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, isApproved }),
+    });
+    if (res.ok) {
+      showToast(isApproved ? "Review approved & published" : "Review hidden");
+      fetchOverview();
+    } else {
+      showToast("Failed to update review", "error");
+    }
+  };
+
+  const handleDeleteReview = async (id: string) => {
+    const res = await fetch(`/api/admin/reviews?id=${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+    if (res.ok) {
+      showToast("Review deleted", "info");
+      fetchOverview();
+    } else {
+      showToast("Failed to delete review", "error");
+    }
+  };
+
   if (loading) {
     return (
       <div className="mx-auto max-w-6xl px-4 py-12 text-center text-sm text-ink-500">
@@ -528,6 +559,7 @@ export default function AdminDashboardPage() {
             ["banners", "Banners"],
             ["settings", "Shipping & COD"],
             ["queries", "Customer Queries"],
+            ["reviews", "Verified Reviews"],
           ] as const
         ).map(([key, label]) => (
           <button
@@ -1198,6 +1230,81 @@ export default function AdminDashboardPage() {
               </select>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* TAB 7: VERIFIED REVIEWS */}
+      {tab === "reviews" && (
+        <div className="space-y-3">
+          {(!data.reviews || data.reviews.length === 0) ? (
+            <div className="rounded-3xl border border-ivory-300 bg-white p-8 text-center text-sm text-ink-500 shadow-card dark:border-ink-700/60 dark:bg-[#201B18] dark:text-ink-300">
+              No verified buyer reviews submitted yet. Customers can submit reviews directly on any product page using their Order Number and phone.
+            </div>
+          ) : (
+            data.reviews.map((r) => (
+              <div
+                key={r.id}
+                className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-ivory-300 bg-white p-4 shadow-card dark:border-ink-700/60 dark:bg-[#201B18]"
+              >
+                <div className="max-w-2xl space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-bold text-ink-900 dark:text-ivory-50">
+                      {r.title}
+                    </span>
+                    <span className="inline-flex items-center gap-0.5 rounded-full bg-gold-500/20 px-2 py-0.5 text-xs font-bold text-gold-600 dark:text-gold-300">
+                      <Star className="h-3 w-3 fill-current" /> {r.rating}/5
+                    </span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                        r.isApproved
+                          ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
+                          : "bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
+                      }`}
+                    >
+                      {r.isApproved ? "Published" : "Hidden"}
+                    </span>
+                  </div>
+                  <p className="text-sm text-ink-700 dark:text-ink-200">{r.comment}</p>
+                  <p className="text-xs text-ink-500 dark:text-ink-300">
+                    By {r.reviewerName} • Order{" "}
+                    <span className="font-mono font-semibold">{r.orderNumber}</span> • Product{" "}
+                    <span className="font-mono">{r.productId}</span> •{" "}
+                    {new Date(r.createdAt).toLocaleDateString("en-IN")}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleModerateReview(r.id, !r.isApproved)}
+                    className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-bold ${
+                      r.isApproved
+                        ? "border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100"
+                        : "bg-emerald-700 text-white hover:bg-emerald-800"
+                    }`}
+                  >
+                    {r.isApproved ? (
+                      <>
+                        <XCircle className="h-3.5 w-3.5" /> Hide
+                      </>
+                    ) : (
+                      <>
+                        <CheckCircle2 className="h-3.5 w-3.5" /> Approve
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteReview(r.id)}
+                    aria-label="Delete review"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-ivory-300 text-red-600 hover:bg-red-50 dark:border-ink-700"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
         </div>
       )}
     </div>

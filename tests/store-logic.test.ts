@@ -20,7 +20,7 @@ import {
   verifyRazorpayWebhookSignature,
   verifySessionToken,
 } from "@/lib/security";
-import { createOrderSchema, contactQuerySchema } from "@/lib/validation";
+import { createOrderSchema, contactQuerySchema, reviewInputSchema } from "@/lib/validation";
 
 describe("R K & Sons Pricing, Shipping & Tanda COD Rules", () => {
   it("charges ₹70 shipping below ₹999 and ₹0 at or above ₹999", () => {
@@ -209,6 +209,53 @@ describe("Security, Validation & Sanitization", () => {
     expect(verifyRazorpayWebhookSignature('{"event":"payment.captured"}', "")).toBe(
       false
     );
+  });
+
+  it("validates verified buyer review input and checkout custom tailoring notes", () => {
+    const validReview = reviewInputSchema.safeParse({
+      productId: "prod-1",
+      orderNumber: "RKS-2026-1001",
+      phone: "9839012345",
+      reviewerName: "Anjali Verma",
+      rating: 5,
+      title: "Pure soft cambric cotton",
+      comment: "Cloth quality and print remained bright after first wash.",
+    });
+    expect(validReview.success).toBe(true);
+
+    const invalidRating = reviewInputSchema.safeParse({
+      productId: "prod-1",
+      orderNumber: "RKS-2026-1001",
+      phone: "9839012345",
+      reviewerName: "Anjali",
+      rating: 6,
+      title: "Great",
+      comment: "Nice fabric",
+    });
+    expect(invalidRating.success).toBe(false);
+
+    const validOrderWithNote = createOrderSchema.safeParse({
+      paymentMethod: "cod",
+      idempotencyKey: "idemp_custom_note_1",
+      shippingAddress: {
+        fullName: "Ramesh Yadav",
+        phone: "9839012345",
+        line1: "Chintaura Road, Tanda",
+        city: "Tanda",
+        state: "Uttar Pradesh",
+        pincode: "224190",
+      },
+      items: [
+        {
+          productId: "prod-1",
+          size: "2.5m Top + 2.5m Bottom + 2.25m Dupatta",
+          color: "Maroon",
+          quantity: 1,
+          customNote: "Keep 2.5m shirt cut together",
+        },
+      ],
+    });
+    expect(validOrderWithNote.success).toBe(true);
   });
 });
 
