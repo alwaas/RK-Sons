@@ -18,6 +18,7 @@ import {
   Truck,
 } from "lucide-react";
 import { useStore } from "@/components/StoreProvider";
+import { trackStoreEvent } from "@/lib/analytics";
 import { INDIAN_STATES } from "@/lib/constants";
 import {
   buildWhatsAppUrl,
@@ -213,6 +214,11 @@ export function WholesaleClient({ products }: { products: Product[] }) {
         setFormError(data.error || "Unable to submit wholesale inquiry");
       } else {
         setSubmittedInquiry(data.inquiry);
+        trackStoreEvent("wholesale_quote", {
+          value: data.inquiry.estimatedTotal,
+          transactionId: data.inquiry.inquiryNumber,
+          label: `${data.inquiry.totalMeters}m`,
+        });
         showToast(`Wholesale Quote ${data.inquiry.inquiryNumber} submitted!`);
       }
     } catch {

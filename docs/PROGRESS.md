@@ -85,3 +85,12 @@
 - [x] Added sticky mobile Checkout CTA bar on `/cart` (`src/app/cart/page.tsx`) and verified rating anchor badge on PDP (`src/components/ProductDetailClient.tsx`).
 - [x] Synchronized `docs/ADMIN_GUIDE.md`, `docs/SEO_CHECKLIST.md`, `docs/SECURITY_CHECKLIST.md`, and expanded `tests/store-logic.test.ts` (15 tests).
 - [x] Verified `npm run typecheck`, `npm run lint`, `npm test` (15/15), `npm run build` (76 static pages), and live E2E probe (32 routes + all API flows).
+
+### Iteration 17 — Newsletter Admin CRM & GA4/Meta E-Commerce Events
+- [x] Added `getNewsletterSubscribers` and `removeNewsletterSubscriber` in `src/lib/db/index.ts` (Supabase & local JSON fallback), `/api/admin/newsletter` (`GET ?format=csv` & `DELETE`), `newsletter` in `/api/admin/overview`, and the Subscriber management + CSV Export panel inside `/admin`.
+- [x] Created `src/lib/analytics.ts` (`trackStoreEvent`) firing GA4 & Meta Pixel events (`view_item`, `add_to_cart`, `begin_checkout`, `wholesale_quote`) cleanly across `ProductDetailClient`, `/checkout`, and `/wholesale`.
+
+### Iteration 18 — Crawler Feed Access & Purchase Tracking Completion
+- [x] Updated `src/app/robots.ts` to explicitly allow `/api/feed.xml` for Google Merchant & Meta Catalog crawlers while disallowing `/cart` and `/wishlist`.
+- [x] Created `src/components/PurchaseTracker.tsx` and mounted it on `src/app/order-success/page.tsx` with `sessionStorage` deduplication per `orderNumber`.
+- [x] Verified `npm run typecheck`, `npm run lint`, `npm test` (15/15), `npm run build` (77 static pages), and live E2E probe (32 routes + `/robots.txt` + `/api/newsletter` + `/api/admin/newsletter` CSV & DELETE).

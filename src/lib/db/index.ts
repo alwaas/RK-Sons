@@ -918,6 +918,36 @@ export const db = {
     });
   },
 
+  async getNewsletterSubscribers(): Promise<string[]> {
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        const { data } = await sb
+          .from("newsletter_subscribers")
+          .select("contact")
+          .order("created_at", { ascending: false });
+        if (data) return data.map((r) => String(r.contact));
+      }
+    }
+    return [...(readLocalStore().newsletter || [])].reverse();
+  },
+
+  async removeNewsletterSubscriber(contact: string): Promise<void> {
+    const clean = contact.trim().toLowerCase();
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        await sb.from("newsletter_subscribers").delete().eq("contact", clean);
+        return;
+      }
+    }
+    mutateLocalStore((store) => {
+      store.newsletter = (store.newsletter || []).filter(
+        (c) => c.toLowerCase() !== clean
+      );
+    });
+  },
+
   async userExistsByEmail(email: string): Promise<boolean> {
     const cleanEmail = email.trim().toLowerCase();
     if (isSupabaseConfigured()) {

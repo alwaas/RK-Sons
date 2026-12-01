@@ -18,6 +18,7 @@ export async function GET() {
     queries,
     reviews,
     wholesaleInquiries,
+    newsletter,
   ] = await Promise.all([
     db.getProducts({ includeInactive: true }),
     db.getCategories(),
@@ -28,6 +29,7 @@ export async function GET() {
     db.getQueries(),
     db.getAllReviews(),
     db.getWholesaleInquiries(),
+    db.getNewsletterSubscribers(),
   ]);
 
   const totalRevenue = orders
@@ -58,5 +60,6 @@ export async function GET() {
     queries,
     reviews,
     wholesaleInquiries,
+    newsletter,
   });
 }

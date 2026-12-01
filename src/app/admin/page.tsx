@@ -56,6 +56,7 @@ interface AdminOverview {
   queries: ContactQuery[];
   reviews: ProductReview[];
   wholesaleInquiries: WholesaleInquiry[];
+  newsletter: string[];
 }
 
 export default function AdminDashboardPage() {
@@ -476,6 +477,17 @@ export default function AdminDashboardPage() {
     });
     if (res.ok) {
       showToast("Wholesale inquiry removed", "info");
+      fetchOverview();
+    }
+  };
+
+  const handleRemoveSubscriber = async (contact: string) => {
+    const res = await fetch(
+      `/api/admin/newsletter?contact=${encodeURIComponent(contact)}`,
+      { method: "DELETE" }
+    );
+    if (res.ok) {
+      showToast("Subscriber removed", "info");
       fetchOverview();
     }
   };
@@ -1409,6 +1421,48 @@ export default function AdminDashboardPage() {
               </select>
             </div>
           ))}
+
+          {/* Newsletter & WhatsApp Alert Subscribers */}
+          <div className="mt-6 rounded-2xl border border-ivory-300 bg-white p-5 shadow-card space-y-3 dark:border-ink-700/60 dark:bg-[#201B18]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="font-serif text-lg font-bold">
+                  Newsletter &amp; WhatsApp Subscribers ({data.newsletter?.length || 0})
+                </h3>
+                <p className="text-xs text-ink-500">
+                  Customers signed up from footer for new cotton arrivals &amp; festive deals.
+                </p>
+              </div>
+              <a
+                href="/api/admin/newsletter?format=csv"
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-xs font-bold hover:bg-ivory-200 dark:border-ink-700 dark:bg-[#292320]"
+              >
+                <Download className="h-3.5 w-3.5 text-maroon-600" /> Export Subscribers CSV
+              </a>
+            </div>
+            {(!data.newsletter || data.newsletter.length === 0) ? (
+              <p className="text-xs text-ink-500">No subscribers recorded yet.</p>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {data.newsletter.map((sub) => (
+                  <span
+                    key={sub}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-ivory-300 bg-ivory-50 px-3 py-1 text-xs font-medium dark:border-ink-700 dark:bg-[#292320]"
+                  >
+                    {sub}
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveSubscriber(sub)}
+                      aria-label={`Remove ${sub}`}
+                      className="text-ink-400 hover:text-red-600"
+                    >
+                      <XCircle className="h-3.5 w-3.5" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       )}
 

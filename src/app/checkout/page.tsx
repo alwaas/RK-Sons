@@ -13,6 +13,7 @@ import {
   Truck,
 } from "lucide-react";
 import { useStore } from "@/components/StoreProvider";
+import { trackStoreEvent } from "@/lib/analytics";
 import { INDIAN_STATES } from "@/lib/constants";
 import { tUi } from "@/lib/i18n";
 import {
@@ -165,6 +166,15 @@ export default function CheckoutPage() {
     if (submitting) return;
     setError("");
     setSubmitting(true);
+    trackStoreEvent("begin_checkout", {
+      value: totals.total,
+      items: cart.map((c) => ({
+        item_id: c.sku,
+        item_name: c.title,
+        price: c.price,
+        quantity: c.quantity,
+      })),
+    });
 
     try {
       const res = await fetch("/api/orders", {

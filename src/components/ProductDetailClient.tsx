@@ -20,6 +20,7 @@ import {
   ZoomIn,
 } from "lucide-react";
 import { SIZE_CHARTS } from "@/lib/constants";
+import { trackStoreEvent } from "@/lib/analytics";
 import {
   buildWhatsAppUrl,
   formatINR,
@@ -81,6 +82,10 @@ export function ProductDetailClient({
 
   useEffect(() => {
     recordViewed(product.id);
+    trackStoreEvent("view_item", {
+      value: product.price,
+      items: [{ item_id: product.sku, item_name: product.title, price: product.price, quantity: 1 }],
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [product.id]);
 
@@ -121,6 +126,17 @@ export function ProductDetailClient({
 
   const handleAddToCart = () => {
     if (outOfStock) return;
+    trackStoreEvent("add_to_cart", {
+      value: product.price * quantity,
+      items: [
+        {
+          item_id: `${product.sku}-${activeVariant?.skuSuffix || "STD"}`,
+          item_name: product.title,
+          price: product.price,
+          quantity,
+        },
+      ],
+    });
     addToCart({
       productId: product.id,
       slug: product.slug,

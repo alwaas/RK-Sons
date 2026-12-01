@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CheckCircle2, Lock, MessageCircle, Package } from "lucide-react";
 import { PrintInvoiceButton } from "@/components/PrintInvoiceButton";
+import { PurchaseTracker } from "@/components/PurchaseTracker";
 import { db } from "@/lib/db";
 import { buildWhatsAppUrl, formatINR } from "@/lib/pricing";
 import { getCurrentSession, verifyOrderReceiptToken } from "@/lib/security";
@@ -59,6 +60,11 @@ export default async function OrderSuccessPage({
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
+      <PurchaseTracker
+        orderNumber={order.orderNumber}
+        total={order.total}
+        items={order.items}
+      />
       <div className="rounded-3xl border border-ivory-300 bg-white p-6 sm:p-8 shadow-card dark:border-ink-700/60 dark:bg-[#201B18]">
         <div className="flex flex-col items-center text-center">
           <div className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
