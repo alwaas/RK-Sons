@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Heart,
   Menu,
@@ -37,6 +37,7 @@ export function Header({
   searchItems?: SearchPreviewItem[];
 }) {
   const router = useRouter();
+  const pathname = usePathname();
   const {
     cartCount,
     wishlist,
@@ -85,31 +86,50 @@ export function Header({
 
   return (
     <>
-      {/* Announcement Bar */}
-      <div className="bg-maroon-800 text-ivory-50 text-xs sm:text-[13px] py-2 px-3 print:hidden">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2">
-          <p className="truncate font-medium">
+      {/* Announcement & Top Utility Strip */}
+      <div className="bg-maroon-800 text-ivory-50 text-xs py-2 px-4 print:hidden">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
+          <p className="truncate font-medium tracking-wide text-ivory-100">
             {lang === "hi"
-              ? "₹999+ पर पूरे भारत में मुफ़्त डिलीवरी • शुद्ध कॉटन व रेयॉन फैब्रिक"
-              : "Free Pan-India Shipping ₹999+ • Pure Cotton, Rayon & Handloom Textiles • Use Code RKS10"}
+              ? "₹999+ पर पूरे भारत में मुफ़्त डिलीवरी • शुद्ध कॉटन व रेयॉन फैब्रिक • कोड RKS10"
+              : "Free Pan-India Shipping ₹999+ • Pure Cotton, Rayon & Handloom • Code RKS10"}
           </p>
-          <a
-            href={buildWhatsAppUrl(
-              settings.whatsappPrimary,
-              "Namaste R K & Sons! I need help with an order or fabric inquiry."
-            )}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hidden sm:inline-flex shrink-0 items-center gap-1 rounded-full bg-gold-500/20 px-2.5 py-0.5 font-semibold text-gold-300 hover:bg-gold-500/30"
-          >
-            <PhoneCall className="h-3.5 w-3.5" />
-            Stylist Help: {settings.phoneMen}
-          </a>
+          <div className="flex items-center gap-4 shrink-0">
+            <div className="hidden lg:flex items-center gap-3 text-[11px] font-medium text-ivory-200/90">
+              <Link href="/guides" className="whitespace-nowrap hover:text-gold-300 transition-colors">
+                Fabric Guides
+              </Link>
+              <span className="text-ivory-300/30" aria-hidden="true">|</span>
+              <Link href="/orders" className="whitespace-nowrap hover:text-gold-300 transition-colors">
+                Track Order
+              </Link>
+              <span className="text-ivory-300/30" aria-hidden="true">|</span>
+              <Link href="/contact" className="whitespace-nowrap hover:text-gold-300 transition-colors">
+                Contact
+              </Link>
+              <span className="text-ivory-300/30" aria-hidden="true">|</span>
+              <Link href="/admin" className="whitespace-nowrap hover:text-gold-300 transition-colors">
+                Admin
+              </Link>
+            </div>
+            <a
+              href={buildWhatsAppUrl(
+                settings.whatsappPrimary,
+                "Namaste R K & Sons! I need help with an order or fabric inquiry."
+              )}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hidden sm:inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-gold-500/20 px-3 py-0.5 text-[11px] font-semibold text-gold-300 transition hover:bg-gold-500/30"
+            >
+              <PhoneCall className="h-3 w-3" />
+              Stylist: {settings.phoneMen}
+            </a>
+          </div>
         </div>
       </div>
 
       {/* Sticky Header */}
-      <header className="sticky top-0 z-40 border-b border-ivory-300/80 bg-ivory-50/[0.98] print:hidden dark:border-ink-700/60 dark:bg-[#1A1614]/[0.98]">
+      <header className="sticky top-0 z-40 border-b border-ivory-300/80 bg-ivory-50/95 backdrop-blur-md print:hidden dark:border-ink-700/60 dark:bg-[#1A1614]/95">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-3 sm:px-6">
           <div className="flex items-center gap-2">
             <button
@@ -255,38 +275,40 @@ export function Header({
           </div>
         </div>
 
-        {/* Desktop Category Nav */}
+        {/* Desktop Category Nav — Editorial Single Row */}
         <nav
           aria-label="Categories"
-          className="hidden lg:block border-t border-ivory-200 dark:border-ink-700/40"
+          className="hidden lg:block border-t border-ivory-200/80 bg-white/60 dark:border-ink-700/40 dark:bg-[#1D1815]/60"
         >
-          <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-2">
-            <ul className="flex items-center gap-1 overflow-x-auto no-scrollbar">
-              {CATEGORY_NAV.map((item) => (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    className="whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium text-ink-700 transition-colors hover:bg-maroon-50 hover:text-maroon-700 dark:text-ivory-200 dark:hover:bg-maroon-900/40 dark:hover:text-gold-300"
-                  >
-                    {item.label}
-                  </Link>
-                </li>
-              ))}
+          <div className="mx-auto max-w-7xl px-4 xl:px-6">
+            <ul className="flex items-center justify-center gap-0.5 xl:gap-2 py-1.5">
+              {CATEGORY_NAV.map((item) => {
+                const isActive = pathname === item.href;
+                const isWholesale = item.href === "/wholesale";
+                return (
+                  <li key={item.href} className="shrink-0">
+                    <Link
+                      href={item.href}
+                      className={
+                        isWholesale
+                          ? `ml-1.5 inline-flex items-center whitespace-nowrap rounded-full border px-3 py-1 text-[12px] font-bold tracking-wide transition-all ${
+                              isActive
+                                ? "border-maroon-600 bg-maroon-600 text-white shadow-sm"
+                                : "border-gold-500/60 bg-gold-100/70 text-maroon-800 hover:border-maroon-600 hover:bg-maroon-600 hover:text-white dark:border-gold-400/50 dark:bg-gold-500/15 dark:text-gold-300 dark:hover:bg-gold-500 dark:hover:text-ink-900"
+                            }`
+                          : `inline-flex items-center whitespace-nowrap border-b-2 px-2.5 xl:px-3 py-2 text-[13px] tracking-[0.01em] transition-colors ${
+                              isActive
+                                ? "border-maroon-600 font-bold text-maroon-700 dark:border-gold-400 dark:text-gold-300"
+                                : "border-transparent font-medium text-ink-700 hover:border-maroon-500/60 hover:text-maroon-700 dark:text-ivory-200 dark:hover:border-gold-400/60 dark:hover:text-gold-300"
+                            }`
+                      }
+                    >
+                      {item.label}
+                    </Link>
+                  </li>
+                );
+              })}
             </ul>
-            <div className="flex items-center gap-4 text-xs font-medium text-ink-500 dark:text-ink-300">
-              <Link href="/guides" className="hover:text-maroon-600 dark:hover:text-gold-300">
-                Fabric Guides
-              </Link>
-              <Link href="/orders" className="hover:text-maroon-600 dark:hover:text-gold-300">
-                Track Order
-              </Link>
-              <Link href="/contact" className="hover:text-maroon-600 dark:hover:text-gold-300">
-                Contact
-              </Link>
-              <Link href="/admin" className="hover:text-maroon-600 dark:hover:text-gold-300">
-                Admin
-              </Link>
-            </div>
           </div>
         </nav>
 
