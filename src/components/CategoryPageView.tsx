@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { CatalogBrowser } from "@/components/CatalogBrowser";
 import { db } from "@/lib/db";
+import { getSiteUrl } from "@/lib/seo";
 
 export async function CategoryPageView({
   categorySlug,
@@ -16,7 +17,7 @@ export async function CategoryPageView({
   const category =
     categories.find((c) => c.slug === categorySlug) || categories[0];
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://rkandsons.in";
+  const siteUrl = getSiteUrl();
   const breadcrumbSchema = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",

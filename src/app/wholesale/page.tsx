@@ -1,21 +1,35 @@
-import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { WholesaleClient } from "@/components/WholesaleClient";
 import { db } from "@/lib/db";
+import { buildPageMetadata, getSiteUrl } from "@/lib/seo";
 
 export const revalidate = 60;
 
-export const metadata: Metadata = {
-  title: "Wholesale & Bulk Fabric Orders (8–50 Metres) | R K & Sons Tanda",
+export const metadata: Metadata = buildPageMetadata({
+  title: "Wholesale & Bulk Fabric Orders (8–50 Metres) — Direct from Tanda",
   description:
-    "Order pure cotton suits, men's trouser & shirting cloth, kurta-pajama fabric, and bedsheets in wholesale from 8 Metres up to 50+ Metres slabs directly from R K & Sons, Tanda.",
-  alternates: { canonical: "/wholesale" },
-};
+    "Order pure cotton suits, men's trouser & shirting cloth, kurta-pajama fabric, and bedsheets in wholesale from 8 Metres up to 50+ Metres slabs with 15–25% savings, 5% GST invoicing & pan-India transport.",
+  path: "/wholesale",
+  keywords: [
+    "wholesale fabric Tanda",
+    "bulk cotton suits India",
+    "thaan kapda wholesale Ambedkar Nagar",
+    "mens shirting suiting wholesale",
+  ],
+});
 
-export default async function WholesalePage() {
-  const products = await db.getProducts();
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://rkandsons.in";
+export default async function WholesalePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ product?: string; mode?: string }>;
+}) {
+  const [products, resolvedParams] = await Promise.all([
+    db.getProducts(),
+    searchParams,
+  ]);
+
+  const siteUrl = getSiteUrl();
   const breadcrumbSchema = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -46,16 +60,11 @@ export default async function WholesalePage() {
         </nav>
       </div>
 
-      <Suspense
-        fallback={
-          <div className="mx-auto max-w-7xl px-4 py-12 text-center text-sm text-ink-500">
-            Loading Wholesale Catalog...
-          </div>
-        }
-      >
-        <WholesaleClient products={products} />
-      </Suspense>
+      <WholesaleClient
+        products={products}
+        preselectSlug={resolvedParams?.product || ""}
+        initialMode={resolvedParams?.mode === "track" ? "track" : "builder"}
+      />
     </div>
   );
 }
-

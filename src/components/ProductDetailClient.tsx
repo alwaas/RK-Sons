@@ -226,7 +226,7 @@ export function ProductDetailClient({
               fill
               priority
               sizes="(max-width: 1024px) 100vw, 50vw"
-              onError={() => setSelectedImage("/images/products/cotton-suit-jaipur.svg")}
+              onError={() => setSelectedImage("/images/products/cotton-suit-jaipur.jpg")}
               className="object-cover"
             />
             {discount > 0 && (
@@ -234,6 +234,11 @@ export function ProductDetailClient({
                 {discount}% OFF
               </span>
             )}
+            <span className="absolute bottom-4 left-4 rounded-full bg-ink-900/75 px-3 py-1 text-[11px] font-semibold text-ivory-50 backdrop-blur-sm">
+              {["Front View", "Back / Folded", "Close-Up Detail", "Fabric Texture"][
+                Math.max(0, product.images.indexOf(selectedImage))
+              ] || `View ${Math.max(1, product.images.indexOf(selectedImage) + 1)}`}
+            </span>
             <button
               type="button"
               onClick={() => setZoomOpen(true)}
@@ -245,27 +250,36 @@ export function ProductDetailClient({
           </div>
 
           {product.images.length > 1 && (
-            <div className="flex gap-3 overflow-x-auto pb-1">
-              {product.images.map((img, i) => (
-                <button
-                  key={`${img}-${i}`}
-                  type="button"
-                  onClick={() => setSelectedImage(img)}
-                  className={`relative h-20 w-16 shrink-0 overflow-hidden rounded-xl border-2 transition ${
-                    selectedImage === img
-                      ? "border-maroon-600 ring-2 ring-maroon-600/20"
-                      : "border-ivory-300 opacity-75 hover:opacity-100 dark:border-ink-700"
-                  }`}
-                >
-                  <Image
-                    src={img}
-                    alt={`${product.title} view ${i + 1}`}
-                    fill
-                    sizes="64px"
-                    className="object-cover"
-                  />
-                </button>
-              ))}
+            <div className="grid grid-cols-4 gap-2.5 pt-1">
+              {product.images.map((img, i) => {
+                const angleLabel =
+                  ["Front", "Back / Fold", "Close-Up", "Texture"][i] || `View ${i + 1}`;
+                return (
+                  <button
+                    key={`${img}-${i}`}
+                    type="button"
+                    onClick={() => setSelectedImage(img)}
+                    className={`flex flex-col overflow-hidden rounded-xl border-2 text-center transition ${
+                      selectedImage === img
+                        ? "border-maroon-600 ring-2 ring-maroon-600/20"
+                        : "border-ivory-300 opacity-80 hover:opacity-100 dark:border-ink-700"
+                    }`}
+                  >
+                    <div className="relative aspect-[3/4] w-full bg-ivory-100">
+                      <Image
+                        src={img}
+                        alt={`${product.title} — ${angleLabel}`}
+                        fill
+                        sizes="110px"
+                        className="object-cover"
+                      />
+                    </div>
+                    <span className="w-full bg-ivory-50 py-1 text-[10px] font-bold text-ink-700 dark:bg-[#292320] dark:text-ivory-200">
+                      {angleLabel}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>

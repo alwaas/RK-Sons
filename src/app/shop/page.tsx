@@ -1,27 +1,45 @@
-import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CatalogBrowser } from "@/components/CatalogBrowser";
-import { ProductGridSkeleton } from "@/components/ProductGridSkeleton";
 import { db } from "@/lib/db";
+import { buildPageMetadata, getSiteUrl } from "@/lib/seo";
 
 export const revalidate = 60;
 
-export const metadata: Metadata = {
-  title: "Shop All Products — Men's Wear, Unstitched Suits & Bedsheets",
+export const metadata: Metadata = buildPageMetadata({
+  title: "Shop All Fabrics & Clothing — Suits, Shirts, Pants, Kurta & Bedsheets",
   description:
     "Browse all products from R K & Sons, Tanda: Men's pants, cotton shirts, kurta-pajama, women's unstitched cotton & rayon suits, and pure cotton bedsheets.",
-  alternates: { canonical: "/shop" },
-};
+  path: "/shop",
+});
 
-export default async function ShopPage() {
-  const [categories, products] = await Promise.all([
+export default async function ShopPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; category?: string; sort?: string }>;
+}) {
+  const [categories, products, resolvedParams] = await Promise.all([
     db.getCategories(),
     db.getProducts(),
+    searchParams,
   ]);
+
+  const siteUrl = getSiteUrl();
+  const breadcrumbSchema = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: siteUrl },
+      { "@type": "ListItem", position: 2, name: "Shop All", item: `${siteUrl}/shop` },
+    ],
+  };
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+      />
       <nav aria-label="Breadcrumb" className="mb-4 text-xs text-ink-500 dark:text-ink-300">
         <Link href="/" className="hover:text-maroon-600">Home</Link>
         <span className="mx-2">/</span>
@@ -37,9 +55,13 @@ export default async function ShopPage() {
         </p>
       </header>
 
-      <Suspense fallback={<ProductGridSkeleton count={8} />}>
-        <CatalogBrowser products={products} categories={categories} />
-      </Suspense>
+      <CatalogBrowser
+        products={products}
+        categories={categories}
+        initialCategory={resolvedParams?.category || "all"}
+        initialQuery={resolvedParams?.q || ""}
+        initialSort={resolvedParams?.sort || "featured"}
+      />
     </div>
   );
 }

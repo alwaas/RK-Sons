@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FabricCalculator } from "@/components/FabricCalculator";
+import { buildPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Fabric & Styling Guides",
+export const metadata: Metadata = buildPageMetadata({
+  title: "Fabric & Styling Guides + Cloth Cut Calculator",
   description:
     "Helpful buying guides and fabric cut-length calculator from R K & Sons on choosing pure cotton suits, unstitched fabric cut lengths, kurta-pajama fabrics, and wholesale thaan orders.",
-  alternates: { canonical: "/guides" },
-};
+  path: "/guides",
+});
 
 const GUIDES = [
   {

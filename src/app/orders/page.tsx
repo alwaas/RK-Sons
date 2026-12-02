@@ -8,6 +8,12 @@ import { tUi } from "@/lib/i18n";
 import { formatINR } from "@/lib/pricing";
 import type { Order } from "@/types/store";
 
+interface CourierTrackingInfo {
+  courierName: string;
+  statusMessage: string;
+  lastUpdatedAt: string;
+}
+
 const STATUS_STEPS = ["pending", "confirmed", "shipped", "delivered"] as const;
 
 export default function OrdersPage() {
@@ -16,7 +22,9 @@ export default function OrdersPage() {
   const [orderNumber, setOrderNumber] = useState("");
   const [phone, setPhone] = useState("");
   const [trackedOrder, setTrackedOrder] = useState<Order | null>(null);
+  const [trackedMeta, setTrackedMeta] = useState<CourierTrackingInfo | null>(null);
   const [myOrders, setMyOrders] = useState<Order[]>([]);
+  const [myOrderMeta, setMyOrderMeta] = useState<Record<string, CourierTrackingInfo>>({});
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -57,43 +65,79 @@ export default function OrdersPage() {
       .then((r) => r.json())
       .then((data) => {
         if (Array.isArray(data?.orders)) setMyOrders(data.orders);
+        if (data?.trackingInfoByOrderId) setMyOrderMeta(data.trackingInfoByOrderId);
       })
       .catch(() => {});
   }, []);
 
-  const handleTrack = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const executeTrackLookup = async (ordNo: string, phNo: string) => {
     setError("");
     setTrackedOrder(null);
+    setTrackedMeta(null);
     setLoading(true);
+    const toastId = showToast(`Checking live status for ${ordNo}...`, "pending");
     try {
       const res = await fetch(
         `/api/orders/track?orderNumber=${encodeURIComponent(
-          orderNumber
-        )}&phone=${encodeURIComponent(phone)}`
+          ordNo
+        )}&phone=${encodeURIComponent(phNo)}`
       );
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "Unable to find order.");
+        const msg = data.error || "Unable to find order.";
+        setError(msg);
+        showToast(msg, "error", { id: toastId });
       } else {
         setTrackedOrder(data.order);
+        setTrackedMeta(data.trackingInfo || null);
+        showToast(`Order ${data.order.orderNumber}: ${data.order.orderStatus}`, "success", {
+          id: toastId,
+        });
       }
     } catch {
-      setError("Network error while tracking order.");
+      const msg = "Network error while tracking order.";
+      setError(msg);
+      showToast(msg, "error", { id: toastId });
     } finally {
       setLoading(false);
     }
   };
 
+  const handleTrack = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await executeTrackLookup(orderNumber, phone);
+  };
+
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 space-y-10">
-      <div>
-        <h1 className="font-serif text-3xl font-bold text-ink-900 dark:text-ivory-50">
-          {t.trackOrderHeading}
-        </h1>
-        <p className="mt-1 text-sm text-ink-600 dark:text-ink-300">
-          Enter your Order Number (for example, <code>RKS-2026-1001</code> with phone <code>9839012345</code>) to check live status.
-        </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="font-serif text-3xl font-bold text-ink-900 dark:text-ivory-50">
+            {t.trackOrderHeading}
+          </h1>
+          <p className="mt-1 text-sm text-ink-600 dark:text-ink-300">
+            Live status synced directly with R K &amp; Sons order database &amp; courier dispatch updates.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setOrderNumber("RKS-2026-1001");
+              setPhone("9839012345");
+              executeTrackLookup("RKS-2026-1001", "9839012345");
+            }}
+            className="rounded-xl border border-gold-300 bg-gold-500/15 px-3.5 py-2 text-xs font-bold text-maroon-700 hover:bg-gold-500/25 dark:text-gold-300"
+          >
+            Check Demo Order (RKS-2026-1001)
+          </button>
+          <Link
+            href="/wholesale?mode=track"
+            className="rounded-xl border border-ivory-300 bg-white px-3.5 py-2 text-xs font-bold text-ink-800 hover:bg-ivory-100 dark:border-ink-700 dark:bg-[#201B18] dark:text-ivory-100"
+          >
+            Track Wholesale Quote →
+          </Link>
+        </div>
       </div>
 
       {/* Track Form */}
@@ -138,6 +182,7 @@ export default function OrdersPage() {
       {trackedOrder && (
         <OrderCard
           order={trackedOrder}
+          trackingInfo={trackedMeta || undefined}
           onCancel={handleCancelOrder}
           onReorder={handleReorder}
         />
@@ -163,6 +208,7 @@ export default function OrdersPage() {
               <OrderCard
                 key={order.id}
                 order={order}
+                trackingInfo={myOrderMeta[order.id]}
                 onCancel={handleCancelOrder}
                 onReorder={handleReorder}
               />
@@ -176,10 +222,12 @@ export default function OrdersPage() {
 
 function OrderCard({
   order,
+  trackingInfo,
   onCancel,
   onReorder,
 }: {
   order: Order;
+  trackingInfo?: CourierTrackingInfo;
   onCancel: (o: Order) => void;
   onReorder: (o: Order) => void;
 }) {
@@ -233,21 +281,33 @@ function OrderCard({
         </div>
       )}
 
-      {order.trackingNumber && (
-        <div className="mb-3 flex flex-wrap items-center gap-3 rounded-xl bg-ivory-100 px-3 py-2 text-xs font-semibold dark:bg-[#292320]">
-          <span className="inline-flex items-center gap-1.5">
-            <Truck className="h-4 w-4 text-maroon-600" />
-            Tracking ID: <span className="font-mono">{order.trackingNumber}</span>
-          </span>
-          {order.trackingUrl && /^https?:\/\//i.test(order.trackingUrl) && (
-            <a
-              href={order.trackingUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-maroon-600 underline hover:text-maroon-800 dark:text-gold-300"
-            >
-              Track Shipment ↗
-            </a>
+      {(order.trackingNumber || trackingInfo) && (
+        <div className="mb-3 space-y-1 rounded-xl bg-ivory-100 px-3.5 py-2.5 text-xs dark:bg-[#292320]">
+          <div className="flex flex-wrap items-center justify-between gap-2 font-semibold">
+            <span className="inline-flex items-center gap-1.5 text-ink-900 dark:text-ivory-100">
+              <Truck className="h-4 w-4 text-maroon-600" />
+              {trackingInfo?.courierName || "Courier Dispatch"}
+              {order.trackingNumber ? ` — AWB: ${order.trackingNumber}` : ""}
+            </span>
+            {order.trackingUrl && /^https?:\/\//i.test(order.trackingUrl) && (
+              <a
+                href={order.trackingUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-maroon-600 underline hover:text-maroon-800 dark:text-gold-300"
+              >
+                Track Shipment ↗
+              </a>
+            )}
+          </div>
+          {trackingInfo && (
+            <p className="text-[11px] text-ink-600 dark:text-ink-300">
+              {trackingInfo.statusMessage} • Updated{" "}
+              {new Date(trackingInfo.lastUpdatedAt).toLocaleString("en-IN", {
+                dateStyle: "medium",
+                timeStyle: "short",
+              })}
+            </p>
           )}
         </div>
       )}

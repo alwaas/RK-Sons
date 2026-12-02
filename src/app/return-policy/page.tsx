@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import { buildPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "Return, Refund & Exchange Policy",
   description: "7-day easy exchange and return policy for R K & Sons clothing and bedsheets.",
-  alternates: { canonical: "/return-policy" },
-};
+  path: "/return-policy",
+});
 
 export default function ReturnPolicyPage() {
   return (

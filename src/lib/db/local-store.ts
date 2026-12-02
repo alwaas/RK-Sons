@@ -7,6 +7,7 @@ import {
   SEED_COUPONS,
   SEED_ORDERS,
   SEED_PRODUCTS,
+  SEED_REVIEWS,
 } from "@/data/seed";
 import { DEFAULT_STORE_SETTINGS } from "@/lib/constants";
 import type {
@@ -59,7 +60,7 @@ function createInitialStore(): LocalStoreData {
     coupons: SEED_COUPONS,
     banners: SEED_BANNERS,
     orders: SEED_ORDERS,
-    reviews: [],
+    reviews: SEED_REVIEWS,
     wholesaleInquiries: [
       {
         id: "ws-seed-1",

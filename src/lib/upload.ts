@@ -37,3 +37,4 @@ export function getUploadBucketName(
 ): string {
   return (env.SUPABASE_STORAGE_BUCKET || "product-images").trim() || "product-images";
 }
+

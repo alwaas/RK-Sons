@@ -1,4 +1,4 @@
-import type { Banner, Category, Coupon, Order, Product } from "@/types/store";
+import type { Banner, Category, Coupon, Order, Product, ProductReview } from "@/types/store";
 
 export const SEED_CATEGORIES: Category[] = [
   {
@@ -105,7 +105,12 @@ export const SEED_PRODUCTS: Product[] = [
     shortDescription: "Breathable 3-piece Rajasthani block-print unstitched cotton suit with soft mulmul dupatta.",
     description:
       "Crafted for Indian summers and everyday elegance, this 3-piece unstitched cotton suit set features fine Jaipur-inspired floral block printing on 60x60 pure cambric cotton. Full 2.50m top and 2.50m bottom lengths accommodate all tailored styles including straight kurtis, salwars, and palazzos.",
-    images: ["/images/products/cotton-suit-jaipur.jpg", "/images/products/cotton-suit-chikankari.svg"],
+    images: [
+      "/images/products/cotton-suit-jaipur.jpg",
+      "/images/products/cotton-suit-jaipur.svg",
+      "/images/products/cotton-suit-jaipur-closeup.jpg",
+      "/images/products/cotton-suit-jaipur-texture.jpg",
+    ],
     sizes: ["Unstitched 3-Pc Set (2.5m + 2.5m + 2.25m)"],
     sizeChartType: "unstitched-suit",
     variants: [
@@ -140,7 +145,12 @@ export const SEED_PRODUCTS: Product[] = [
     shortDescription: "Delicate Awadhi-inspired neck & daman thread embroidery on soft ivory-base cotton.",
     description:
       "Ideal for family gatherings, office wear, and festive afternoons. Features neat tonal thread embroidery along the neckline and hem with a graceful contrast-bordered dupatta.",
-    images: ["/images/products/cotton-suit-chikankari.svg", "/images/products/cotton-suit-jaipur.svg"],
+    images: [
+      "/images/products/cotton-suit-chikankari.svg",
+      "/images/products/cotton-suit-jaipur.jpg",
+      "/images/products/cotton-suit-jaipur-closeup.jpg",
+      "/images/products/cotton-suit-jaipur-texture.jpg",
+    ],
     sizes: ["Unstitched 3-Pc Set (2.5m + 2.5m + 2.25m)"],
     sizeChartType: "unstitched-suit",
     variants: [
@@ -174,7 +184,12 @@ export const SEED_PRODUCTS: Product[] = [
     shortDescription: "Smooth-drape 140 GSM viscose rayon suit with subtle gold zari neckline & matching dupatta.",
     description:
       "Designed for effortless drape and rich color depth, this heavy 140 GSM rayon unstitched suit resists clinging and feels silky against the skin. Suitable for festive occasions, gifting, and smart casual wear.",
-    images: ["/images/products/rayon-suit-teal.svg", "/images/products/rayon-suit-wine.svg"],
+    images: [
+      "/images/products/rayon-suit-teal.svg",
+      "/images/products/rayon-suit-wine.svg",
+      "/images/products/rayon-suit-closeup.jpg",
+      "/images/products/rayon-suit-texture.jpg",
+    ],
     sizes: ["Unstitched 3-Pc Set (2.5m + 2.5m + 2.25m)"],
     sizeChartType: "unstitched-suit",
     variants: [
@@ -208,7 +223,12 @@ export const SEED_PRODUCTS: Product[] = [
     shortDescription: "Rich slub-textured rayon dress material paired with a lightweight Bandhani dupatta.",
     description:
       "Soft slub rayon kurta material offering subtle vertical texture, paired with matching comfortable bottom fabric and a vibrant contrast dupatta.",
-    images: ["/images/products/rayon-suit-wine.svg", "/images/products/rayon-suit-teal.svg"],
+    images: [
+      "/images/products/rayon-suit-wine.svg",
+      "/images/products/rayon-suit-teal.svg",
+      "/images/products/rayon-suit-closeup.jpg",
+      "/images/products/rayon-suit-texture.jpg",
+    ],
     sizes: ["Unstitched 3-Pc Set (2.4m + 2.4m + 2.25m)"],
     sizeChartType: "unstitched-suit",
     variants: [
@@ -242,7 +262,12 @@ export const SEED_PRODUCTS: Product[] = [
     shortDescription: "Crisp, wrinkle-resistant 1.30m unstitched formal trouser cloth with clean drape.",
     description:
       "An everyday staple from R K & Sons Men's Department. Our 1.30m wide-width worsted poly-viscose suiting length stitches cleanly into office trousers, formal pants, or festive waistcoats with minimal creasing.",
-    images: ["/images/products/mens-pants.jpg", "/images/products/mens-pants-navy.svg"],
+    images: [
+      "/images/products/mens-pants.jpg",
+      "/images/products/mens-pants-navy.svg",
+      "/images/products/mens-pants-closeup.jpg",
+      "/images/products/mens-pants-texture.jpg",
+    ],
     sizes: ["1.30m Trouser Cut", "1.50m Plus Cut"],
     sizeChartType: "mens-pant",
     variants: [
@@ -277,7 +302,12 @@ export const SEED_PRODUCTS: Product[] = [
     shortDescription: "Ready-to-wear breathable stretch cotton trouser ideal for daily office & travel.",
     description:
       "Tailored for Indian weather and active days, this enzyme-washed stretch cotton chino features reinforced pockets, clean tapered leg styling, and fade-resistant dye.",
-    images: ["/images/products/mens-pants.jpg", "/images/products/mens-pants-navy.svg"],
+    images: [
+      "/images/products/mens-pants.jpg",
+      "/images/products/mens-pants-navy.svg",
+      "/images/products/mens-pants-closeup.jpg",
+      "/images/products/mens-pants-texture.jpg",
+    ],
     sizes: ["30", "32", "34", "36", "38"],
     sizeChartType: "mens-pant",
     variants: [
@@ -312,7 +342,12 @@ export const SEED_PRODUCTS: Product[] = [
     shortDescription: "Crisp sky-blue & ivory 100% cotton shirt suited for office, college, and daily wear.",
     description:
       "Woven from long-staple cotton yarn for softness and durability, our Classic Oxford Shirt delivers a sharp silhouette without trapping heat.",
-    images: ["/images/products/mens-shirt-oxford.jpg", "/images/products/mens-shirt-linen.svg"],
+    images: [
+      "/images/products/mens-shirt-oxford.jpg",
+      "/images/products/mens-shirt-linen.svg",
+      "/images/products/mens-shirt-oxford-closeup.jpg",
+      "/images/products/mens-shirt-oxford-texture.jpg",
+    ],
     sizes: ["M (38)", "L (40)", "XL (42)", "XXL (44)"],
     sizeChartType: "mens-shirt",
     variants: [
@@ -347,7 +382,12 @@ export const SEED_PRODUCTS: Product[] = [
     shortDescription: "Pre-shrunk unstitched cotton-linen shirt cloth cut (2.25m) for custom tailoring.",
     description:
       "Crafted in our signature Tanda textile tradition, this cool linen-cotton shirting length stitches into a comfortable half-sleeve or full-sleeve shirt for summer and festive wear.",
-    images: ["/images/products/mens-shirt-linen.svg", "/images/products/mens-shirt-oxford.jpg"],
+    images: [
+      "/images/products/mens-shirt-linen.svg",
+      "/images/products/mens-shirt-oxford.jpg",
+      "/images/products/mens-shirt-oxford-closeup.jpg",
+      "/images/products/mens-shirt-oxford-texture.jpg",
+    ],
     sizes: ["2.25m Unstitched Cut", "2.50m Full Cut"],
     sizeChartType: "mens-shirt",
     variants: [
@@ -381,7 +421,12 @@ export const SEED_PRODUCTS: Product[] = [
     shortDescription: "Elegant cream cotton-linen kurta pajama with subtle maroon & gold placket trim.",
     description:
       "A timeless festive and pooja wardrobe essential. Cut from breathable slub cotton-linen with neat wooden/gold-tone buttons and a comfortable elastic-drawstring pajama.",
-    images: ["/images/products/mens-kurta-ivory.jpg", "/images/products/mens-kurta-maroon.svg"],
+    images: [
+      "/images/products/mens-kurta-ivory.jpg",
+      "/images/products/mens-kurta-maroon.svg",
+      "/images/products/mens-kurta-ivory-closeup.jpg",
+      "/images/products/mens-kurta-ivory-texture.jpg",
+    ],
     sizes: ["M (38)", "L (40)", "XL (42)", "XXL (44)", "4.50m Unstitched Set"],
     sizeChartType: "mens-kurta",
     variants: [
@@ -415,7 +460,12 @@ export const SEED_PRODUCTS: Product[] = [
     shortDescription: "4.50m breathable pure cotton unstitched kurta-pajama cloth for tailored comfort.",
     description:
       "Preferred by customers across Ambedkar Nagar and all over India for crisp tailoring and zero synthetic feel. Ideal for daily wear, summer functions, and gifting.",
-    images: ["/images/products/mens-kurta-maroon.svg", "/images/products/mens-kurta-ivory.jpg"],
+    images: [
+      "/images/products/mens-kurta-maroon.svg",
+      "/images/products/mens-kurta-ivory.jpg",
+      "/images/products/mens-kurta-ivory-closeup.jpg",
+      "/images/products/mens-kurta-ivory-texture.jpg",
+    ],
     sizes: ["4.50m Standard Set", "5.00m XL Set"],
     sizeChartType: "mens-kurta",
     variants: [
@@ -450,7 +500,12 @@ export const SEED_PRODUCTS: Product[] = [
     shortDescription: "Generous 108×108 inch pure cotton Jaipuri paisley bedsheet with 2 matching pillow covers.",
     description:
       "Soft, breathable 180 TC pure cotton bedsheet woven for Indian mattresses. Generous 108×108 inch king-size tuck-in ensures it stays neat overnight without slipping.",
-    images: ["/images/products/bedsheet-royal.svg", "/images/products/bedsheet-floral.svg"],
+    images: [
+      "/images/products/bedsheet-royal.svg",
+      "/images/products/bedsheet-floral.svg",
+      "/images/products/bedsheet-closeup.jpg",
+      "/images/products/bedsheet-texture.jpg",
+    ],
     sizes: ["King (108×108 in)", "Double (90×100 in)"],
     sizeChartType: "bedsheet",
     variants: [
@@ -484,7 +539,12 @@ export const SEED_PRODUCTS: Product[] = [
     shortDescription: "Fresh ivory-base Sanganeri floral cotton bedsheet for crisp, airy everyday comfort.",
     description:
       "Brightens bedrooms effortlessly with traditional Sanganeri botanical prints on soft 160 TC cotton.",
-    images: ["/images/products/bedsheet-floral.svg", "/images/products/bedsheet-royal.svg"],
+    images: [
+      "/images/products/bedsheet-floral.svg",
+      "/images/products/bedsheet-royal.svg",
+      "/images/products/bedsheet-closeup.jpg",
+      "/images/products/bedsheet-texture.jpg",
+    ],
     sizes: ["Double (90×100 in)"],
     sizeChartType: "bedsheet",
     variants: [
@@ -518,7 +578,12 @@ export const SEED_PRODUCTS: Product[] = [
     shortDescription: "Lightweight AC-room & summer reversible 3-layer mulmul cotton dohar blanket.",
     description:
       "Soft three-layer mulmul cotton dohar with traditional handblock print on one side and subtle stripe pattern on the reverse. Ideal for AC rooms and mild winters.",
-    images: ["/images/products/home-dohar.jpg", "/images/products/bedsheet-floral.svg"],
+    images: [
+      "/images/products/home-dohar.jpg",
+      "/images/products/bedsheet-floral.svg",
+      "/images/products/home-dohar-closeup.jpg",
+      "/images/products/home-dohar-texture.jpg",
+    ],
     sizes: ["Single (60×90 in)", "Double (90×100 in)"],
     sizeChartType: "none",
     variants: [
@@ -552,7 +617,12 @@ export const SEED_PRODUCTS: Product[] = [
     shortDescription: "Quick-dry, high-absorbency 450 GSM combed cotton bath towel combo (Set of 2).",
     description:
       "Locally trusted Tanda weave bath towels made from 100% combed cotton loops for quick drying and plush feel.",
-    images: ["/images/products/home-towel.svg", "/images/products/home-dohar.jpg"],
+    images: [
+      "/images/products/towel-pack.jpg",
+      "/images/products/home-towel.svg",
+      "/images/products/towel-pack-closeup.jpg",
+      "/images/products/towel-pack-texture.jpg",
+    ],
     sizes: ["Standard Pack of 2 (28×56 in)"],
     sizeChartType: "none",
     variants: [
@@ -687,5 +757,188 @@ export const SEED_ORDERS: Order[] = [
     idempotencyKey: "seed-order-1001",
     createdAt: "2026-11-28T09:30:00.000Z",
     updatedAt: "2026-11-28T11:00:00.000Z",
+  },
+];
+
+export const SEED_REVIEWS: ProductReview[] = [
+  {
+    id: "rev-seed-1",
+    productId: "prod-1",
+    orderNumber: "RKS-2026-1001",
+    reviewerName: "Sunita Verma (Tanda)",
+    rating: 5,
+    title: "True 60x60 pure cambric & full 2.5m cut",
+    comment: "Ghar ki ladies ne silai karwayi — kapda bilkul sikda nahi aur mulmul dupatta bahut soft hai. Color bhi wash ke baad fast raha.",
+    isVerifiedPurchase: true,
+    isApproved: true,
+    createdAt: "2026-11-29T11:15:00.000Z",
+  },
+  {
+    id: "rev-seed-2",
+    productId: "prod-1",
+    orderNumber: "RKS-2026-1002",
+    reviewerName: "Priya Mishra (Lucknow)",
+    rating: 5,
+    title: "Cool & breathable summer cotton",
+    comment: "Ordered 2 sets for daily wear. Length was genuinely 2.5m each for top & salwar.",
+    isVerifiedPurchase: true,
+    isApproved: true,
+    createdAt: "2026-11-25T16:40:00.000Z",
+  },
+  {
+    id: "rev-seed-3",
+    productId: "prod-2",
+    orderNumber: "RKS-2026-1003",
+    reviewerName: "Neha Srivastava (Ayodhya)",
+    rating: 5,
+    title: "Neat Lucknowi threadwork at honest price",
+    comment: "Neck & daman embroidery bilkul clean hai, koi loose dhaaga nahi. Shadi gifting ke liye best pack hai.",
+    isVerifiedPurchase: true,
+    isApproved: true,
+    createdAt: "2026-11-24T13:10:00.000Z",
+  },
+  {
+    id: "rev-seed-4",
+    productId: "prod-3",
+    orderNumber: "RKS-2026-1004",
+    reviewerName: "Shabnam Khan (Akbarpur)",
+    rating: 5,
+    title: "Heavy 140 GSM drape looks rich",
+    comment: "Emerald teal shade aur zari border festive function me sabko pasand aaya. See-through bilkul nahi hai.",
+    isVerifiedPurchase: true,
+    isApproved: true,
+    createdAt: "2026-11-23T18:05:00.000Z",
+  },
+  {
+    id: "rev-seed-5",
+    productId: "prod-4",
+    orderNumber: "RKS-2026-1005",
+    reviewerName: "Pooja Gupta (Sultanpur)",
+    rating: 4,
+    title: "Great Bandhani dupatta contrast",
+    comment: "Slub rayon feel bahut smooth hai aur wine colour festive look deta hai.",
+    isVerifiedPurchase: true,
+    isApproved: true,
+    createdAt: "2026-11-22T12:20:00.000Z",
+  },
+  {
+    id: "rev-seed-6",
+    productId: "prod-5",
+    orderNumber: "RKS-2026-1001",
+    reviewerName: "Aarav Verma (Tanda)",
+    rating: 5,
+    title: "Tailor appreciated the 1.30m bada panna cut",
+    comment: "Charcoal grey formal trouser cloth poore din office me wrinkle-free rehta hai. Fall bilkul Raymond quality jaisa hai.",
+    isVerifiedPurchase: true,
+    isApproved: true,
+    createdAt: "2026-11-29T11:30:00.000Z",
+  },
+  {
+    id: "rev-seed-7",
+    productId: "prod-6",
+    orderNumber: "RKS-2026-1006",
+    reviewerName: "Rohan Tiwari (Varanasi)",
+    rating: 5,
+    title: "Comfortable stretch for daily commute",
+    comment: "Navy blue chino pant ka fabric soft aur durable hai. Size 32 fit ekdum accurate aaya.",
+    isVerifiedPurchase: true,
+    isApproved: true,
+    createdAt: "2026-11-21T10:15:00.000Z",
+  },
+  {
+    id: "rev-seed-8",
+    productId: "prod-7",
+    orderNumber: "RKS-2026-1007",
+    reviewerName: "Vikram Singh (Kanpur)",
+    rating: 5,
+    title: "Crisp pure Oxford cotton shirt",
+    comment: "Sky blue collar aur stitching clean hai. Garmi me paseena soak kar leta hai aur heavy feel nahi hota.",
+    isVerifiedPurchase: true,
+    isApproved: true,
+    createdAt: "2026-11-20T15:00:00.000Z",
+  },
+  {
+    id: "rev-seed-9",
+    productId: "prod-8",
+    orderNumber: "RKS-2026-1008",
+    reviewerName: "Faisal Ansari (Tanda)",
+    rating: 5,
+    title: "Authentic Tanda linen-cotton shirting",
+    comment: "2.25m cut me full sleeve tailored shirt easily ban gayi. Natural oatmeal colour bahut classy lagta hai.",
+    isVerifiedPurchase: true,
+    isApproved: true,
+    createdAt: "2026-11-19T14:30:00.000Z",
+  },
+  {
+    id: "rev-seed-10",
+    productId: "prod-9",
+    orderNumber: "RKS-2026-1009",
+    reviewerName: "Ankit Pandey (Lucknow)",
+    rating: 5,
+    title: "Perfect festive kurta-pajama set",
+    comment: "Ivory slub cotton-linen look pooja aur haldi function me sabse alag aur sober laga.",
+    isVerifiedPurchase: true,
+    isApproved: true,
+    createdAt: "2026-11-18T17:45:00.000Z",
+  },
+  {
+    id: "rev-seed-11",
+    productId: "prod-10",
+    orderNumber: "RKS-2026-1010",
+    reviewerName: "Mahesh Yadav (Basti)",
+    rating: 5,
+    title: "Full 4.50m soft cotton thaan cut",
+    comment: "Pure white 4.50m kurta-pajama cloth 3 baar wash hone ke baad aur naram ho gaya.",
+    isVerifiedPurchase: true,
+    isApproved: true,
+    createdAt: "2026-11-17T09:50:00.000Z",
+  },
+  {
+    id: "rev-seed-12",
+    productId: "prod-11",
+    orderNumber: "RKS-2026-1011",
+    reviewerName: "Kavita Agarwal (Gorakhpur)",
+    rating: 5,
+    title: "True 108x108 King size fits deep mattress",
+    comment: "Badi bedsheet dhundh rahi thi jo chaaron taraf tuck ho jaye — 180 TC cotton solid hai aur pillow covers bhi pure size hain.",
+    isVerifiedPurchase: true,
+    isApproved: true,
+    createdAt: "2026-11-16T11:20:00.000Z",
+  },
+  {
+    id: "rev-seed-13",
+    productId: "prod-12",
+    orderNumber: "RKS-2026-1012",
+    reviewerName: "Meena Sharma (Faizabad)",
+    rating: 5,
+    title: "Fresh Sanganeri print, zero colour bleed",
+    comment: "Pehli wash me koi rang nahi nikla aur room look ekdum bright ho gaya.",
+    isVerifiedPurchase: true,
+    isApproved: true,
+    createdAt: "2026-11-15T16:10:00.000Z",
+  },
+  {
+    id: "rev-seed-14",
+    productId: "prod-13",
+    orderNumber: "RKS-2026-1013",
+    reviewerName: "Deepak Jaiswal (Tanda)",
+    rating: 5,
+    title: "Soft 3-layer mulmul AC room dohar",
+    comment: "Lightweight aur breathable hai. Reversible print dono taraf se neat dikhta hai.",
+    isVerifiedPurchase: true,
+    isApproved: true,
+    createdAt: "2026-11-14T20:00:00.000Z",
+  },
+  {
+    id: "rev-seed-15",
+    productId: "prod-14",
+    orderNumber: "RKS-2026-1014",
+    reviewerName: "Sandeep Awasthi (Akbarpur)",
+    rating: 5,
+    title: "High absorbency Tanda combed cotton towels",
+    comment: "450 GSM thickness badhiya hai aur jaldi sukh bhi jaate hain. Value pack.",
+    isVerifiedPurchase: true,
+    isApproved: true,
+    createdAt: "2026-11-13T10:30:00.000Z",
   },
 ];

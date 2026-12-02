@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
+import { buildPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "Frequently Asked Questions (FAQs)",
   description:
-    "Answers about R K & Sons delivery across India, Tanda COD (224190), unstitched cotton suit lengths, and return policy.",
-  alternates: { canonical: "/faq" },
-};
+    "Answers about R K & Sons delivery across India, Tanda COD (224190), unstitched cotton suit lengths, wholesale slabs, and return policy.",
+  path: "/faq",
+});
 
 const FAQS = [
   {

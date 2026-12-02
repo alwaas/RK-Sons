@@ -2,19 +2,20 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CombosClient } from "@/components/CombosClient";
 import { db } from "@/lib/db";
+import { buildPageMetadata, getSiteUrl } from "@/lib/seo";
 
 export const revalidate = 60;
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "Value Combos & Family Fabric Packs",
   description:
     "Curated R K & Sons value bundles: Formal Office Shirt + Pant Cloth Combo, Festive Kurta + Unstitched Suit Pack, and Bedsheet + Dohar Sets.",
-  alternates: { canonical: "/combos" },
-};
+  path: "/combos",
+});
 
 export default async function CombosPage() {
   const products = await db.getProducts();
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://rkandsons.in";
+  const siteUrl = getSiteUrl();
   const breadcrumbSchema = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",

@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
 import { Filter, Search, SlidersHorizontal, X } from "lucide-react";
 import { tUi } from "@/lib/i18n";
 import type { Category, Product } from "@/types/store";
@@ -17,6 +16,39 @@ interface CatalogBrowserProps {
   hideCategoryFilter?: boolean;
 }
 
+type PricePreset = "all" | "under-700" | "700-999" | "1000-1299" | "1300-plus";
+type AvailabilityFilter = "all" | "in-stock" | "wholesale-ready";
+
+const COLOR_FAMILIES = [
+  { key: "all", label: "All Colours", hex: "" },
+  { key: "maroon", label: "Maroon / Wine", hex: "#6B1D2F" },
+  { key: "blue", label: "Navy / Blue", hex: "#1E3A5F" },
+  { key: "ivory", label: "Ivory / White", hex: "#EFE8DA" },
+  { key: "teal", label: "Green / Teal", hex: "#145A5A" },
+  { key: "grey", label: "Grey / Black", hex: "#373B42" },
+  { key: "gold", label: "Mustard / Khaki", hex: "#C59B27" },
+] as const;
+
+function matchesColorFamily(variantName: string, familyKey: string): boolean {
+  const n = variantName.toLowerCase();
+  switch (familyKey) {
+    case "maroon":
+      return n.includes("maroon") || n.includes("wine") || n.includes("rose") || n.includes("coral");
+    case "blue":
+      return n.includes("blue") || n.includes("navy") || n.includes("indigo") || n.includes("peacock") || n.includes("sky");
+    case "ivory":
+      return n.includes("ivory") || n.includes("white") || n.includes("cream") || n.includes("oatmeal");
+    case "teal":
+      return n.includes("teal") || n.includes("emerald") || n.includes("mint") || n.includes("sage") || n.includes("olive") || n.includes("green");
+    case "grey":
+      return n.includes("grey") || n.includes("charcoal") || n.includes("black") || n.includes("slate");
+    case "gold":
+      return n.includes("mustard") || n.includes("gold") || n.includes("yellow") || n.includes("khaki");
+    default:
+      return true;
+  }
+}
+
 export function CatalogBrowser({
   products,
   categories,
@@ -25,59 +57,74 @@ export function CatalogBrowser({
   initialSort = "featured",
   hideCategoryFilter = false,
 }: CatalogBrowserProps) {
-  const searchParams = useSearchParams();
   const { lang } = useStore();
   const t = tUi(lang);
+
   const [query, setQuery] = useState(initialQuery);
   const [category, setCategory] = useState(initialCategory);
   const [fabric, setFabric] = useState("all");
-  const [priceRange, setPriceRange] = useState<"all" | "under-799" | "800-1199" | "1200-plus">("all");
-  const [inStockOnly, setInStockOnly] = useState(false);
+  const [colorFamily, setColorFamily] = useState<string>("all");
+  const [priceRange, setPriceRange] = useState<PricePreset>("all");
+  const [minPrice, setMinPrice] = useState("");
+  const [maxPrice, setMaxPrice] = useState("");
+  const [availability, setAvailability] = useState<AvailabilityFilter>("all");
   const [sort, setSort] = useState(initialSort);
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   useEffect(() => {
-    if (hideCategoryFilter) return;
-    const urlQ = searchParams.get("q");
-    const urlCat = searchParams.get("category");
-    const urlSort = searchParams.get("sort");
-    if (urlQ !== null) setQuery(urlQ);
-    if (urlCat !== null) setCategory(urlCat);
-    if (urlSort !== null) setSort(urlSort);
-  }, [searchParams, hideCategoryFilter]);
+    setQuery(initialQuery);
+    if (!hideCategoryFilter) setCategory(initialCategory);
+    setSort(initialSort);
+  }, [initialQuery, initialCategory, initialSort, hideCategoryFilter]);
 
   const fabrics = useMemo(() => {
     const set = new Set<string>();
     products.forEach((p) => {
-      if (p.fabric.toLowerCase().includes("cotton")) set.add("Cotton");
-      if (p.fabric.toLowerCase().includes("rayon")) set.add("Rayon");
-      if (p.fabric.toLowerCase().includes("linen")) set.add("Linen");
-      if (p.fabric.toLowerCase().includes("viscose") || p.fabric.toLowerCase().includes("poly"))
-        set.add("Suiting / Blend");
+      const f = p.fabric.toLowerCase();
+      if (f.includes("cambric") || f.includes("mulmul") || f.includes("cotton")) set.add("Cotton");
+      if (f.includes("rayon") || f.includes("viscose")) set.add("Rayon");
+      if (f.includes("linen")) set.add("Linen");
+      if (f.includes("poly") || f.includes("worsted") || f.includes("terry")) set.add("Suiting / Terry");
     });
     return Array.from(set);
   }, [products]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
+    const minVal = minPrice !== "" && Number.isFinite(Number(minPrice)) ? Number(minPrice) : null;
+    const maxVal = maxPrice !== "" && Number.isFinite(Number(maxPrice)) ? Number(maxPrice) : null;
+
     const list = products.filter((p) => {
       if (!hideCategoryFilter && category !== "all" && p.categorySlug !== category) {
         return false;
       }
-      if (inStockOnly && p.stock <= 0) return false;
-      if (priceRange === "under-799" && p.price >= 800) return false;
-      if (priceRange === "800-1199" && (p.price < 800 || p.price > 1199)) return false;
-      if (priceRange === "1200-plus" && p.price < 1200) return false;
+      if (availability === "in-stock" && p.stock <= 0) return false;
+      if (availability === "wholesale-ready" && (p.stock < 8 || !p.isActive)) return false;
+
+      if (priceRange === "under-700" && p.price >= 700) return false;
+      if (priceRange === "700-999" && (p.price < 700 || p.price > 999)) return false;
+      if (priceRange === "1000-1299" && (p.price < 1000 || p.price > 1299)) return false;
+      if (priceRange === "1300-plus" && p.price < 1300) return false;
+      if (minVal !== null && p.price < minVal) return false;
+      if (maxVal !== null && p.price > maxVal) return false;
+
       if (fabric !== "all") {
         const f = p.fabric.toLowerCase();
-        if (fabric === "Suiting / Blend") {
-          if (!f.includes("poly") && !f.includes("viscose") && !f.includes("terry")) return false;
+        if (fabric === "Suiting / Terry") {
+          if (!f.includes("poly") && !f.includes("worsted") && !f.includes("terry")) return false;
         } else if (!f.includes(fabric.toLowerCase())) {
           return false;
         }
       }
+
+      if (colorFamily !== "all") {
+        const hasMatch = p.variants.some((v) => matchesColorFamily(v.colorName, colorFamily));
+        if (!hasMatch) return false;
+      }
+
       if (q) {
-        const hay = `${p.title} ${p.titleHi || ""} ${p.fabric} ${p.categoryName} ${p.sku} ${p.tags.join(" ")}`.toLowerCase();
+        const variantColors = p.variants.map((v) => v.colorName).join(" ");
+        const hay = `${p.title} ${p.titleHi || ""} ${p.fabric} ${p.fabricDetails || ""} ${p.categoryName} ${p.sku} ${variantColors} ${p.tags.join(" ")}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -95,14 +142,36 @@ export function CatalogBrowser({
       }
       return Number(b.isFeatured) - Number(a.isFeatured);
     });
-  }, [products, category, fabric, priceRange, inStockOnly, query, sort, hideCategoryFilter]);
+  }, [
+    products,
+    category,
+    fabric,
+    colorFamily,
+    priceRange,
+    minPrice,
+    maxPrice,
+    availability,
+    query,
+    sort,
+    hideCategoryFilter,
+  ]);
+
+  const activeFilterCount =
+    (category !== "all" && !hideCategoryFilter ? 1 : 0) +
+    (fabric !== "all" ? 1 : 0) +
+    (colorFamily !== "all" ? 1 : 0) +
+    (priceRange !== "all" || minPrice !== "" || maxPrice !== "" ? 1 : 0) +
+    (availability !== "all" ? 1 : 0);
 
   const resetFilters = () => {
     setQuery("");
     if (!hideCategoryFilter) setCategory("all");
     setFabric("all");
+    setColorFamily("all");
     setPriceRange("all");
-    setInStockOnly(false);
+    setMinPrice("");
+    setMaxPrice("");
+    setAvailability("all");
     setSort("featured");
   };
 
@@ -130,6 +199,11 @@ export function CatalogBrowser({
           >
             <SlidersHorizontal className="h-4 w-4 text-maroon-600 dark:text-gold-300" />
             {t.filtersBtn}
+            {activeFilterCount > 0 && (
+              <span className="rounded-full bg-maroon-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                {activeFilterCount}
+              </span>
+            )}
           </button>
 
           <select
@@ -147,10 +221,10 @@ export function CatalogBrowser({
         </div>
       </div>
 
-      {/* Expandable Filter Chips */}
+      {/* Expandable Filter Panel (Category, Fabric, Colour Swatches, Price Range, Availability) */}
       {filtersOpen && (
-        <div className="rounded-2xl border border-ivory-300 bg-white p-4 shadow-card dark:border-ink-700/60 dark:bg-[#201B18] space-y-4">
-          <div className="flex items-center justify-between">
+        <div className="space-y-5 rounded-2xl border border-ivory-300 bg-white p-4 sm:p-5 shadow-card dark:border-ink-700/60 dark:bg-[#201B18]">
+          <div className="flex items-center justify-between border-b border-ivory-200 pb-3 dark:border-ink-700">
             <span className="inline-flex items-center gap-1.5 text-sm font-bold text-ink-900 dark:text-ivory-100">
               <Filter className="h-4 w-4 text-maroon-600" /> Refine Selection
             </span>
@@ -159,7 +233,7 @@ export function CatalogBrowser({
               onClick={resetFilters}
               className="inline-flex items-center gap-1 text-xs font-semibold text-maroon-600 hover:underline dark:text-gold-300"
             >
-              <X className="h-3.5 w-3.5" /> Reset All
+              <X className="h-3.5 w-3.5" /> Reset All Filters
             </button>
           </div>
 
@@ -198,7 +272,37 @@ export function CatalogBrowser({
             </div>
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-4">
+          {/* Colour Swatches */}
+          <div>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink-500">
+              Colour Shade
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {COLOR_FAMILIES.map((cf) => (
+                <button
+                  key={cf.key}
+                  type="button"
+                  onClick={() => setColorFamily(cf.key)}
+                  className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                    colorFamily === cf.key
+                      ? "bg-maroon-600 text-white"
+                      : "border border-ivory-300 bg-ivory-100 text-ink-800 hover:border-maroon-500 dark:border-ink-700 dark:bg-[#292320] dark:text-ivory-200"
+                  }`}
+                >
+                  {cf.hex && (
+                    <span
+                      className="h-3 w-3 rounded-full border border-black/15"
+                      style={{ backgroundColor: cf.hex }}
+                    />
+                  )}
+                  {cf.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-2">
+            {/* Fabric Type */}
             <div>
               <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink-500">
                 Fabric Type
@@ -232,36 +336,61 @@ export function CatalogBrowser({
               </div>
             </div>
 
-            <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-ink-900 dark:text-ivory-100">
-              <input
-                type="checkbox"
-                checked={inStockOnly}
-                onChange={(e) => setInStockOnly(e.target.checked)}
-                className="h-4 w-4 accent-maroon-600"
-              />
-              In Stock Only
-            </label>
+            {/* Availability */}
+            <div>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink-500">
+                Availability
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {(
+                  [
+                    ["all", "All Items"],
+                    ["in-stock", "Ready In Stock"],
+                    ["wholesale-ready", "Bulk Ready (8+ Mtr)"],
+                  ] as const
+                ).map(([k, label]) => (
+                  <button
+                    key={k}
+                    type="button"
+                    onClick={() => setAvailability(k)}
+                    className={`rounded-full px-3.5 py-1.5 text-xs font-semibold ${
+                      availability === k
+                        ? "bg-maroon-600 text-white"
+                        : "bg-ivory-200 text-ink-700 dark:bg-[#292320] dark:text-ivory-200"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
 
+          {/* Price Slabs + Min/Max Custom Range */}
           <div>
             <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink-500">
-              Price Range
+              Price Range (₹)
             </p>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {(
                 [
                   ["all", "All Prices"],
-                  ["under-799", "Under ₹800"],
-                  ["800-1199", "₹800 – ₹1,199"],
-                  ["1200-plus", "₹1,200+"],
+                  ["under-700", "Under ₹700"],
+                  ["700-999", "₹700 – ₹999"],
+                  ["1000-1299", "₹1,000 – ₹1,299"],
+                  ["1300-plus", "₹1,300+"],
                 ] as const
               ).map(([key, label]) => (
                 <button
                   key={key}
                   type="button"
-                  onClick={() => setPriceRange(key)}
+                  onClick={() => {
+                    setPriceRange(key);
+                    setMinPrice("");
+                    setMaxPrice("");
+                  }}
                   className={`rounded-full px-3.5 py-1.5 text-xs font-semibold ${
-                    priceRange === key
+                    priceRange === key && !minPrice && !maxPrice
                       ? "bg-maroon-600 text-white"
                       : "bg-ivory-200 text-ink-700 dark:bg-[#292320] dark:text-ivory-200"
                   }`}
@@ -269,6 +398,33 @@ export function CatalogBrowser({
                   {label}
                 </button>
               ))}
+              <div className="flex items-center gap-1.5">
+                <input
+                  type="number"
+                  min={0}
+                  value={minPrice}
+                  onChange={(e) => {
+                    setMinPrice(e.target.value);
+                    setPriceRange("all");
+                  }}
+                  placeholder="Min ₹"
+                  aria-label="Minimum price"
+                  className="h-9 w-24 rounded-xl border border-ivory-300 bg-ivory-50 px-2.5 text-base sm:text-xs dark:border-ink-700 dark:bg-[#292320]"
+                />
+                <span className="text-xs text-ink-400">–</span>
+                <input
+                  type="number"
+                  min={0}
+                  value={maxPrice}
+                  onChange={(e) => {
+                    setMaxPrice(e.target.value);
+                    setPriceRange("all");
+                  }}
+                  placeholder="Max ₹"
+                  aria-label="Maximum price"
+                  className="h-9 w-24 rounded-xl border border-ivory-300 bg-ivory-50 px-2.5 text-base sm:text-xs dark:border-ink-700 dark:bg-[#292320]"
+                />
+              </div>
             </div>
           </div>
         </div>
@@ -280,7 +436,7 @@ export function CatalogBrowser({
           type="button"
           onClick={resetFilters}
           className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
-            fabric === "all" && priceRange === "all" && !inStockOnly
+            activeFilterCount === 0
               ? "bg-maroon-600 text-white"
               : "border border-ivory-300 bg-white text-ink-700 hover:border-maroon-500 dark:border-ink-700 dark:bg-[#201B18] dark:text-ivory-200"
           }`}
@@ -303,20 +459,22 @@ export function CatalogBrowser({
         ))}
         <button
           type="button"
-          onClick={() => setPriceRange(priceRange === "under-799" ? "all" : "under-799")}
+          onClick={() => setPriceRange(priceRange === "under-700" ? "all" : "under-700")}
           className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
-            priceRange === "under-799"
+            priceRange === "under-700"
               ? "bg-maroon-600 text-white"
               : "border border-ivory-300 bg-white text-ink-700 hover:border-maroon-500 dark:border-ink-700 dark:bg-[#201B18] dark:text-ivory-200"
           }`}
         >
-          {t.under800}
+          {lang === "hi" ? "₹700 से कम" : "Under ₹700"}
         </button>
         <button
           type="button"
-          onClick={() => setInStockOnly((v) => !v)}
+          onClick={() =>
+            setAvailability(availability === "in-stock" ? "all" : "in-stock")
+          }
           className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
-            inStockOnly
+            availability === "in-stock"
               ? "bg-maroon-600 text-white"
               : "border border-ivory-300 bg-white text-ink-700 hover:border-maroon-500 dark:border-ink-700 dark:bg-[#201B18] dark:text-ivory-200"
           }`}
@@ -327,7 +485,8 @@ export function CatalogBrowser({
 
       {/* Results Count */}
       <p className="text-sm text-ink-500 dark:text-ink-300">
-        {t.showingText} <strong className="text-ink-900 dark:text-ivory-100">{filtered.length}</strong>{" "}
+        {t.showingText}{" "}
+        <strong className="text-ink-900 dark:text-ivory-100">{filtered.length}</strong>{" "}
         {filtered.length === 1 ? "product" : "products"}
       </p>
 
@@ -358,4 +517,3 @@ export function CatalogBrowser({
     </div>
   );
 }
-

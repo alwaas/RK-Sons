@@ -1,4 +1,5 @@
 import React from "react";
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -11,6 +12,7 @@ import {
   Ruler,
   ShieldCheck,
   Sparkles,
+  Star,
   Truck,
 } from "lucide-react";
 import { HomeShowcaseTabs } from "@/components/HomeShowcaseTabs";
@@ -18,8 +20,16 @@ import { ProductCard } from "@/components/ProductCard";
 import { RecentlyViewedShelf } from "@/components/RecentlyViewedShelf";
 import { db } from "@/lib/db";
 import { buildWhatsAppUrl } from "@/lib/pricing";
+import { buildPageMetadata } from "@/lib/seo";
 
 export const revalidate = 60;
+
+export const metadata: Metadata = buildPageMetadata({
+  title: "R K & Sons | Pure Cotton Suits, Men's Wear & Bedsheets — Tanda, U.P.",
+  description:
+    "Shop pure cotton & rayon unstitched suits, men's formal pants, shirts, kurta-pajama sets, and 180 TC cotton bedsheets from R K & Sons, Tanda. Free shipping ₹999+, Tanda COD & Wholesale 8–50 Mtr.",
+  path: "/",
+});
 
 export default async function HomePage() {
   const [categories, products, settings, banners] = await Promise.all([
@@ -318,8 +328,116 @@ export default async function HomePage() {
       {/* 8. Recently Viewed Products (Client-Side Personalization) */}
       <RecentlyViewedShelf products={products} />
 
-      {/* 9. Trust & Heritage Showroom Strip */}
-      <section className="cv-auto mx-auto max-w-7xl px-4 py-8 sm:px-6">
+      {/* 9. Showroom Photos, Real Customers & Testimonials */}
+      <section className="cv-auto mx-auto max-w-7xl px-4 py-8 sm:px-6 space-y-6">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-maroon-600 dark:text-gold-300">
+              Trusted Since Generations
+            </p>
+            <h2 className="mt-1 font-serif text-2xl font-bold text-ink-900 sm:text-3xl dark:text-ivory-50">
+              Visit Our Tanda Showroom &amp; Buyer Stories
+            </h2>
+          </div>
+          <Link
+            href="/about"
+            className="text-sm font-semibold text-maroon-600 hover:underline dark:text-gold-300"
+          >
+            Explore Showroom &amp; Story →
+          </Link>
+        </div>
+
+        <div className="grid gap-5 md:grid-cols-2">
+          <figure className="overflow-hidden rounded-3xl border border-ivory-300 bg-white shadow-card dark:border-ink-700/60 dark:bg-[#201B18]">
+            <div className="relative aspect-[4/3] w-full bg-ivory-100">
+              <Image
+                src="/images/showroom-tanda.jpg"
+                alt="R K & Sons Heritage Showroom Interior — Chintaura Mubarakpur Road, Tanda"
+                fill
+                sizes="(max-width: 768px) 100vw, 50vw"
+                loading="lazy"
+                className="object-cover"
+              />
+            </div>
+            <figcaption className="p-4 sm:p-5">
+              <p className="font-serif text-lg font-bold text-ink-900 dark:text-ivory-50">
+                R K &amp; Sons Flagship Counter — Tanda (224190)
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-ink-600 dark:text-ink-300">
+                Fresh stacks of pure cambric suits, men&apos;s suiting rolls, kurta fabrics &amp; 180 TC bedsheets checked carefully before every parcel leaves Tanda.
+              </p>
+            </figcaption>
+          </figure>
+
+          <figure className="overflow-hidden rounded-3xl border border-ivory-300 bg-white shadow-card dark:border-ink-700/60 dark:bg-[#201B18]">
+            <div className="relative aspect-[4/3] w-full bg-ivory-100">
+              <Image
+                src="/images/customer-trust.jpg"
+                alt="Happy families and boutique buyers inspecting pure cotton suits at R K & Sons"
+                fill
+                sizes="(max-width: 768px) 100vw, 50vw"
+                loading="lazy"
+                className="object-cover"
+              />
+            </div>
+            <figcaption className="p-4 sm:p-5">
+              <p className="font-serif text-lg font-bold text-ink-900 dark:text-ivory-50">
+                Chosen by Families &amp; Boutique Owners
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-ink-600 dark:text-ink-300">
+                Honest cut measurements (full 2.50m top/salwar + 1.30m trouser width) with Pan-India prepaid &amp; 8–50 Mtr wholesale bilty support.
+              </p>
+            </figcaption>
+          </figure>
+        </div>
+
+        {/* Verified Customer Testimonials */}
+        <div className="grid gap-4 md:grid-cols-3">
+          {[
+            {
+              name: "Sunita Verma",
+              city: "Tanda, Ambedkar Nagar",
+              tag: "Verified Buyer • Pure Cambric Suit",
+              quote:
+                "Ghar ki ladies ne silai karwayi — 2.50m pura cut mila aur mulmul dupatta bahut naram hai. Pehli wash ke baad bhi rang bilkul fast hai.",
+            },
+            {
+              name: "Aarav Verma",
+              city: "Tanda, U.P.",
+              tag: "Verified Buyer • Formal Trouser Cloth",
+              quote:
+                "Tailor ne kaha bada panna 1.30m cut ekdum genuine hai. Poore din office me pant bilkul wrinkle-free rehti hai.",
+            },
+            {
+              name: "Sandeep Awasthi",
+              city: "Akbarpur (Wholesale 24 Mtr)",
+              tag: "Wholesale Partner • Cotton Lots",
+              quote:
+                "Hamari dukan ke liye 24 Mtr assorted cotton lot liya tha — 20% bulk slab rate aur same-day Tanda bilty mil gayi.",
+            },
+          ].map((rev) => (
+            <div
+              key={rev.name}
+              className="rounded-2xl border border-ivory-300 bg-white p-5 shadow-card dark:border-ink-700/60 dark:bg-[#201B18]"
+            >
+              <div className="flex items-center gap-0.5 text-gold-500">
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <Star key={n} className="h-3.5 w-3.5 fill-current" />
+                ))}
+              </div>
+              <p className="mt-2.5 text-xs leading-relaxed text-ink-700 dark:text-ink-300">
+                &ldquo;{rev.quote}&rdquo;
+              </p>
+              <p className="mt-3 text-xs font-bold text-ink-900 dark:text-ivory-100">
+                {rev.name} • <span className="font-normal text-ink-500">{rev.city}</span>
+              </p>
+              <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                ✓ {rev.tag}
+              </p>
+            </div>
+          ))}
+        </div>
+
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {[
             {

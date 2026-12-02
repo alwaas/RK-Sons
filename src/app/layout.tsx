@@ -13,9 +13,10 @@ import { MobileBottomNav } from "@/components/MobileBottomNav";
 import { StoreProvider } from "@/components/StoreProvider";
 import { STORE_INFO } from "@/lib/constants";
 import { db } from "@/lib/db";
+import { DEFAULT_OG_IMAGE, getSiteUrl } from "@/lib/seo";
 import "./globals.css";
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://rkandsons.in";
+const siteUrl = getSiteUrl();
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -49,16 +50,25 @@ export const metadata: Metadata = {
     locale: "en_IN",
     url: siteUrl,
     siteName: "R K & Sons",
-    title: "R K & Sons | Indian Ethnic & Casual Clothing Store — Tanda, U.P.",
+    title: "R K & Sons | Pure Fabrics & Trusted Ethnic Wear — Tanda, U.P.",
     description:
-      "Quality cotton & rayon unstitched suits, men's shirts, pants, kurta-pajama & cotton bedsheets. Pan-India delivery + COD in Tanda (224190).",
-    images: [{ url: "/images/hero-banner.jpg", width: 1200, height: 675, alt: "R K & Sons Fabrics" }],
+      "Pure cotton & rayon unstitched suits, men's shirts, pants, kurta-pajama & cotton bedsheets. Free shipping ₹999+, COD in Tanda (224190) & Wholesale (8–50 Mtr).",
+    images: [
+      {
+        url: DEFAULT_OG_IMAGE,
+        width: 1200,
+        height: 630,
+        type: "image/jpeg",
+        alt: "R K & Sons — Pure Cotton Suits, Men's Wear & Wholesale Fabrics (Tanda, U.P.)",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: "R K & Sons | Pure Fabrics & Trusted Ethnic Wear",
-    description: "Shop Men's Wear, Unstitched Suits & Cotton Bedsheets from Tanda, U.P.",
-    images: ["/images/hero-banner.jpg"],
+    description:
+      "Shop Men's Wear, Unstitched Cotton & Rayon Suits, Bedsheets & Wholesale Fabrics (8–50 Mtr) from Tanda, U.P.",
+    images: [DEFAULT_OG_IMAGE],
   },
   verification: {
     google: process.env.NEXT_PUBLIC_GSC_VERIFICATION || undefined,
@@ -82,7 +92,7 @@ export default async function RootLayout({
     price: p.price,
     fabric: p.fabric,
     categoryName: p.categoryName,
-    image: p.images[0] || "/images/products/cotton-suit-jaipur.svg",
+    image: p.images[0] || "/images/products/cotton-suit-jaipur.jpg",
   }));
 
   const orgSchema = {
@@ -90,6 +100,8 @@ export default async function RootLayout({
     "@type": "ClothingStore",
     name: STORE_INFO.brandName,
     url: siteUrl,
+    image: `${siteUrl}${DEFAULT_OG_IMAGE}`,
+    priceRange: "₹₹",
     telephone: `+91-${STORE_INFO.phoneMen}`,
     address: {
       "@type": "PostalAddress",

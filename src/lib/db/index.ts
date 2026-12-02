@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { SEED_CATEGORIES } from "@/data/seed";
+import { SEED_CATEGORIES, SEED_REVIEWS } from "@/data/seed";
 import { hashPassword, sanitizeSlug, verifyPassword } from "@/lib/security";
 import type {
   Banner,
@@ -1442,7 +1442,7 @@ export const db = {
           .eq("product_id", productId)
           .eq("is_approved", true)
           .order("created_at", { ascending: false });
-        if (data) {
+        if (data && data.length > 0) {
           return data.map((r) => ({
             id: r.id,
             productId: r.product_id,
@@ -1457,8 +1457,16 @@ export const db = {
           }));
         }
       }
+      return SEED_REVIEWS.filter(
+        (r) => r.productId === productId && r.isApproved
+      ).sort(
+        (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      );
     }
-    return (readLocalStore().reviews || [])
+    const localReviews = readLocalStore().reviews || [];
+    const list =
+      localReviews.length > 0 ? localReviews : SEED_REVIEWS;
+    return list
       .filter((r) => r.productId === productId && r.isApproved)
       .sort(
         (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
@@ -1473,7 +1481,7 @@ export const db = {
           .from("product_reviews")
           .select("*")
           .order("created_at", { ascending: false });
-        if (data) {
+        if (data && data.length > 0) {
           return data.map((r) => ({
             id: r.id,
             productId: r.product_id,
@@ -1488,8 +1496,12 @@ export const db = {
           }));
         }
       }
+      return [...SEED_REVIEWS].sort(
+        (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      );
     }
-    return [...(readLocalStore().reviews || [])].sort(
+    const localReviews = readLocalStore().reviews || [];
+    return [...(localReviews.length > 0 ? localReviews : SEED_REVIEWS)].sort(
       (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
   },

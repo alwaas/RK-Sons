@@ -3,7 +3,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import {
   Building2,
   CheckCircle2,
@@ -39,12 +38,18 @@ interface DraftBulkItem {
 
 const METER_PRESETS = [8, 12, 20, 35, 50] as const;
 
-export function WholesaleClient({ products }: { products: Product[] }) {
-  const searchParams = useSearchParams();
+export function WholesaleClient({
+  products,
+  preselectSlug = "",
+  initialMode = "builder",
+}: {
+  products: Product[];
+  preselectSlug?: string;
+  initialMode?: "builder" | "track";
+}) {
   const { settings, showToast } = useStore();
-  const preselectSlug = searchParams.get("product") || "";
 
-  const [mode, setMode] = useState<"builder" | "track">("builder");
+  const [mode, setMode] = useState<"builder" | "track">(initialMode);
   const [deptFilter, setDeptFilter] = useState<"all" | "men" | "women" | "home">("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [meterInputs, setMeterInputs] = useState<Record<string, number>>({});
@@ -323,6 +328,54 @@ export function WholesaleClient({ products }: { products: Product[] }) {
           >
             <SearchCheck className="h-4 w-4" /> Track Submitted Quote (RKS-WS-...)
           </button>
+        </div>
+      </section>
+
+      {/* Wholesale Trade Rules: MOQ, Slabs, 5% GST Invoice & Transport Charges */}
+      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 print:hidden">
+        <div className="rounded-2xl border border-ivory-300 bg-white p-4 shadow-card dark:border-ink-700/60 dark:bg-[#201B18]">
+          <p className="text-[11px] font-extrabold uppercase tracking-wider text-maroon-600 dark:text-gold-300">
+            1. MOQ &amp; Custom Cuts
+          </p>
+          <p className="mt-1 text-sm font-bold text-ink-900 dark:text-ivory-100">
+            8 Mtr Minimum Per Fabric
+          </p>
+          <p className="mt-1 text-xs leading-relaxed text-ink-600 dark:text-ink-300">
+            Order from <strong>8 Mtr up to 50+ Mtr</strong> full thaans. Request continuous roll or pre-measured 2.5m/4.5m cuts in notes.
+          </p>
+        </div>
+        <div className="rounded-2xl border border-ivory-300 bg-white p-4 shadow-card dark:border-ink-700/60 dark:bg-[#201B18]">
+          <p className="text-[11px] font-extrabold uppercase tracking-wider text-maroon-600 dark:text-gold-300">
+            2. Tiered Quantity Slabs
+          </p>
+          <p className="mt-1 text-sm font-bold text-ink-900 dark:text-ivory-100">
+            Save 15% to 25% Automatically
+          </p>
+          <p className="mt-1 text-xs leading-relaxed text-ink-600 dark:text-ink-300">
+            <strong>8–19 Mtr:</strong> 15% Off • <strong>20–34 Mtr:</strong> 20% Off • <strong>35–50+ Mtr:</strong> 25% Off rate per metre.
+          </p>
+        </div>
+        <div className="rounded-2xl border border-ivory-300 bg-white p-4 shadow-card dark:border-ink-700/60 dark:bg-[#201B18]">
+          <p className="text-[11px] font-extrabold uppercase tracking-wider text-maroon-600 dark:text-gold-300">
+            3. GST B2B Invoice (5%)
+          </p>
+          <p className="mt-1 text-sm font-bold text-ink-900 dark:text-ivory-100">
+            HSN 5208 / 5407 ITC Ready
+          </p>
+          <p className="mt-1 text-xs leading-relaxed text-ink-600 dark:text-ink-300">
+            Quoted prices include <strong>5% Textile GST</strong> (2.5%+2.5% CGST/SGST in U.P. or 5% IGST outside). Add GSTIN for tax credit.
+          </p>
+        </div>
+        <div className="rounded-2xl border border-ivory-300 bg-white p-4 shadow-card dark:border-ink-700/60 dark:bg-[#201B18]">
+          <p className="text-[11px] font-extrabold uppercase tracking-wider text-maroon-600 dark:text-gold-300">
+            4. Transport / Bilty Charges
+          </p>
+          <p className="mt-1 text-sm font-bold text-ink-900 dark:text-ivory-100">
+            Tanda Pickup ₹0 • Bilty at Actuals
+          </p>
+          <p className="mt-1 text-xs leading-relaxed text-ink-600 dark:text-ink-300">
+            U.P. bilty <strong>₹120–₹220/bale</strong>; Pan-India VRL/TCI <strong>₹250–₹450 est.</strong> or To-Pay. <strong>Free bilty on ₹25,000+</strong> orders.
+          </p>
         </div>
       </section>
 

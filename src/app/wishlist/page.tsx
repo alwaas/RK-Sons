@@ -2,14 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { WishlistClient } from "@/components/WishlistClient";
 import { db } from "@/lib/db";
+import { buildPageMetadata } from "@/lib/seo";
 
 export const revalidate = 60;
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "My Wishlist",
   description: "Saved cotton suits, men's wear, and bedsheets at R K & Sons.",
-  alternates: { canonical: "/wishlist" },
-};
+  path: "/wishlist",
+  noIndex: true,
+});
 
 export default async function WishlistPage() {
   const products = await db.getProducts();

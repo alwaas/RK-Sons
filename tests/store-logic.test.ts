@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { SEED_PRODUCTS, SEED_REVIEWS } from "@/data/seed";
 import {
   buildAdminProductPayload,
   formatDbWriteError,
@@ -8,6 +9,7 @@ import {
 } from "@/lib/admin-helpers";
 import { DEFAULT_STORE_SETTINGS } from "@/lib/constants";
 import { tUi } from "@/lib/i18n";
+import { buildPageMetadata, DEFAULT_OG_IMAGE, getSiteUrl } from "@/lib/seo";
 import {
   getDefaultToastDuration,
   removeToastById,
@@ -563,7 +565,7 @@ describe("Security, Validation & Sanitization", () => {
     expect(dbSrc).toContain("maybeSingle()");
 
     const schemaSql = readSrc("supabase/schema.sql");
-    expect(schemaSql).toContain("grant all privileges on all tables in schema public to service_role");
+    expect(schemaSql).toContain("alter table public.product_reviews enable row level security");
 
     const adminPage = readSrc("src/app/admin/page.tsx");
     expect(adminPage).toContain("pFabricDetails");
@@ -574,6 +576,75 @@ describe("Security, Validation & Sanitization", () => {
     expect(adminPage).toContain("settingsForm.heroSubtitle");
     expect(adminPage).toContain("settingsForm.promoBannerCode");
     expect(adminPage).toContain('"pending"');
+  });
+
+  it("ensures all 14 products have 4-angle images on disk, verified reviews, compressed JPEGs, and trust assets", () => {
+    for (const product of SEED_PRODUCTS) {
+      expect(product.images.length).toBeGreaterThanOrEqual(4);
+      for (const imgPath of product.images) {
+        const diskPath = path.join(process.cwd(), "public", imgPath.replace(/^\//, ""));
+        expect(fs.existsSync(diskPath)).toBe(true);
+      }
+      const productReviews = SEED_REVIEWS.filter(
+        (r) => r.productId === product.id && r.isVerifiedPurchase && r.isApproved
+      );
+      expect(productReviews.length).toBeGreaterThanOrEqual(1);
+    }
+
+    // Check trust images & OpenGraph preview image exist and are web-compressed (< 260 KB)
+    for (const relImg of [
+      "public/images/showroom-tanda.jpg",
+      "public/images/customer-trust.jpg",
+      "public/images/og-preview.jpg",
+      "public/images/hero-banner.jpg",
+    ]) {
+      const full = path.join(process.cwd(), relImg);
+      expect(fs.existsSync(full)).toBe(true);
+      const sizeKb = fs.statSync(full).size / 1024;
+      expect(sizeKb).toBeLessThan(260);
+    }
+  });
+
+  it("validates OpenGraph link previews, canonical metadata, SSR Wholesale/Shop, filters, and tracking contracts", () => {
+    expect(getSiteUrl()).toMatch(/^https?:\/\//);
+    const meta = buildPageMetadata({
+      title: "Wholesale Fabrics",
+      description: "Bulk orders 8-50 Mtr",
+      path: "/wholesale",
+    });
+    expect(meta.alternates?.canonical).toBe("/wholesale");
+    expect(meta.openGraph).toBeTruthy();
+    expect(meta.twitter).toMatchObject({ card: "summary_large_image" });
+    expect(DEFAULT_OG_IMAGE).toBe("/images/og-preview.jpg");
+
+    const readSrc = (rel: string) =>
+      fs.readFileSync(path.join(process.cwd(), rel), "utf8");
+
+    const wholesalePage = readSrc("src/app/wholesale/page.tsx");
+    expect(wholesalePage).not.toContain("Loading Wholesale Catalog");
+    expect(wholesalePage).not.toContain("<Suspense");
+
+    const shopPage = readSrc("src/app/shop/page.tsx");
+    expect(shopPage).not.toContain("<Suspense");
+
+    const wholesaleClient = readSrc("src/components/WholesaleClient.tsx");
+    expect(wholesaleClient).toContain("HSN 5208 / 5407");
+    expect(wholesaleClient).toContain("Transport / Bilty Charges");
+    expect(wholesaleClient).toContain("8 Mtr Minimum Per Fabric");
+
+    const catalogBrowser = readSrc("src/components/CatalogBrowser.tsx");
+    expect(catalogBrowser).toContain("COLOR_FAMILIES");
+    expect(catalogBrowser).toContain("Availability");
+    expect(catalogBrowser).toContain("Min ₹");
+    expect(catalogBrowser).toContain("Max ₹");
+
+    const pdpClient = readSrc("src/components/ProductDetailClient.tsx");
+    expect(pdpClient).toContain("Back / Fold");
+    expect(pdpClient).toContain("Fabric Texture");
+
+    const pdpPage = readSrc("src/app/products/[slug]/page.tsx");
+    expect(pdpPage).toContain("AggregateRating");
+    expect(pdpPage).toContain("BreadcrumbList");
   });
 });
 

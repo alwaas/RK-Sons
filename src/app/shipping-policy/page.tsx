@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { db } from "@/lib/db";
+import { buildPageMetadata } from "@/lib/seo";
 
 export const revalidate = 60;
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "Shipping & Delivery Policy",
   description: "Pan-India delivery rules, ₹999 free shipping threshold, and Tanda Cash on Delivery policy at R K & Sons.",
-  alternates: { canonical: "/shipping-policy" },
-};
+  path: "/shipping-policy",
+});
 
 export default async function ShippingPolicyPage() {
   const settings = await db.getSettings();

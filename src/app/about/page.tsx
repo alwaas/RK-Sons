@@ -1,18 +1,21 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
-import { MapPin, Phone, ShieldCheck, Sparkles } from "lucide-react";
+import { MapPin, Phone, ShieldCheck, Sparkles, Star } from "lucide-react";
 import { STORE_INFO } from "@/lib/constants";
+import { buildPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "About Us — R K & Sons, Tanda (Ambedkar Nagar)",
+export const metadata: Metadata = buildPageMetadata({
+  title: "About Us — R K & Sons Heritage Clothing Showroom, Tanda",
   description:
     "Know R K & Sons on Chintaura Mubarakpur Road, Tanda, Ambedkar Nagar (224190). Trusted family store for pure cotton suits, men's wear, and bedsheets.",
-  alternates: { canonical: "/about" },
-};
+  path: "/about",
+  image: "/images/showroom-tanda.jpg",
+});
 
 export default function AboutPage() {
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 space-y-8">
+    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 space-y-8">
       <header className="rounded-3xl border border-ivory-300 bg-white p-6 sm:p-8 shadow-card dark:border-ink-700/60 dark:bg-[#201B18]">
         <p className="text-xs font-bold uppercase tracking-widest text-maroon-600 dark:text-gold-300">
           Our Story &amp; Showroom
@@ -25,6 +28,49 @@ export default function AboutPage() {
           <strong>R K &amp; Sons</strong> brings honest pricing, verified fabric lengths, and comfortable Indian ethnic &amp; casual wear to families across Tanda and all over India.
         </p>
       </header>
+
+      {/* Showroom & Customer Photos */}
+      <section className="grid gap-5 md:grid-cols-2">
+        <figure className="overflow-hidden rounded-3xl border border-ivory-300 bg-white shadow-card dark:border-ink-700/60 dark:bg-[#201B18]">
+          <div className="relative aspect-[4/3] w-full bg-ivory-100">
+            <Image
+              src="/images/showroom-tanda.jpg"
+              alt="R K & Sons Showroom Interior — Chintaura Road, Tanda"
+              fill
+              sizes="(max-width: 768px) 100vw, 50vw"
+              className="object-cover"
+            />
+          </div>
+          <figcaption className="p-4">
+            <p className="font-serif text-lg font-bold text-ink-900 dark:text-ivory-50">
+              Our Flagship Showroom in Tanda
+            </p>
+            <p className="mt-0.5 text-xs text-ink-600 dark:text-ink-300">
+              Dedicated shelves for Men&apos;s suiting thaans, pure cotton shirts/kurtas, Women&apos;s unstitched suits, and family home linens.
+            </p>
+          </figcaption>
+        </figure>
+
+        <figure className="overflow-hidden rounded-3xl border border-ivory-300 bg-white shadow-card dark:border-ink-700/60 dark:bg-[#201B18]">
+          <div className="relative aspect-[4/3] w-full bg-ivory-100">
+            <Image
+              src="/images/customer-trust.jpg"
+              alt="Families and boutique buyers selecting pure cotton suits at R K & Sons"
+              fill
+              sizes="(max-width: 768px) 100vw, 50vw"
+              className="object-cover"
+            />
+          </div>
+          <figcaption className="p-4">
+            <p className="font-serif text-lg font-bold text-ink-900 dark:text-ivory-50">
+              Trusted by Families &amp; Boutiques
+            </p>
+            <p className="mt-0.5 text-xs text-ink-600 dark:text-ink-300">
+              Every cut is measured upfront with verified 2.50m suit panels and 8–50 Mtr wholesale bilty support.
+            </p>
+          </figcaption>
+        </figure>
+      </section>
 
       <div className="grid gap-6 sm:grid-cols-2">
         <div className="rounded-2xl border border-ivory-300 bg-white p-6 shadow-card dark:border-ink-700/60 dark:bg-[#201B18]">
@@ -48,6 +94,9 @@ export default function AboutPage() {
             <li>• Transparent MRP &amp; sale pricing — no hidden charges</li>
             <li>• Dedicated Men&apos;s &amp; Women&apos;s WhatsApp support</li>
             <li>• Local COD in Tanda (224190) + Pan-India delivery</li>
+            <li className="flex items-center gap-1 pt-1 font-semibold text-maroon-700 dark:text-gold-300">
+              <Star className="h-4 w-4 fill-gold-500 text-gold-500" /> 4.9★ Rated Across 15+ Verified Catalog Lines
+            </li>
           </ul>
         </div>
       </div>

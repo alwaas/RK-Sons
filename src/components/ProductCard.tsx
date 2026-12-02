@@ -17,7 +17,7 @@ export function ProductCard({
 }) {
   const { addToCart, toggleWishlist, isWishlisted, lang } = useStore();
   const primaryImg =
-    product.images[0] || "/images/products/cotton-suit-jaipur.svg";
+    product.images[0] || "/images/products/cotton-suit-jaipur.jpg";
   const secondaryImg = product.images[1] || primaryImg;
   const [imgSrc, setImgSrc] = useState(primaryImg);
   const [selectedColorIdx, setSelectedColorIdx] = useState(0);
