@@ -264,13 +264,3 @@ create policy "Users read own orders" on public.orders for select using (auth.ui
 create policy "Public submit contact query" on public.contact_queries for insert with check (true);
 create policy "Public subscribe newsletter" on public.newsletter_subscribers for insert with check (true);
 
--- Explicit Postgres Role Grants (required for Supabase PostgREST anon, authenticated & service_role access)
-grant usage on schema public to anon, authenticated, service_role;
-grant all privileges on all tables in schema public to service_role;
-grant all privileges on all sequences in schema public to service_role;
-grant select on public.categories, public.products, public.store_settings, public.banners, public.product_reviews to anon, authenticated;
-grant insert on public.contact_queries, public.newsletter_subscribers to anon, authenticated;
-grant select, update on public.profiles to authenticated;
-grant select, insert, update, delete on public.addresses to authenticated;
-grant select on public.orders to authenticated;
-
