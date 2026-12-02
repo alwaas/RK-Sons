@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, PackageSearch, RotateCcw, Truck, XCircle } from "lucide-react";
+import { CheckCircle2, PackageSearch, Printer, RotateCcw, Truck, XCircle } from "lucide-react";
 import { useStore } from "@/components/StoreProvider";
 import { tUi } from "@/lib/i18n";
 import { formatINR } from "@/lib/pricing";
@@ -107,7 +107,7 @@ export default function OrdersPage() {
           onChange={(e) => setOrderNumber(e.target.value.toUpperCase())}
           placeholder="Order No. (e.g. RKS-2026-1001)"
           aria-label="Order Number"
-          className="h-11 rounded-xl border border-ivory-300 bg-ivory-50 px-3.5 text-sm uppercase dark:border-ink-700 dark:bg-[#292320]"
+          className="h-11 rounded-xl border border-ivory-300 bg-ivory-50 px-3.5 text-base sm:text-sm uppercase dark:border-ink-700 dark:bg-[#292320]"
         />
         <input
           required
@@ -117,7 +117,7 @@ export default function OrdersPage() {
           onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
           placeholder="10-digit Checkout Phone"
           aria-label="Mobile number"
-          className="h-11 rounded-xl border border-ivory-300 bg-ivory-50 px-3.5 text-sm dark:border-ink-700 dark:bg-[#292320]"
+          className="h-11 rounded-xl border border-ivory-300 bg-ivory-50 px-3.5 text-base sm:text-sm dark:border-ink-700 dark:bg-[#292320]"
         />
         <button
           type="submit"
@@ -183,9 +183,12 @@ function OrderCard({
   onCancel: (o: Order) => void;
   onReorder: (o: Order) => void;
 }) {
+  const [showReceipt, setShowReceipt] = useState(false);
   const stepIdx = STATUS_STEPS.indexOf(
     order.orderStatus as (typeof STATUS_STEPS)[number]
   );
+  const taxableValue = Math.round(order.total / 1.05);
+  const gstAmount = order.total - taxableValue;
 
   return (
     <div className="rounded-3xl border border-ivory-300 bg-white p-5 sm:p-6 shadow-card dark:border-ink-700/60 dark:bg-[#201B18]">
@@ -258,7 +261,7 @@ function OrderCard({
         ))}
       </ul>
 
-      <div className="mt-4 flex flex-wrap gap-2.5 border-t border-ivory-200 pt-3 dark:border-ink-700/60">
+      <div className="mt-4 flex flex-wrap gap-2.5 border-t border-ivory-200 pt-3 dark:border-ink-700/60 print:hidden">
         <button
           type="button"
           onClick={() => onReorder(order)}
@@ -266,6 +269,14 @@ function OrderCard({
         >
           <RotateCcw className="h-3.5 w-3.5" />
           Buy Again
+        </button>
+        <button
+          type="button"
+          onClick={() => setShowReceipt((v) => !v)}
+          className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-ivory-300 bg-ivory-50 px-3.5 text-xs font-bold text-ink-800 hover:bg-ivory-200 dark:border-ink-700 dark:bg-[#292320] dark:text-ivory-100"
+        >
+          <Printer className="h-3.5 w-3.5 text-maroon-600 dark:text-gold-300" />
+          {showReceipt ? "Hide Tax Receipt" : "Tax Invoice / Receipt"}
         </button>
         {order.orderStatus === "pending" && (
           <button
@@ -278,6 +289,38 @@ function OrderCard({
           </button>
         )}
       </div>
+
+      {showReceipt && (
+        <div className="mt-4 rounded-2xl border border-ivory-300 bg-ivory-50 p-4 text-xs space-y-2 dark:border-ink-700 dark:bg-[#292320]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ivory-200 pb-2 dark:border-ink-700">
+            <div>
+              <p className="font-serif text-sm font-bold text-maroon-700 dark:text-gold-300">
+                R K &amp; Sons — Retail Tax Receipt
+              </p>
+              <p className="text-[11px] text-ink-500">
+                Chintaura Mubarakpur Road, Tanda, Ambedkar Nagar, U.P. 224190
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="rounded-lg bg-ink-900 px-3 py-1 text-[11px] font-bold text-white print:hidden"
+            >
+              Print / Save PDF
+            </button>
+          </div>
+          <div className="grid gap-1 sm:grid-cols-2 text-ink-700 dark:text-ink-300">
+            <p><strong>Billed To:</strong> {order.customerName} (+91 {order.customerPhone})</p>
+            <p><strong>HSN / SAC:</strong> 5208 / 5407 (Textiles • 5% GST Incl.)</p>
+            <p><strong>Ship To:</strong> {order.shippingAddress.line1}, {order.shippingAddress.city} - {order.shippingAddress.pincode}</p>
+            <p>
+              <strong>Taxable:</strong> {formatINR(taxableValue)} +{" "}
+              <strong>GST (5% Incl.):</strong> {formatINR(gstAmount)} ={" "}
+              <strong className="text-maroon-700 dark:text-gold-300">{formatINR(order.total)}</strong>
+            </p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

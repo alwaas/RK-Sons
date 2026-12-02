@@ -802,14 +802,14 @@ export function WholesaleClient({ products }: { products: Product[] }) {
                     value={businessName}
                     onChange={(e) => setBusinessName(e.target.value)}
                     placeholder="Shop / Boutique / Family Name *"
-                    className="h-10 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-xs dark:border-ink-700 dark:bg-[#292320]"
+                    className="h-10 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-base sm:text-xs dark:border-ink-700 dark:bg-[#292320]"
                   />
                   <input
                     required
                     value={contactName}
                     onChange={(e) => setContactName(e.target.value)}
                     placeholder="Contact Person Name *"
-                    className="h-10 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-xs dark:border-ink-700 dark:bg-[#292320]"
+                    className="h-10 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-base sm:text-xs dark:border-ink-700 dark:bg-[#292320]"
                   />
                   <input
                     required
@@ -818,21 +818,21 @@ export function WholesaleClient({ products }: { products: Product[] }) {
                     value={phone}
                     onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
                     placeholder="10-Digit WhatsApp Mobile *"
-                    className="h-10 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-xs dark:border-ink-700 dark:bg-[#292320]"
+                    className="h-10 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-base sm:text-xs dark:border-ink-700 dark:bg-[#292320]"
                   />
                   <input
                     value={gstin}
                     onChange={(e) => setGstin(e.target.value.toUpperCase())}
                     maxLength={15}
                     placeholder="GSTIN (Optional)"
-                    className="h-10 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-xs font-mono uppercase dark:border-ink-700 dark:bg-[#292320]"
+                    className="h-10 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-base sm:text-xs font-mono uppercase dark:border-ink-700 dark:bg-[#292320]"
                   />
                   <input
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="Email (Optional)"
-                    className="h-10 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-xs dark:border-ink-700 dark:bg-[#292320]"
+                    className="h-10 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-base sm:text-xs dark:border-ink-700 dark:bg-[#292320]"
                   />
                   <input
                     required
@@ -849,19 +849,19 @@ export function WholesaleClient({ products }: { products: Product[] }) {
                       }
                     }}
                     placeholder="6-Digit PIN Code *"
-                    className="h-10 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-xs font-mono dark:border-ink-700 dark:bg-[#292320]"
+                    className="h-10 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-base sm:text-xs font-mono dark:border-ink-700 dark:bg-[#292320]"
                   />
                   <input
                     required
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
                     placeholder="City / District *"
-                    className="h-10 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-xs dark:border-ink-700 dark:bg-[#292320]"
+                    className="h-10 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-base sm:text-xs dark:border-ink-700 dark:bg-[#292320]"
                   />
                   <select
                     value={state}
                     onChange={(e) => setState(e.target.value)}
-                    className="h-10 rounded-xl border border-ivory-300 bg-ivory-50 px-2.5 text-xs dark:border-ink-700 dark:bg-[#292320]"
+                    className="h-10 rounded-xl border border-ivory-300 bg-ivory-50 px-2.5 text-base sm:text-xs dark:border-ink-700 dark:bg-[#292320]"
                   >
                     {INDIAN_STATES.map((st) => (
                       <option key={st} value={st}>
@@ -876,7 +876,7 @@ export function WholesaleClient({ products }: { products: Product[] }) {
                         e.target.value as "all" | "men" | "women" | "home" | "wedding"
                       )
                     }
-                    className="h-10 rounded-xl border border-ivory-300 bg-ivory-50 px-2.5 text-xs dark:border-ink-700 dark:bg-[#292320]"
+                    className="h-10 rounded-xl border border-ivory-300 bg-ivory-50 px-2.5 text-base sm:text-xs dark:border-ink-700 dark:bg-[#292320]"
                   >
                     <option value="all">Department: Mixed Store</option>
                     <option value="men">Men&apos;s Wear / Suiting</option>
@@ -887,7 +887,7 @@ export function WholesaleClient({ products }: { products: Product[] }) {
                   <select
                     value={transportPreference}
                     onChange={(e) => setTransportPreference(e.target.value)}
-                    className="h-10 rounded-xl border border-ivory-300 bg-ivory-50 px-2.5 text-xs dark:border-ink-700 dark:bg-[#292320]"
+                    className="h-10 rounded-xl border border-ivory-300 bg-ivory-50 px-2.5 text-base sm:text-xs dark:border-ink-700 dark:bg-[#292320]"
                   >
                     <option value="Transport / Bilty (VRL / TCI)">
                       Transport / Bilty (VRL / TCI)

@@ -2,7 +2,13 @@ import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { revalidateStorefront } from "@/lib/revalidate";
-import { getCurrentSession, sanitizeText } from "@/lib/security";
+import { getCurrentSession, safeHttpUrl, sanitizeText } from "@/lib/security";
+
+function safeRelativeOrHttp(raw: string, fallback: string): string {
+  const clean = sanitizeText(raw, 300);
+  if (clean.startsWith("/") && !clean.startsWith("//")) return clean;
+  return safeHttpUrl(clean) || fallback;
+}
 
 export async function POST(request: Request) {
   const session = await getCurrentSession();
@@ -20,19 +26,20 @@ export async function POST(request: Request) {
       body.placement === "mid-page" || body.placement === "festival"
         ? body.placement
         : "hero";
+    const rawOrder = Number(body.sortOrder);
     const saved = await db.upsertBanner({
-      id: body.id || `ban-${crypto.randomUUID().slice(0, 6)}`,
+      id: body.id ? sanitizeText(String(body.id), 40) : `ban-${crypto.randomUUID().slice(0, 6)}`,
       title,
       subtitle: sanitizeText(String(body.subtitle || ""), 240),
       ctaText: sanitizeText(String(body.ctaText || "Shop Now"), 40),
-      ctaLink: sanitizeText(String(body.ctaLink || "/shop"), 120),
-      imageUrl: sanitizeText(
+      ctaLink: safeRelativeOrHttp(String(body.ctaLink || "/shop"), "/shop"),
+      imageUrl: safeRelativeOrHttp(
         String(body.imageUrl || "/images/hero-banner.jpg"),
-        300
+        "/images/hero-banner.jpg"
       ),
       placement,
       isActive: body.isActive !== false,
-      sortOrder: Number(body.sortOrder || 1),
+      sortOrder: Number.isFinite(rawOrder) ? Math.min(999, Math.max(1, Math.round(rawOrder))) : 1,
     });
     revalidateStorefront();
     return NextResponse.json({ banner: saved });

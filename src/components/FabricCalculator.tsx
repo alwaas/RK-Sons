@@ -70,7 +70,7 @@ export function FabricCalculator() {
             onChange={(e) =>
               setGarmentId(e.target.value as (typeof GARMENT_CUTS)[number]["id"])
             }
-            className="mt-1.5 h-11 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm font-medium dark:border-ink-700 dark:bg-[#292320]"
+            className="mt-1.5 h-11 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-base sm:text-sm font-medium dark:border-ink-700 dark:bg-[#292320]"
           >
             {GARMENT_CUTS.map((g) => (
               <option key={g.id} value={g.id}>
@@ -90,7 +90,7 @@ export function FabricCalculator() {
             max={100}
             value={count}
             onChange={(e) => setCount(Math.max(1, Math.min(100, Number(e.target.value) || 1)))}
-            className="mt-1.5 h-11 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm font-bold dark:border-ink-700 dark:bg-[#292320]"
+            className="mt-1.5 h-11 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-base sm:text-sm font-bold dark:border-ink-700 dark:bg-[#292320]"
           />
         </div>
       </div>

@@ -15,14 +15,27 @@ export async function POST(request: Request) {
     if (!code) {
       return NextResponse.json({ error: "Coupon code required" }, { status: 400 });
     }
+    const discountType = body.discountType === "percentage" ? "percentage" : "flat";
+    const rawVal = Number(body.discountValue);
+    const rawMin = Number(body.minOrderAmount);
+    const rawMax = body.maxDiscount !== undefined && body.maxDiscount !== "" ? Number(body.maxDiscount) : undefined;
+    const discountValue = Number.isFinite(rawVal)
+      ? discountType === "percentage"
+        ? Math.min(90, Math.max(1, Math.round(rawVal)))
+        : Math.min(50000, Math.max(1, Math.round(rawVal)))
+      : 10;
+
     const saved = await db.upsertCoupon({
-      id: body.id || `cpn-${crypto.randomUUID().slice(0, 6)}`,
+      id: body.id ? sanitizeText(String(body.id), 40) : `cpn-${crypto.randomUUID().slice(0, 6)}`,
       code,
       description: sanitizeText(String(body.description || ""), 160),
-      discountType: body.discountType === "percentage" ? "percentage" : "flat",
-      discountValue: Math.max(1, Number(body.discountValue || 10)),
-      minOrderAmount: Math.max(0, Number(body.minOrderAmount || 0)),
-      maxDiscount: body.maxDiscount ? Number(body.maxDiscount) : undefined,
+      discountType,
+      discountValue,
+      minOrderAmount: Number.isFinite(rawMin) ? Math.max(0, Math.round(rawMin)) : 0,
+      maxDiscount:
+        rawMax !== undefined && Number.isFinite(rawMax) && rawMax > 0
+          ? Math.round(rawMax)
+          : undefined,
       isActive: body.isActive !== false,
     });
     return NextResponse.json({ coupon: saved });

@@ -110,7 +110,7 @@ export function ProductReviewsSection({
               value={orderNumber}
               onChange={(e) => setOrderNumber(e.target.value.toUpperCase())}
               placeholder="e.g. RKS-2026-1001"
-              className="mt-1 h-10 w-full rounded-xl border border-ivory-300 bg-white px-3 text-xs font-mono uppercase dark:border-ink-700 dark:bg-[#201B18]"
+              className="mt-1 h-10 w-full rounded-xl border border-ivory-300 bg-white px-3 text-base sm:text-xs font-mono uppercase dark:border-ink-700 dark:bg-[#201B18]"
             />
           </div>
           <div>
@@ -122,7 +122,7 @@ export function ProductReviewsSection({
               value={phone}
               onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
               placeholder="10-digit order phone"
-              className="mt-1 h-10 w-full rounded-xl border border-ivory-300 bg-white px-3 text-xs dark:border-ink-700 dark:bg-[#201B18]"
+              className="mt-1 h-10 w-full rounded-xl border border-ivory-300 bg-white px-3 text-base sm:text-xs dark:border-ink-700 dark:bg-[#201B18]"
             />
           </div>
           <div>
@@ -130,7 +130,7 @@ export function ProductReviewsSection({
             <select
               value={rating}
               onChange={(e) => setRating(Number(e.target.value))}
-              className="mt-1 h-10 w-full rounded-xl border border-ivory-300 bg-white px-3 text-xs font-bold dark:border-ink-700 dark:bg-[#201B18]"
+              className="mt-1 h-10 w-full rounded-xl border border-ivory-300 bg-white px-3 text-base sm:text-xs font-bold dark:border-ink-700 dark:bg-[#201B18]"
             >
               {[5, 4, 3, 2, 1].map((n) => (
                 <option key={n} value={n}>
@@ -146,7 +146,7 @@ export function ProductReviewsSection({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Soft pure cotton fabric"
-              className="mt-1 h-10 w-full rounded-xl border border-ivory-300 bg-white px-3 text-xs dark:border-ink-700 dark:bg-[#201B18]"
+              className="mt-1 h-10 w-full rounded-xl border border-ivory-300 bg-white px-3 text-base sm:text-xs dark:border-ink-700 dark:bg-[#201B18]"
             />
           </div>
           <div className="sm:col-span-2">
@@ -157,7 +157,7 @@ export function ProductReviewsSection({
               value={comment}
               onChange={(e) => setComment(e.target.value)}
               placeholder="Share fabric feel, color accuracy, or fit experience..."
-              className="mt-1 w-full rounded-xl border border-ivory-300 bg-white p-3 text-xs dark:border-ink-700 dark:bg-[#201B18]"
+              className="mt-1 w-full rounded-xl border border-ivory-300 bg-white p-3 text-base sm:text-xs dark:border-ink-700 dark:bg-[#201B18]"
             />
           </div>
           <button

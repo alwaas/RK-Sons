@@ -544,7 +544,7 @@ export function ProductDetailClient({
                 onChange={(e) => setPinInput(e.target.value.replace(/\D/g, ""))}
                 placeholder="Enter 6-digit PIN (e.g. 224190)"
                 aria-label="Check delivery PIN code"
-                className="h-10 flex-1 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm text-ink-900 dark:border-ink-700 dark:bg-[#292320] dark:text-ivory-100"
+                className="h-10 flex-1 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-base sm:text-sm text-ink-900 dark:border-ink-700 dark:bg-[#292320] dark:text-ivory-100"
               />
               <button
                 type="submit"

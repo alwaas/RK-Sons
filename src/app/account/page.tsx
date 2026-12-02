@@ -188,7 +188,7 @@ export default function AccountPage() {
             {showAddrForm && (
               <form
                 onSubmit={handleAddAddress}
-                className="mt-4 grid gap-2.5 rounded-2xl border border-ivory-200 bg-ivory-50 p-3.5 text-xs dark:border-ink-700 dark:bg-[#292320]"
+                className="mt-4 grid gap-2.5 rounded-2xl border border-ivory-200 bg-ivory-50 p-3.5 text-base sm:text-xs dark:border-ink-700 dark:bg-[#292320]"
               >
                 <div className="grid grid-cols-2 gap-2">
                   <input

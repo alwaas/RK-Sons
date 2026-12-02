@@ -118,11 +118,18 @@ export default async function OrderSuccessPage({
             </ul>
           </div>
 
-          <div className="border-t border-ivory-300 pt-3 flex justify-between font-bold text-base dark:border-ink-700">
-            <span>Total</span>
-            <span className="text-maroon-700 dark:text-gold-300">
-              {formatINR(order.total)}
-            </span>
+          <div className="border-t border-ivory-300 pt-3 space-y-1 dark:border-ink-700">
+            <div className="flex justify-between font-bold text-base">
+              <span>Total (Inclusive of Taxes)</span>
+              <span className="text-maroon-700 dark:text-gold-300">
+                {formatINR(order.total)}
+              </span>
+            </div>
+            <p className="text-[11px] text-ink-500 dark:text-ink-300">
+              Tax Breakdown (HSN 5208/5407 Textiles — 5% GST Incl.): Taxable{" "}
+              {formatINR(Math.round(order.total / 1.05))} + GST{" "}
+              {formatINR(order.total - Math.round(order.total / 1.05))}
+            </p>
           </div>
 
           <div className="border-t border-ivory-300 pt-3 text-xs text-ink-600 dark:border-ink-700 dark:text-ink-300">

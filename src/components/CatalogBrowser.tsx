@@ -136,7 +136,7 @@ export function CatalogBrowser({
             value={sort}
             onChange={(e) => setSort(e.target.value)}
             aria-label="Sort products"
-            className="h-11 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm font-semibold text-ink-900 focus:border-maroon-600 focus:outline-none dark:border-ink-700 dark:bg-[#292320] dark:text-ivory-100"
+            className="h-11 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-base sm:text-sm font-semibold text-ink-900 focus:border-maroon-600 focus:outline-none dark:border-ink-700 dark:bg-[#292320] dark:text-ivory-100"
           >
             <option value="featured">Sort: Featured</option>
             <option value="newest">Sort: Newest</option>

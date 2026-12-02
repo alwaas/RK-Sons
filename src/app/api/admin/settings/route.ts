@@ -17,18 +17,18 @@ export async function PATCH(request: Request) {
           .filter((p: string) => /^[1-9]\d{5}$/.test(p))
       : undefined;
 
+    const toIntOrUndef = (v: unknown) => {
+      if (v === undefined || v === "") return undefined;
+      const n = Number(v);
+      return Number.isFinite(n) ? Math.max(0, Math.round(n)) : undefined;
+    };
+
     const updated = await db.updateSettings({
-      freeShippingThreshold:
-        body.freeShippingThreshold !== undefined
-          ? Math.max(0, Number(body.freeShippingThreshold))
-          : undefined,
-      standardShippingFee:
-        body.standardShippingFee !== undefined
-          ? Math.max(0, Number(body.standardShippingFee))
-          : undefined,
+      freeShippingThreshold: toIntOrUndef(body.freeShippingThreshold),
+      standardShippingFee: toIntOrUndef(body.standardShippingFee),
       codEnabled:
         body.codEnabled !== undefined ? Boolean(body.codEnabled) : undefined,
-      codFee: body.codFee !== undefined ? Math.max(0, Number(body.codFee)) : undefined,
+      codFee: toIntOrUndef(body.codFee),
       codAllowedPincodes,
       announcementText:
         body.announcementText !== undefined
