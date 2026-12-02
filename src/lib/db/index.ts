@@ -18,7 +18,17 @@ import type {
   WholesaleInquiryStatus,
 } from "@/types/store";
 import { mutateLocalStore, readLocalStore } from "./local-store";
-import { getSupabaseAdmin, isSupabaseConfigured } from "./supabase-client";
+import {
+  getSupabaseAdmin,
+  getSupabasePublic,
+  isSupabaseConfigured,
+} from "./supabase-client";
+
+function safeSecretEquals(a: string, b: string): boolean {
+  const hashA = crypto.createHash("sha256").update(a).digest();
+  const hashB = crypto.createHash("sha256").update(b).digest();
+  return crypto.timingSafeEqual(hashA, hashB);
+}
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 function mapProductRow(p: any): Product {
@@ -973,37 +983,164 @@ export const db = {
     password: string
   ): Promise<UserProfile | null> {
     const cleanEmail = email.trim().toLowerCase();
+    const envAdminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+    const envAdminPass = process.env.ADMIN_PASSWORD;
+    const matchesEnvAdmin = Boolean(
+      envAdminEmail &&
+        envAdminPass &&
+        cleanEmail === envAdminEmail &&
+        safeSecretEquals(password, envAdminPass)
+    );
+
     if (isSupabaseConfigured()) {
-      const sb = getSupabaseAdmin();
-      if (sb) {
-        const { data: authData, error } = await sb.auth.signInWithPassword({
-          email: cleanEmail,
-          password,
-        });
-        if (!error && authData.user) {
-          const { data: profile } = await sb
-            .from("profiles")
-            .select("*")
-            .eq("id", authData.user.id)
-            .maybeSingle();
-          return {
-            id: authData.user.id,
+      const authSb = getSupabasePublic() || getSupabaseAdmin();
+      const adminSb = getSupabaseAdmin();
+      if (authSb) {
+        try {
+          const { data: authData, error } = await authSb.auth.signInWithPassword({
             email: cleanEmail,
-            fullName:
-              profile?.full_name ||
-              (authData.user.user_metadata?.full_name as string) ||
-              "Customer",
-            phone:
-              profile?.phone ||
-              (authData.user.user_metadata?.phone as string) ||
-              "",
-            role: profile?.role === "admin" ? "admin" : "customer",
+            password,
+          });
+          if (!error && authData.user) {
+            const dbClient = adminSb || authSb;
+            const { data: profile } = await dbClient
+              .from("profiles")
+              .select("*")
+              .eq("id", authData.user.id)
+              .maybeSingle();
+
+            const effectiveRole: "admin" | "customer" =
+              matchesEnvAdmin || profile?.role === "admin" ? "admin" : "customer";
+
+            if (adminSb && (!profile || (matchesEnvAdmin && profile.role !== "admin"))) {
+              await adminSb.from("profiles").upsert({
+                id: authData.user.id,
+                email: cleanEmail,
+                full_name:
+                  profile?.full_name ||
+                  (authData.user.user_metadata?.full_name as string) ||
+                  (effectiveRole === "admin" ? "R K & Sons Admin" : "Customer"),
+                phone:
+                  profile?.phone ||
+                  (authData.user.user_metadata?.phone as string) ||
+                  "",
+                role: effectiveRole,
+                wishlist: profile?.wishlist || [],
+                cart: profile?.cart || [],
+              });
+            }
+
+            return {
+              id: authData.user.id,
+              email: cleanEmail,
+              fullName:
+                profile?.full_name ||
+                (authData.user.user_metadata?.full_name as string) ||
+                (effectiveRole === "admin" ? "R K & Sons Admin" : "Customer"),
+              phone:
+                profile?.phone ||
+                (authData.user.user_metadata?.phone as string) ||
+                "",
+              role: effectiveRole,
+              addresses: [],
+              wishlist: profile?.wishlist || [],
+              cart: profile?.cart || [],
+              createdAt: authData.user.created_at,
+            };
+          }
+          if (error) {
+            console.warn("[R K & Sons Auth] Supabase signIn failed:", error.message);
+          }
+        } catch (err) {
+          console.warn("[R K & Sons Auth] Supabase signIn exception:", err);
+        }
+
+        // If credentials match server-configured ADMIN_EMAIL + ADMIN_PASSWORD, auto-sync/authenticate admin
+        if (matchesEnvAdmin) {
+          let adminId = "admin-env";
+          if (adminSb && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+            try {
+              const { data: existingProfile } = await adminSb
+                .from("profiles")
+                .select("id")
+                .eq("email", cleanEmail)
+                .maybeSingle();
+
+              if (existingProfile?.id) {
+                adminId = existingProfile.id;
+                await adminSb.auth.admin.updateUserById(adminId, {
+                  password,
+                  email_confirm: true,
+                });
+                await adminSb
+                  .from("profiles")
+                  .update({ role: "admin" })
+                  .eq("id", adminId);
+              } else {
+                const { data: created } = await adminSb.auth.admin.createUser({
+                  email: cleanEmail,
+                  password,
+                  email_confirm: true,
+                  user_metadata: {
+                    full_name: "R K & Sons Admin",
+                    role: "admin",
+                  },
+                });
+                if (created?.user?.id) {
+                  adminId = created.user.id;
+                  await adminSb.from("profiles").upsert({
+                    id: adminId,
+                    email: cleanEmail,
+                    full_name: "R K & Sons Admin",
+                    phone: "8887545425",
+                    role: "admin",
+                    wishlist: [],
+                    cart: [],
+                  });
+                } else {
+                  const { data: usersList } = await adminSb.auth.admin.listUsers({
+                    page: 1,
+                    perPage: 100,
+                  });
+                  const existingAuthUser = usersList?.users?.find(
+                    (u) => u.email?.toLowerCase() === cleanEmail
+                  );
+                  if (existingAuthUser?.id) {
+                    adminId = existingAuthUser.id;
+                    await adminSb.auth.admin.updateUserById(adminId, {
+                      password,
+                      email_confirm: true,
+                    });
+                    await adminSb.from("profiles").upsert({
+                      id: adminId,
+                      email: cleanEmail,
+                      full_name: "R K & Sons Admin",
+                      phone: "8887545425",
+                      role: "admin",
+                      wishlist: [],
+                      cart: [],
+                    });
+                  }
+                }
+              }
+            } catch (syncErr) {
+              console.warn("[R K & Sons Auth] Admin Supabase sync fallback:", syncErr);
+            }
+          }
+
+          return {
+            id: adminId,
+            email: cleanEmail,
+            fullName: "R K & Sons Admin",
+            phone: "8887545425",
+            role: "admin",
             addresses: [],
-            wishlist: profile?.wishlist || [],
-            cart: profile?.cart || [],
-            createdAt: authData.user.created_at,
+            wishlist: [],
+            cart: [],
+            createdAt: new Date().toISOString(),
           };
         }
+
         return null;
       }
     }
@@ -1087,6 +1224,19 @@ export const db = {
   },
 
   async getUserById(userId: string): Promise<UserProfile | null> {
+    if (userId === "admin-env" && process.env.ADMIN_EMAIL) {
+      return {
+        id: "admin-env",
+        email: process.env.ADMIN_EMAIL.trim().toLowerCase(),
+        fullName: "R K & Sons Admin",
+        phone: "8887545425",
+        role: "admin",
+        addresses: [],
+        wishlist: [],
+        cart: [],
+        createdAt: new Date().toISOString(),
+      };
+    }
     if (isSupabaseConfigured()) {
       const sb = getSupabaseAdmin();
       if (sb) {

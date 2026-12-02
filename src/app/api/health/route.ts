@@ -14,6 +14,13 @@ export async function GET() {
     ok: true,
     service: "r-k-and-sons",
     mode: isSupabaseConfigured() ? "supabase" : "local-json",
+    serviceRoleConfigured: Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY),
+    sessionSecretConfigured: Boolean(
+      process.env.SESSION_SECRET && process.env.SESSION_SECRET.trim().length >= 16
+    ),
+    adminEnvConfigured: Boolean(
+      process.env.ADMIN_EMAIL && process.env.ADMIN_PASSWORD
+    ),
     activeProducts: products.length,
     categories: categories.length,
     timestamp: new Date().toISOString(),
