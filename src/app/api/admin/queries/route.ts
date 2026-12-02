@@ -1,6 +1,13 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { getCurrentSession } from "@/lib/security";
+import { getCurrentSession, sanitizeText } from "@/lib/security";
+import type { ContactQuery } from "@/types/store";
+
+const ALLOWED_QUERY_STATUSES: ContactQuery["status"][] = [
+  "new",
+  "in-progress",
+  "resolved",
+];
 
 export async function PATCH(request: Request) {
   const session = await getCurrentSession();
@@ -10,10 +17,15 @@ export async function PATCH(request: Request) {
 
   try {
     const body = await request.json();
-    const updated = await db.updateQueryStatus(
-      String(body.id || ""),
-      body.status
-    );
+    const id = sanitizeText(String(body.id || ""), 64);
+    const status = body.status as ContactQuery["status"];
+    if (!id) {
+      return NextResponse.json({ error: "Missing query id" }, { status: 400 });
+    }
+    if (!ALLOWED_QUERY_STATUSES.includes(status)) {
+      return NextResponse.json({ error: "Invalid query status" }, { status: 400 });
+    }
+    const updated = await db.updateQueryStatus(id, status);
     if (!updated) {
       return NextResponse.json({ error: "Query not found" }, { status: 404 });
     }

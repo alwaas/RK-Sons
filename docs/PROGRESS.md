@@ -114,3 +114,8 @@
 - [x] Hardened `/api/admin/banners` (`ctaLink`/`imageUrl` safe relative/HTTP validation), `/api/admin/coupons` (`NaN` & percentage `1..90` bounds), `/api/admin/settings` (`Number.isFinite` guards), and `/api/account/sync` (rate limiting + schema-level cart/wishlist sanitization).
 - [x] Eliminated remaining iOS Safari `< 16px` input zoom across `WholesaleClient`, `ProductReviewsSection`, `ProductDetailClient`, `CatalogBrowser`, `FabricCalculator`, `OrdersPage`, and `AccountPage`.
 - [x] Added GST 5% Textile HSN `5208/5407` Retail Tax Receipt print view inside `OrderCard` (`/orders`) and Tax Breakdown on `/order-success`, and synchronized `docs/SECURITY_CHECKLIST.md`.
+
+### Iteration 23 — Dark-Mode Print Reset, Admin Query/Review Guards & Bilingual Showcase Polish
+- [x] Added `@media print` reset in `src/app/globals.css` so tax receipts, packing slips, and proforma invoices always print crisp black-on-white even when Dark Mode is enabled.
+- [x] Added strict status allowlist validation (`"new" | "in-progress" | "resolved"`) on `/api/admin/queries` and `id` validation on `/api/admin/reviews`.
+- [x] Completed mobile `text-base sm:text-sm` anti-zoom pass across `/contact`, `/login`, and `Footer` newsletter, and wired bilingual English/Hindi headings & tabs inside `HomeShowcaseTabs`.

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { revalidateStorefront } from "@/lib/revalidate";
-import { getCurrentSession } from "@/lib/security";
+import { getCurrentSession, sanitizeText } from "@/lib/security";
 
 export async function PATCH(request: Request) {
   const session = await getCurrentSession();
@@ -11,10 +11,11 @@ export async function PATCH(request: Request) {
 
   try {
     const body = await request.json();
-    const updated = await db.moderateReview(
-      String(body.id || ""),
-      Boolean(body.isApproved)
-    );
+    const id = sanitizeText(String(body.id || ""), 64);
+    if (!id) {
+      return NextResponse.json({ error: "Missing review id" }, { status: 400 });
+    }
+    const updated = await db.moderateReview(id, Boolean(body.isApproved));
     if (!updated) {
       return NextResponse.json({ error: "Review not found" }, { status: 404 });
     }

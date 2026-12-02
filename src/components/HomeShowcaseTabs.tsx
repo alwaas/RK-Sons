@@ -4,10 +4,12 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import type { Product } from "@/types/store";
 import { ProductCard } from "./ProductCard";
+import { useStore } from "./StoreProvider";
 
 type TabKey = "featured" | "bestsellers" | "new" | "value";
 
 export function HomeShowcaseTabs({ products }: { products: Product[] }) {
+  const { lang } = useStore();
   const [activeTab, setActiveTab] = useState<TabKey>("featured");
 
   const items = useMemo(() => {
@@ -32,20 +34,22 @@ export function HomeShowcaseTabs({ products }: { products: Product[] }) {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-maroon-600 dark:text-gold-300">
-            Curated Edit
+            {lang === "hi" ? "चुनिंदा कलेक्शन" : "Curated Edit"}
           </p>
           <h2 className="mt-1 font-serif text-2xl font-bold text-ink-900 sm:text-3xl dark:text-ivory-50">
-            Handpicked From Our Looms &amp; Shelves
+            {lang === "hi"
+              ? "तांडा व पूरे भारत का बेहतरीन कपड़ा संग्रह"
+              : "Handpicked From Our Looms & Shelves"}
           </h2>
         </div>
 
         <div className="flex flex-wrap gap-2">
           {(
             [
-              ["featured", "Featured"],
-              ["bestsellers", "Best Sellers"],
-              ["new", "New Arrivals"],
-              ["value", "Under ₹999"],
+              ["featured", lang === "hi" ? "खास पसंद" : "Featured"],
+              ["bestsellers", lang === "hi" ? "सबसे ज़्यादा बिकने वाले" : "Best Sellers"],
+              ["new", lang === "hi" ? "नया कलेक्शन" : "New Arrivals"],
+              ["value", lang === "hi" ? "₹999 से कम" : "Under ₹999"],
             ] as const
           ).map(([key, label]) => (
             <button

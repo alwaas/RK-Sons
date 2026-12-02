@@ -58,7 +58,7 @@ export function Footer() {
               onChange={(e) => setContact(e.target.value)}
               placeholder="Enter email or 10-digit WhatsApp no."
               aria-label="Email or WhatsApp number for newsletter"
-              className="h-12 flex-1 rounded-xl bg-white px-4 text-sm text-ink-900 placeholder:text-ink-500 focus:outline-none"
+              className="h-12 flex-1 rounded-xl bg-white px-4 text-base sm:text-sm text-ink-900 placeholder:text-ink-500 focus:outline-none"
             />
             <button
               type="submit"

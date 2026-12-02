@@ -140,7 +140,7 @@ export default function ContactPage() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Your Name *"
-              className="h-11 rounded-xl border border-ivory-300 bg-ivory-50 px-3.5 text-sm dark:border-ink-700 dark:bg-[#292320]"
+              className="h-11 rounded-xl border border-ivory-300 bg-ivory-50 px-3.5 text-base sm:text-sm dark:border-ink-700 dark:bg-[#292320]"
             />
             <input
               required
@@ -149,19 +149,19 @@ export default function ContactPage() {
               value={phone}
               onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
               placeholder="10-digit Mobile Number *"
-              className="h-11 rounded-xl border border-ivory-300 bg-ivory-50 px-3.5 text-sm dark:border-ink-700 dark:bg-[#292320]"
+              className="h-11 rounded-xl border border-ivory-300 bg-ivory-50 px-3.5 text-base sm:text-sm dark:border-ink-700 dark:bg-[#292320]"
             />
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="Email (Optional)"
-              className="h-11 rounded-xl border border-ivory-300 bg-ivory-50 px-3.5 text-sm dark:border-ink-700 dark:bg-[#292320]"
+              className="h-11 rounded-xl border border-ivory-300 bg-ivory-50 px-3.5 text-base sm:text-sm dark:border-ink-700 dark:bg-[#292320]"
             />
             <select
               value={department}
               onChange={(e) => setDepartment(e.target.value as typeof department)}
-              className="h-11 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm dark:border-ink-700 dark:bg-[#292320]"
+              className="h-11 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-base sm:text-sm dark:border-ink-700 dark:bg-[#292320]"
             >
               <option value="men">Men&apos;s Department</option>
               <option value="women">Women&apos;s / Girls&apos; Department</option>
@@ -175,7 +175,7 @@ export default function ContactPage() {
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
             placeholder="Subject (e.g. Bulk wedding order inquiry)"
-            className="h-11 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3.5 text-sm dark:border-ink-700 dark:bg-[#292320]"
+            className="h-11 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3.5 text-base sm:text-sm dark:border-ink-700 dark:bg-[#292320]"
           />
 
           <textarea
@@ -184,7 +184,7 @@ export default function ContactPage() {
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             placeholder="Write your question or requirement..."
-            className="w-full rounded-xl border border-ivory-300 bg-ivory-50 p-3.5 text-sm dark:border-ink-700 dark:bg-[#292320]"
+            className="w-full rounded-xl border border-ivory-300 bg-ivory-50 p-3.5 text-base sm:text-sm dark:border-ink-700 dark:bg-[#292320]"
           />
 
           <button

@@ -31,3 +31,11 @@
     contain-intrinsic-size: 1px 520px;
   }
 }
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    color: #111111 !important;
+  }
+}
