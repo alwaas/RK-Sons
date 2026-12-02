@@ -75,12 +75,12 @@ export function ProductCard({
         {/* Minimal Editorial Badges */}
         <div className="pointer-events-none absolute left-2.5 top-2.5 flex flex-col gap-1">
           {discount > 0 && (
-            <span className="rounded-md bg-maroon-700/95 px-2 py-0.5 text-[10px] font-bold tracking-wide text-white shadow-xs">
+            <span className="rounded-md bg-maroon-700/95 px-2 py-0.5 text-[10px] font-bold tracking-wide text-white shadow-sm">
               -{discount}%
             </span>
           )}
           {product.isNewArrival && !outOfStock && (
-            <span className="rounded-md bg-ivory-50/95 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-maroon-700 shadow-xs">
+            <span className="rounded-md bg-ivory-50/95 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-maroon-700 shadow-sm">
               New
             </span>
           )}

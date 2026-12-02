@@ -123,7 +123,7 @@ export default async function HomePage() {
               href={cat.route}
               className="flex w-20 shrink-0 flex-col items-center text-center"
             >
-              <div className="relative h-18 w-18 overflow-hidden rounded-full border-2 border-maroon-600/30 p-0.5">
+              <div className="relative h-[72px] w-[72px] overflow-hidden rounded-full border-2 border-maroon-600/30 p-0.5">
                 <div className="relative h-full w-full overflow-hidden rounded-full bg-ivory-200">
                   <Image
                     src={cat.imageUrl}

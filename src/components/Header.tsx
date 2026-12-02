@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -51,6 +51,15 @@ export function Header({
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchFocused, setSearchFocused] = useState(false);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [menuOpen]);
 
   const suggestions = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -180,7 +189,7 @@ export function Header({
           </form>
 
           {/* Action Icons */}
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setSearchOpen((v) => !v)}
@@ -193,7 +202,7 @@ export function Header({
             <button
               type="button"
               onClick={toggleLang}
-              className="inline-flex h-10 items-center gap-1 rounded-xl px-2.5 text-xs font-semibold text-ink-700 hover:bg-ivory-200 dark:text-ivory-200 dark:hover:bg-ink-700/40"
+              className="hidden sm:inline-flex h-10 items-center gap-1 rounded-xl px-2.5 text-xs font-semibold text-ink-700 hover:bg-ivory-200 dark:text-ivory-200 dark:hover:bg-ink-700/40"
               title="Switch English / Hindi labels"
               aria-label="Toggle language"
             >
@@ -204,7 +213,7 @@ export function Header({
             <button
               type="button"
               onClick={toggleDarkMode}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-ink-700 hover:bg-ivory-200 dark:text-ivory-200 dark:hover:bg-ink-700/40"
+              className="hidden sm:inline-flex h-10 w-10 items-center justify-center rounded-xl text-ink-700 hover:bg-ivory-200 dark:text-ivory-200 dark:hover:bg-ink-700/40"
               aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"}
             >
               {darkMode ? <Sun className="h-5 w-5 text-gold-300" /> : <Moon className="h-5 w-5" />}
@@ -294,7 +303,7 @@ export function Header({
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search shirts, cotton suits, bedsheets..."
                 autoFocus
-                className="h-11 flex-1 rounded-xl border border-ivory-300 bg-white px-3.5 text-sm text-ink-900 dark:border-ink-700 dark:bg-[#241F1C] dark:text-ivory-100"
+                className="h-11 flex-1 rounded-xl border border-ivory-300 bg-white px-3.5 text-base sm:text-sm text-ink-900 dark:border-ink-700 dark:bg-[#241F1C] dark:text-ivory-100"
               />
               <button
                 type="submit"
@@ -351,6 +360,32 @@ export function Header({
             </div>
 
             <div className="mt-4 flex-1 overflow-y-auto space-y-1">
+              <div className="mb-3 grid grid-cols-2 gap-2 px-1">
+                <button
+                  type="button"
+                  onClick={toggleLang}
+                  className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-ivory-300 bg-white px-3 text-xs font-bold text-ink-800 dark:border-ink-700 dark:bg-[#241F1C] dark:text-ivory-100"
+                >
+                  <Languages className="h-4 w-4 text-maroon-600 dark:text-gold-300" />
+                  <span>{lang === "en" ? "हिंदी / EN" : "English / हिं"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleDarkMode}
+                  className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-ivory-300 bg-white px-3 text-xs font-bold text-ink-800 dark:border-ink-700 dark:bg-[#241F1C] dark:text-ivory-100"
+                >
+                  {darkMode ? (
+                    <>
+                      <Sun className="h-4 w-4 text-gold-300" /> Light
+                    </>
+                  ) : (
+                    <>
+                      <Moon className="h-4 w-4 text-maroon-600" /> Dark
+                    </>
+                  )}
+                </button>
+              </div>
+
               <p className="px-2 pb-1 text-xs font-semibold uppercase tracking-wider text-ink-500">
                 Shop Categories
               </p>
@@ -370,6 +405,8 @@ export function Header({
                   Customer Support
                 </p>
                 {[
+                  { label: "Wholesale / Bulk (8–50 Mtr)", href: "/wholesale" },
+                  { label: "Value Combos & Packs", href: "/combos" },
                   { label: "Saved Wishlist", href: "/wishlist" },
                   { label: "Fabric & Size Guides", href: "/guides" },
                   { label: "Track Order / My Orders", href: "/orders" },

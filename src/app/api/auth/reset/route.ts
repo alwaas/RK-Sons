@@ -53,13 +53,23 @@ export async function POST(request: Request) {
     }
 
     if (action === "confirm") {
+      const otpRl = checkRateLimit(`reset-confirm:${email}`, 5, 600_000);
+      if (!otpRl.allowed) {
+        return NextResponse.json(
+          {
+            error: `Too many wrong OTP attempts for this email. Try again in ${otpRl.retryAfterSeconds}s.`,
+          },
+          { status: 429 }
+        );
+      }
+
       const otp = String(body.otp || "").trim();
       const resetToken = String(body.resetToken || "");
       const newPassword = String(body.newPassword || "");
 
-      if (newPassword.length < 6) {
+      if (newPassword.length < 6 || newPassword.length > 100) {
         return NextResponse.json(
-          { error: "New password must be at least 6 characters." },
+          { error: "New password must be 6–100 characters." },
           { status: 400 }
         );
       }

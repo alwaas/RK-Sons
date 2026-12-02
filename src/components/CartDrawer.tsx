@@ -39,7 +39,7 @@ export function CartDrawer() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-xs print:hidden"
+      className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-sm print:hidden"
       role="dialog"
       aria-modal="true"
       aria-label="Shopping Bag"

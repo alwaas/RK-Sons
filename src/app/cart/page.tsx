@@ -142,7 +142,7 @@ export default function CartPage() {
             >
               <Link
                 href={`/products/${item.slug}`}
-                className="relative h-28 w-22 shrink-0 overflow-hidden rounded-xl bg-ivory-100"
+                className="relative h-28 w-[88px] shrink-0 overflow-hidden rounded-xl bg-ivory-100"
               >
                 <Image
                   src={item.image}
@@ -275,7 +275,7 @@ export default function CartPage() {
                     value={couponInput}
                     onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
                     placeholder="Try RKS10 or TANDA50"
-                    className="h-10 w-full rounded-xl border border-ivory-300 bg-ivory-50 pl-9 pr-3 text-sm uppercase dark:border-ink-700 dark:bg-[#292320]"
+                    className="h-10 w-full rounded-xl border border-ivory-300 bg-ivory-50 pl-9 pr-3 text-base sm:text-sm uppercase dark:border-ink-700 dark:bg-[#292320]"
                   />
                 </div>
                 <button
@@ -388,7 +388,7 @@ export default function CartPage() {
       </div>
 
       {/* Mobile Sticky Checkout Summary Bar */}
-      <div className="fixed bottom-16 left-0 right-0 z-30 flex items-center justify-between gap-3 border-t border-ivory-300 bg-white/95 px-4 py-2.5 shadow-lg backdrop-blur-xs lg:hidden dark:border-ink-700 dark:bg-[#1A1614]/95">
+      <div className="fixed bottom-[calc(3.6rem+env(safe-area-inset-bottom))] left-0 right-0 z-30 flex items-center justify-between gap-3 border-t border-ivory-300 bg-white/95 px-4 py-2.5 shadow-lg backdrop-blur-sm lg:hidden dark:border-ink-700 dark:bg-[#1A1614]/95">
         <div>
           <p className="text-[11px] font-medium text-ink-500 dark:text-ink-300">
             {t.estimatedTotal}

@@ -14,6 +14,10 @@ import {
 } from "@/lib/pricing";
 import {
   checkRateLimit,
+  detectImageExtension,
+  escapeHtml,
+  safeHttpUrl,
+  sanitizeCsvCell,
   sanitizeSlug,
   sanitizeText,
   signOrderReceiptToken,
@@ -359,6 +363,36 @@ describe("Security, Validation & Sanitization", () => {
         isDefault: true,
       }).success
     ).toBe(true);
+  });
+
+  it("escapes HTML, validates tracking URLs, neutralizes CSV formulas, and checks image magic bytes", () => {
+    expect(escapeHtml('<script>"R&K"</script>')).toBe(
+      "&lt;script&gt;&quot;R&amp;K&quot;&lt;/script&gt;"
+    );
+
+    expect(safeHttpUrl("https://track.delhivery.com/p/123")).toBe(
+      "https://track.delhivery.com/p/123"
+    );
+    expect(safeHttpUrl("javascript:alert(1)")).toBeUndefined();
+    expect(safeHttpUrl("data:text/html,hi")).toBeUndefined();
+
+    expect(sanitizeCsvCell("=cmd|'/C calc'!A0")).toBe('"\'=cmd|\'/C calc\'!A0"');
+    expect(sanitizeCsvCell('+91 "8887545425"')).toBe('"\'+91 ""8887545425"""');
+    expect(sanitizeCsvCell("RKS-2026-1001")).toBe('"RKS-2026-1001"');
+
+    // PNG header: 89 50 4E 47 0D 0A 1A 0A + padding to 12 bytes
+    const pngBytes = new Uint8Array([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 1,
+    ]);
+    expect(detectImageExtension(pngBytes)).toBe("png");
+
+    // JPEG header
+    const jpgBytes = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    expect(detectImageExtension(jpgBytes)).toBe("jpg");
+
+    // Fake text disguised as image
+    const fakeSvg = new TextEncoder().encode("<svg><script>alert(1)</script></svg>");
+    expect(detectImageExtension(fakeSvg)).toBeNull();
   });
 });
 

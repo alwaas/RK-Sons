@@ -43,7 +43,13 @@ let memoryStore: LocalStoreData | null = null;
 
 function createInitialStore(): LocalStoreData {
   const adminEmail = process.env.ADMIN_EMAIL || "admin@rkandsons.in";
-  const adminPass = process.env.ADMIN_PASSWORD || "RkSons@Tanda2026";
+  const configuredAdminPass = process.env.ADMIN_PASSWORD?.trim();
+  if (!configuredAdminPass && process.env.NODE_ENV === "production") {
+    console.warn(
+      "[R K & Sons Security] ADMIN_PASSWORD env var is unset; using fallback seed admin password for local store."
+    );
+  }
+  const adminPass = configuredAdminPass || "RkSons@Tanda2026";
   const adminHash = bcrypt.hashSync(adminPass, 10);
   const demoUserHash = bcrypt.hashSync("Customer@123", 10);
 

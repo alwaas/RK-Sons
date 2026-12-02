@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { calculateCouponDiscount } from "@/lib/pricing";
+import { checkRateLimit, getClientIp } from "@/lib/security";
 
 export async function GET() {
   const coupons = (await db.getCoupons()).filter(
@@ -20,6 +21,15 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const ip = getClientIp(request.headers);
+  const rl = checkRateLimit(`coupon-validate:${ip}`, 30, 60_000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { valid: false, reason: `Too many coupon checks. Wait ${rl.retryAfterSeconds}s.` },
+      { status: 429 }
+    );
+  }
+
   try {
     const body = await request.json();
     const code = String(body.code || "").trim().toUpperCase();

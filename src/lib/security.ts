@@ -5,11 +5,93 @@ import { cookies } from "next/headers";
 const SESSION_COOKIE = "rk_session";
 const RATE_LIMIT_MAP = new Map<string, { count: number; resetAt: number }>();
 
+declare global {
+  var __rksRuntimeSessionSecret: string | undefined;
+}
+
 function getSessionSecret(): string {
-  return (
-    process.env.SESSION_SECRET ||
-    "rk-sons-tanda-dev-secret-change-in-production-2026"
-  );
+  const configured = process.env.SESSION_SECRET?.trim();
+  if (configured && configured.length >= 16) {
+    return configured;
+  }
+  if (process.env.NODE_ENV === "production") {
+    if (!globalThis.__rksRuntimeSessionSecret) {
+      globalThis.__rksRuntimeSessionSecret = crypto.randomBytes(32).toString("hex");
+      console.warn(
+        "[R K & Sons Security] SESSION_SECRET env var missing/short in production; using ephemeral runtime key (sessions invalidate on restart)."
+      );
+    }
+    return globalThis.__rksRuntimeSessionSecret;
+  }
+  return "rk-sons-tanda-dev-secret-change-in-production-2026";
+}
+
+export function escapeHtml(input: unknown): string {
+  return String(input ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+export function safeHttpUrl(raw?: string | null): string | undefined {
+  const value = String(raw ?? "").trim();
+  if (!value) return undefined;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" && url.protocol !== "http:") {
+      return undefined;
+    }
+    return url.toString().slice(0, 300);
+  } catch {
+    return undefined;
+  }
+}
+
+export function sanitizeCsvCell(value: unknown): string {
+  let s = String(value ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, " ");
+  if (/^[=+\-@\t\r]/.test(s)) {
+    s = `'${s}`;
+  }
+  return `"${s.replace(/"/g, '""')}"`;
+}
+
+export function detectImageExtension(
+  bytes: Uint8Array
+): "jpg" | "png" | "webp" | null {
+  if (bytes.length < 12) return null;
+  // JPEG: FF D8 FF
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+    return "jpg";
+  }
+  // PNG: 89 50 4E 47 0D 0A 1A 0A
+  if (
+    bytes[0] === 0x89 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x4e &&
+    bytes[3] === 0x47 &&
+    bytes[4] === 0x0d &&
+    bytes[5] === 0x0a &&
+    bytes[6] === 0x1a &&
+    bytes[7] === 0x0a
+  ) {
+    return "png";
+  }
+  // WebP: RIFF .... WEBP
+  if (
+    bytes[0] === 0x52 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x46 &&
+    bytes[8] === 0x57 &&
+    bytes[9] === 0x45 &&
+    bytes[10] === 0x42 &&
+    bytes[11] === 0x50
+  ) {
+    return "webp";
+  }
+  return null;
 }
 
 export function sanitizeText(input: string, maxLength = 500): string {
@@ -102,6 +184,13 @@ export function checkRateLimit(
   windowMs = 60_000
 ): { allowed: boolean; remaining: number; retryAfterSeconds: number } {
   const now = Date.now();
+
+  if (RATE_LIMIT_MAP.size > 500) {
+    for (const [k, v] of RATE_LIMIT_MAP.entries()) {
+      if (v.resetAt <= now) RATE_LIMIT_MAP.delete(k);
+    }
+  }
+
   const entry = RATE_LIMIT_MAP.get(key);
 
   if (!entry || entry.resetAt <= now) {
@@ -132,7 +221,18 @@ export function verifyRazorpaySignature(
 ): boolean {
   const secret = process.env.RAZORPAY_KEY_SECRET;
   if (!secret) {
-    // Allow simulated test mode verification only when no Razorpay secret is configured
+    // Disallow simulated verification whenever live/test Razorpay Key ID is configured
+    if (process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID) {
+      return false;
+    }
+    // In production, restrict simulated mode strictly to server-generated order_sim_ IDs
+    if (
+      process.env.NODE_ENV === "production" &&
+      (!razorpayOrderId.startsWith("order_sim_") ||
+        process.env.ALLOW_SIMULATED_PAYMENTS === "false")
+    ) {
+      return false;
+    }
     return razorpaySignature === "test_mode_verified";
   }
   const expected = crypto
@@ -149,8 +249,7 @@ export function verifyRazorpayWebhookSignature(
   rawBody: string,
   signatureHeader: string
 ): boolean {
-  const secret =
-    process.env.RAZORPAY_WEBHOOK_SECRET || process.env.RAZORPAY_KEY_SECRET;
+  const secret = process.env.RAZORPAY_WEBHOOK_SECRET;
   if (!secret || !signatureHeader) return false;
   const expected = crypto
     .createHmac("sha256", secret)

@@ -388,7 +388,7 @@ export default function CheckoutPage() {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="e.g. Rajesh Verma"
-                  className="mt-1 h-11 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3.5 text-sm dark:border-ink-700 dark:bg-[#292320]"
+                  className="mt-1 h-11 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3.5 text-base sm:text-sm dark:border-ink-700 dark:bg-[#292320]"
                 />
               </div>
 
@@ -404,7 +404,7 @@ export default function CheckoutPage() {
                   value={phone}
                   onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
                   placeholder="e.g. 9839012345"
-                  className="mt-1 h-11 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3.5 text-sm dark:border-ink-700 dark:bg-[#292320]"
+                  className="mt-1 h-11 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3.5 text-base sm:text-sm dark:border-ink-700 dark:bg-[#292320]"
                 />
               </div>
 
@@ -417,7 +417,7 @@ export default function CheckoutPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
-                  className="mt-1 h-11 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3.5 text-sm dark:border-ink-700 dark:bg-[#292320]"
+                  className="mt-1 h-11 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3.5 text-base sm:text-sm dark:border-ink-700 dark:bg-[#292320]"
                 />
               </div>
 
@@ -430,7 +430,7 @@ export default function CheckoutPage() {
                   value={line1}
                   onChange={(e) => setLine1(e.target.value)}
                   placeholder="House No., Mohalla, Road Name"
-                  className="mt-1 h-11 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3.5 text-sm dark:border-ink-700 dark:bg-[#292320]"
+                  className="mt-1 h-11 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3.5 text-base sm:text-sm dark:border-ink-700 dark:bg-[#292320]"
                 />
               </div>
 
@@ -442,7 +442,7 @@ export default function CheckoutPage() {
                   value={line2}
                   onChange={(e) => setLine2(e.target.value)}
                   placeholder="Ward, Post Office, or Colony"
-                  className="mt-1 h-11 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3.5 text-sm dark:border-ink-700 dark:bg-[#292320]"
+                  className="mt-1 h-11 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3.5 text-base sm:text-sm dark:border-ink-700 dark:bg-[#292320]"
                 />
               </div>
 
@@ -454,7 +454,7 @@ export default function CheckoutPage() {
                   value={landmark}
                   onChange={(e) => setLandmark(e.target.value)}
                   placeholder="Near Temple / Crossing"
-                  className="mt-1 h-11 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3.5 text-sm dark:border-ink-700 dark:bg-[#292320]"
+                  className="mt-1 h-11 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3.5 text-base sm:text-sm dark:border-ink-700 dark:bg-[#292320]"
                 />
               </div>
 
@@ -477,7 +477,7 @@ export default function CheckoutPage() {
                     }
                   }}
                   placeholder="224190"
-                  className="mt-1 h-11 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3.5 text-sm font-mono dark:border-ink-700 dark:bg-[#292320]"
+                  className="mt-1 h-11 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3.5 text-base sm:text-sm font-mono dark:border-ink-700 dark:bg-[#292320]"
                 />
                 {pincode.length === 6 && (
                   <p className="mt-1 text-[11px] font-medium text-ink-500 dark:text-ink-300">
@@ -497,7 +497,7 @@ export default function CheckoutPage() {
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
                   placeholder="Tanda"
-                  className="mt-1 h-11 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3.5 text-sm dark:border-ink-700 dark:bg-[#292320]"
+                  className="mt-1 h-11 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3.5 text-base sm:text-sm dark:border-ink-700 dark:bg-[#292320]"
                 />
               </div>
 
@@ -508,7 +508,7 @@ export default function CheckoutPage() {
                 <select
                   value={state}
                   onChange={(e) => setState(e.target.value)}
-                  className="mt-1 h-11 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm dark:border-ink-700 dark:bg-[#292320]"
+                  className="mt-1 h-11 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-base sm:text-sm dark:border-ink-700 dark:bg-[#292320]"
                 >
                   {INDIAN_STATES.map((st) => (
                     <option key={st} value={st}>
@@ -526,7 +526,7 @@ export default function CheckoutPage() {
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Call before arriving, gift wrap note, etc."
-                  className="mt-1 h-11 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3.5 text-sm dark:border-ink-700 dark:bg-[#292320]"
+                  className="mt-1 h-11 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3.5 text-base sm:text-sm dark:border-ink-700 dark:bg-[#292320]"
                 />
               </div>
             </div>

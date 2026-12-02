@@ -1,12 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getBaseWholesaleRatePerMeter, WHOLESALE_MIN_METERS } from "@/lib/pricing";
-import { getCurrentSession } from "@/lib/security";
-
-function csvCell(value: unknown): string {
-  const s = String(value ?? "").replace(/"/g, '""');
-  return `"${s}"`;
-}
+import { getCurrentSession, sanitizeCsvCell } from "@/lib/security";
 
 export async function GET() {
   const session = await getCurrentSession();
@@ -31,11 +26,11 @@ export async function GET() {
 
   const rows = products.map((p) =>
     [
-      csvCell(p.sku),
-      csvCell(p.title),
-      csvCell(p.categoryName),
-      csvCell(p.department),
-      csvCell(p.fabric),
+      sanitizeCsvCell(p.sku),
+      sanitizeCsvCell(p.title),
+      sanitizeCsvCell(p.categoryName),
+      sanitizeCsvCell(p.department),
+      sanitizeCsvCell(p.fabric),
       p.price,
       p.mrp,
       p.stock,

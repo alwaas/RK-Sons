@@ -329,7 +329,7 @@ export function WholesaleClient({ products }: { products: Product[] }) {
               value={trackRef}
               onChange={(e) => setTrackRef(e.target.value.toUpperCase())}
               placeholder="Quote No. (e.g. RKS-WS-2026-2001)"
-              className="h-11 rounded-xl border border-ivory-300 bg-ivory-50 px-3.5 text-sm uppercase dark:border-ink-700 dark:bg-[#292320]"
+              className="h-11 rounded-xl border border-ivory-300 bg-ivory-50 px-3.5 text-base sm:text-sm uppercase dark:border-ink-700 dark:bg-[#292320]"
             />
             <input
               required
@@ -338,7 +338,7 @@ export function WholesaleClient({ products }: { products: Product[] }) {
               value={trackPhone}
               onChange={(e) => setTrackPhone(e.target.value.replace(/\D/g, ""))}
               placeholder="10-digit WhatsApp No."
-              className="h-11 rounded-xl border border-ivory-300 bg-ivory-50 px-3.5 text-sm dark:border-ink-700 dark:bg-[#292320]"
+              className="h-11 rounded-xl border border-ivory-300 bg-ivory-50 px-3.5 text-base sm:text-sm dark:border-ink-700 dark:bg-[#292320]"
             />
             <button
               type="submit"

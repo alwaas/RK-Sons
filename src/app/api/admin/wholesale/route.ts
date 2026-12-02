@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { getCurrentSession, sanitizeText } from "@/lib/security";
+import { getCurrentSession, sanitizeCsvCell, sanitizeText } from "@/lib/security";
 import type { WholesaleInquiryStatus } from "@/types/store";
 
 const VALID_STATUSES: WholesaleInquiryStatus[] = [
@@ -10,12 +10,6 @@ const VALID_STATUSES: WholesaleInquiryStatus[] = [
   "dispatched",
   "closed",
 ];
-
-function escapeCsvCell(val: unknown): string {
-  const s = String(val ?? "");
-  if (/[",\n\r]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
-  return s;
-}
 
 export async function GET(request: Request) {
   const session = await getCurrentSession();
@@ -60,7 +54,7 @@ export async function GET(request: Request) {
         w.transportPreference,
         w.createdAt,
       ]
-        .map(escapeCsvCell)
+        .map(sanitizeCsvCell)
         .join(",")
     );
 

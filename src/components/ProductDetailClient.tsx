@@ -238,7 +238,7 @@ export function ProductDetailClient({
               type="button"
               onClick={() => setZoomOpen(true)}
               aria-label="Zoom product image"
-              className="absolute bottom-4 right-4 inline-flex h-10 items-center gap-1.5 rounded-full bg-white/90 px-3.5 text-xs font-bold text-ink-900 shadow-md backdrop-blur-xs hover:bg-white dark:bg-ink-900/85 dark:text-ivory-100"
+              className="absolute bottom-4 right-4 inline-flex h-10 items-center gap-1.5 rounded-full bg-white/90 px-3.5 text-xs font-bold text-ink-900 shadow-md backdrop-blur-sm hover:bg-white dark:bg-ink-900/85 dark:text-ivory-100"
             >
               <ZoomIn className="h-4 w-4" /> Zoom
             </button>
@@ -712,7 +712,7 @@ export function ProductDetailClient({
       )}
 
       {/* Sticky Mobile Action Bar */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 flex items-center gap-2 border-t border-ivory-300 bg-ivory-50/95 p-3 backdrop-blur-md sm:hidden dark:border-ink-700 dark:bg-[#1A1614]/95">
+      <div className="fixed bottom-0 left-0 right-0 z-40 flex items-center gap-2 border-t border-ivory-300 bg-ivory-50/95 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur-md sm:hidden dark:border-ink-700 dark:bg-[#1A1614]/95">
         <a
           href={buildWhatsAppUrl(
             deptWhatsapp,
@@ -782,7 +782,7 @@ export function ProductDetailClient({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-xl rounded-3xl bg-white p-6 shadow-2xl dark:bg-[#201B18]"
+            className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-3xl bg-white p-5 sm:p-6 shadow-2xl dark:bg-[#201B18]"
           >
             <div className="flex items-center justify-between border-b border-ivory-200 pb-3 dark:border-ink-700">
               <h3 className="font-serif text-xl font-bold text-ink-900 dark:text-ivory-100">

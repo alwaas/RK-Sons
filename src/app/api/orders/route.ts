@@ -124,9 +124,8 @@ export async function POST(request: Request) {
       paymentMethod,
     });
 
-    const orderNumber = `RKS-${new Date().getFullYear()}-${Math.floor(
-      1000 + Math.random() * 9000
-    )}`;
+    const orderNumber = `RKS-${new Date().getFullYear()}-${crypto
+      .randomInt(100000, 999999)}`;
 
     let razorpayOrderId: string | undefined;
     let razorpayMode: "live_or_test_api" | "simulated_test" = "simulated_test";

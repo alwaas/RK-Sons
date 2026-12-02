@@ -17,7 +17,7 @@ export function MobileBottomNav() {
   return (
     <nav
       aria-label="Mobile Quick Navigation"
-      className="fixed bottom-0 left-0 right-0 z-40 grid grid-cols-5 border-t border-ivory-300 bg-ivory-50/[0.98] print:hidden lg:hidden dark:border-ink-700 dark:bg-[#1A1614]/[0.98]"
+      className="fixed bottom-0 left-0 right-0 z-40 grid grid-cols-5 border-t border-ivory-300 bg-ivory-50/[0.98] pb-[env(safe-area-inset-bottom)] print:hidden lg:hidden dark:border-ink-700 dark:bg-[#1A1614]/[0.98]"
     >
       <Link
         href="/"

@@ -51,9 +51,19 @@ export async function POST(request: Request) {
       );
     }
 
+    if (order.paymentStatus === "paid") {
+      return NextResponse.json(
+        {
+          error:
+            "Prepaid orders cannot be auto-refunded online. Please contact our WhatsApp desk for verified refund processing.",
+        },
+        { status: 400 }
+      );
+    }
+
     const updated = await db.updateOrderStatus(order.id, {
       orderStatus: "cancelled",
-      paymentStatus: order.paymentStatus === "paid" ? "refunded" : order.paymentStatus,
+      paymentStatus: order.paymentStatus,
     });
 
     revalidateStorefront();

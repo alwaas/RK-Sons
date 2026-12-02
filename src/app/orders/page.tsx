@@ -209,7 +209,7 @@ function OrderCard({
 
       {/* Status Timeline */}
       {order.orderStatus !== "cancelled" && order.orderStatus !== "refunded" && (
-        <div className="my-5 grid grid-cols-4 gap-2 text-center text-xs">
+        <div className="my-5 grid grid-cols-4 gap-1.5 sm:gap-2 text-center text-[11px] sm:text-xs">
           {STATUS_STEPS.map((st, idx) => {
             const done = stepIdx >= idx;
             return (
@@ -236,7 +236,7 @@ function OrderCard({
             <Truck className="h-4 w-4 text-maroon-600" />
             Tracking ID: <span className="font-mono">{order.trackingNumber}</span>
           </span>
-          {order.trackingUrl && (
+          {order.trackingUrl && /^https?:\/\//i.test(order.trackingUrl) && (
             <a
               href={order.trackingUrl}
               target="_blank"

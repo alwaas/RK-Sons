@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { getCurrentSession } from "@/lib/security";
+import { getCurrentSession, sanitizeCsvCell } from "@/lib/security";
 
 export async function GET(request: Request) {
   const session = await getCurrentSession();
@@ -11,7 +11,7 @@ export async function GET(request: Request) {
   const subscribers = await db.getNewsletterSubscribers();
   const { searchParams } = new URL(request.url);
   if (searchParams.get("format") === "csv") {
-    const csv = ["Contact", ...subscribers.map((c) => `"${c.replace(/"/g, '""')}"`)].join("\n");
+    const csv = ["Contact", ...subscribers.map((c) => sanitizeCsvCell(c))].join("\n");
     return new NextResponse(csv, {
       status: 200,
       headers: {

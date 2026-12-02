@@ -264,11 +264,14 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <div className="mt-6 rounded-2xl border border-ivory-200 bg-ivory-50 p-3.5 text-xs text-ink-600 dark:border-ink-700 dark:bg-[#292320] dark:text-ink-300">
-          <p className="font-bold text-ink-900 dark:text-ivory-100">Demo Preview Credentials:</p>
-          <p className="mt-1">Customer: <code>customer@rkandsons.in</code> / <code>Customer@123</code></p>
-          <p>Admin: <code>admin@rkandsons.in</code> / <code>RkSons@Tanda2026</code></p>
-        </div>
+        {(process.env.NODE_ENV !== "production" ||
+          process.env.NEXT_PUBLIC_SHOW_DEMO_CREDENTIALS === "true") && (
+          <div className="mt-6 rounded-2xl border border-ivory-200 bg-ivory-50 p-3.5 text-xs text-ink-600 dark:border-ink-700 dark:bg-[#292320] dark:text-ink-300">
+            <p className="font-bold text-ink-900 dark:text-ivory-100">Demo Preview Credentials:</p>
+            <p className="mt-1">Customer: <code>customer@rkandsons.in</code> / <code>Customer@123</code></p>
+            <p>Admin: <code>admin@rkandsons.in</code> / <code>RkSons@Tanda2026</code></p>
+          </div>
+        )}
       </div>
     </div>
   );

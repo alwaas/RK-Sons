@@ -11,7 +11,7 @@
 |---|---|---|
 | TypeScript Strict Check | `npm run typecheck` | **Passed** (0 errors) |
 | ESLint | `npm run lint` | **Passed** (`✔ No ESLint warnings or errors`) |
-| Unit & Validation Suite | `npm test` (Vitest v3.2.7) | **Passed** (`15 passed (15)` in `tests/store-logic.test.ts`) |
+| Unit & Validation Suite | `npm test` (Vitest v3.2.7) | **Passed** (`16 passed (16)` in `tests/store-logic.test.ts`, including XSS/HTML, safe URL, CSV formula & magic-byte checks) |
 | Production Bundle | `npm run build` | **Passed** (`✓ Compiled successfully`, `77/77` static pages generated, `103 kB` shared First Load JS) |
 | Live E2E Probe | `qa-probe.mjs` on `next start -p 3100` | **Passed** (All 32 public/API/SEO routes returned `200`, `/api/health`, `/robots.txt` XML feed allowance, Newsletter CSV/DELETE, Inventory CSV verified, 404 returned `404`, Wholesale 8–50 Mtr MOQ, self-cancel, coupons list, customNote, verified reviews, feed XML, and admin moderation verified) |
 

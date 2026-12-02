@@ -17,6 +17,15 @@ import { wholesaleInquirySchema } from "@/lib/validation";
 import type { WholesaleInquiry, WholesaleInquiryItem } from "@/types/store";
 
 export async function GET(request: Request) {
+  const ip = getClientIp(request.headers);
+  const rl = checkRateLimit(`wholesale-track:${ip}`, 25, 60_000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: `Too many requests. Wait ${rl.retryAfterSeconds}s.` },
+      { status: 429 }
+    );
+  }
+
   const { searchParams } = new URL(request.url);
   const inquiryNumber = (searchParams.get("inquiryNumber") || "").trim();
   const phone = (searchParams.get("phone") || "").replace(/\D/g, "").slice(-10);
@@ -112,8 +121,9 @@ export async function POST(request: Request) {
 
     const totalMeters = verifiedItems.reduce((s, i) => s + i.meters, 0);
     const estimatedTotal = verifiedItems.reduce((s, i) => s + i.lineTotal, 0);
-    const inquiryNumber = `RKS-WS-${new Date().getFullYear()}-${Math.floor(
-      2000 + Math.random() * 7999
+    const inquiryNumber = `RKS-WS-${new Date().getFullYear()}-${crypto.randomInt(
+      100000,
+      999999
     )}`;
     const now = new Date().toISOString();
 

@@ -45,10 +45,10 @@ export function BrandLogo({ compact = false, className = "" }: BrandLogoProps) {
       </span>
       {!compact && (
         <span className="flex flex-col leading-none">
-          <span className="font-serif text-xl sm:text-2xl font-bold tracking-wide text-maroon-800 dark:text-gold-300">
+          <span className="whitespace-nowrap font-serif text-lg sm:text-2xl font-bold tracking-wide text-maroon-800 dark:text-gold-300">
             R K &amp; SONS
           </span>
-          <span className="mt-0.5 text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.22em] text-ink-500 dark:text-ink-300">
+          <span className="mt-0.5 whitespace-nowrap text-[8px] sm:text-[10px] font-semibold uppercase tracking-[0.14em] sm:tracking-[0.22em] text-ink-500 dark:text-ink-300">
             Heritage Indian Textiles
           </span>
         </span>

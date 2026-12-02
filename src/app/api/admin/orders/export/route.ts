@@ -1,11 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { getCurrentSession } from "@/lib/security";
-
-function csvCell(value: unknown): string {
-  const s = String(value ?? "").replace(/"/g, '""');
-  return `"${s}"`;
-}
+import { getCurrentSession, sanitizeCsvCell } from "@/lib/security";
 
 export async function GET() {
   const session = await getCurrentSession();
@@ -35,22 +30,22 @@ export async function GET() {
 
   const rows = orders.map((o) =>
     [
-      csvCell(o.orderNumber),
-      csvCell(o.createdAt),
-      csvCell(o.customerName),
-      csvCell(o.customerPhone),
-      csvCell(o.shippingAddress.city),
-      csvCell(o.shippingAddress.state),
-      csvCell(o.shippingAddress.pincode),
-      csvCell(o.paymentMethod),
-      csvCell(o.paymentStatus),
-      csvCell(o.orderStatus),
-      csvCell(o.trackingNumber || ""),
+      sanitizeCsvCell(o.orderNumber),
+      sanitizeCsvCell(o.createdAt),
+      sanitizeCsvCell(o.customerName),
+      sanitizeCsvCell(o.customerPhone),
+      sanitizeCsvCell(o.shippingAddress.city),
+      sanitizeCsvCell(o.shippingAddress.state),
+      sanitizeCsvCell(o.shippingAddress.pincode),
+      sanitizeCsvCell(o.paymentMethod),
+      sanitizeCsvCell(o.paymentStatus),
+      sanitizeCsvCell(o.orderStatus),
+      sanitizeCsvCell(o.trackingNumber || ""),
       o.subtotal,
       o.discountAmount,
       o.shippingFee,
       o.total,
-      csvCell(
+      sanitizeCsvCell(
         o.items
           .map(
             (i) =>

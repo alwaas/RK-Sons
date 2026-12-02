@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { sendOrderShippedEmail } from "@/lib/email";
-import { getCurrentSession, sanitizeText } from "@/lib/security";
+import { getCurrentSession, safeHttpUrl, sanitizeText } from "@/lib/security";
 import type { OrderStatus } from "@/types/store";
 
 const ALLOWED_STATUSES: OrderStatus[] = [
@@ -40,7 +40,7 @@ export async function PATCH(request: Request) {
           : undefined,
       trackingUrl:
         body.trackingUrl !== undefined
-          ? sanitizeText(String(body.trackingUrl), 300)
+          ? safeHttpUrl(String(body.trackingUrl)) || ""
           : undefined,
     });
 

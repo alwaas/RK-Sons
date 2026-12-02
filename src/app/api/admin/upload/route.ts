@@ -2,7 +2,12 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { NextResponse } from "next/server";
-import { getCurrentSession } from "@/lib/security";
+import {
+  checkRateLimit,
+  detectImageExtension,
+  getClientIp,
+  getCurrentSession,
+} from "@/lib/security";
 
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const MAX_BYTES = 4 * 1024 * 1024; // 4 MB
@@ -11,6 +16,15 @@ export async function POST(request: Request) {
   const session = await getCurrentSession();
   if (!session || session.role !== "admin") {
     return NextResponse.json({ error: "Admin access required" }, { status: 403 });
+  }
+
+  const ip = getClientIp(request.headers);
+  const rl = checkRateLimit(`admin-upload:${ip}`, 30, 60_000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: `Too many uploads. Wait ${rl.retryAfterSeconds}s.` },
+      { status: 429 }
+    );
   }
 
   try {
@@ -33,6 +47,13 @@ export async function POST(request: Request) {
     }
 
     const bytes = Buffer.from(await file.arrayBuffer());
+    const detectedExt = detectImageExtension(bytes);
+    if (!detectedExt) {
+      return NextResponse.json(
+        { error: "Invalid image file signature. Upload a genuine JPG, PNG, or WebP file." },
+        { status: 400 }
+      );
+    }
 
     // Upload to Cloudinary if configured
     const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
@@ -47,7 +68,7 @@ export async function POST(request: Request) {
         .digest("hex");
 
       const uploadBody = new FormData();
-      uploadBody.append("file", new Blob([bytes], { type: file.type }), file.name);
+      uploadBody.append("file", new Blob([bytes], { type: file.type }), `upload.${detectedExt}`);
       uploadBody.append("folder", "rk-and-sons");
       uploadBody.append("timestamp", String(timestamp));
       uploadBody.append("api_key", apiKey);
@@ -63,9 +84,8 @@ export async function POST(request: Request) {
       }
     }
 
-    // Local fallback inside public/uploads/
-    const ext = file.name.split(".").pop()?.replace(/[^a-z0-9]/gi, "") || "png";
-    const filename = `prod-${Date.now()}-${crypto.randomBytes(3).toString("hex")}.${ext}`;
+    // Local fallback inside public/uploads/ using magic-byte verified extension
+    const filename = `prod-${Date.now()}-${crypto.randomBytes(4).toString("hex")}.${detectedExt}`;
     const uploadDir = path.join(process.cwd(), "public", "uploads");
     fs.mkdirSync(uploadDir, { recursive: true });
     fs.writeFileSync(path.join(uploadDir, filename), bytes);

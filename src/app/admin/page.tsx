@@ -545,9 +545,12 @@ export default function AdminDashboardPage() {
               Sign In to Admin Panel
             </button>
           </form>
-          <p className="mt-4 text-[11px] text-ink-500">
-            Default demo admin: <code>admin@rkandsons.in</code> / <code>RkSons@Tanda2026</code>
-          </p>
+          {(process.env.NODE_ENV !== "production" ||
+            process.env.NEXT_PUBLIC_SHOW_DEMO_CREDENTIALS === "true") && (
+            <p className="mt-4 text-[11px] text-ink-500">
+              Default demo admin: <code>admin@rkandsons.in</code> / <code>RkSons@Tanda2026</code>
+            </p>
+          )}
         </div>
       </div>
     );
@@ -657,7 +660,7 @@ export default function AdminDashboardPage() {
       })()}
 
       {/* Navigation Tabs */}
-      <div className="flex flex-wrap gap-2 border-b border-ivory-300 pb-3 dark:border-ink-700">
+      <div className="flex gap-2 overflow-x-auto no-scrollbar border-b border-ivory-300 pb-3 dark:border-ink-700">
         {(
           [
             ["products", "Products & Stock"],
@@ -674,7 +677,7 @@ export default function AdminDashboardPage() {
             key={key}
             type="button"
             onClick={() => setTab(key)}
-            className={`rounded-xl px-4 py-2 text-xs sm:text-sm font-bold transition ${
+            className={`shrink-0 whitespace-nowrap rounded-xl px-4 py-2 text-xs sm:text-sm font-bold transition ${
               tab === key
                 ? "bg-maroon-600 text-white"
                 : "bg-white text-ink-700 hover:bg-ivory-200 dark:bg-[#201B18] dark:text-ivory-200"
@@ -1720,18 +1723,18 @@ function AdminOrderRow({
             value={tracking}
             onChange={(e) => setTracking(e.target.value)}
             placeholder="Tracking ID"
-            className="h-9 w-36 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-xs font-mono dark:border-ink-700 dark:bg-[#292320]"
+            className="h-9 w-full sm:w-36 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-base sm:text-xs font-mono dark:border-ink-700 dark:bg-[#292320]"
           />
           <input
             value={trackingUrl}
             onChange={(e) => setTrackingUrl(e.target.value)}
             placeholder="Courier URL (optional)"
-            className="h-9 w-44 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-xs dark:border-ink-700 dark:bg-[#292320]"
+            className="h-9 w-full sm:w-44 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-base sm:text-xs dark:border-ink-700 dark:bg-[#292320]"
           />
           <select
             value={status}
             onChange={(e) => setStatus(e.target.value as OrderStatus)}
-            className="h-9 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-xs font-bold capitalize dark:border-ink-700 dark:bg-[#292320]"
+            className="h-9 w-full sm:w-auto rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-base sm:text-xs font-bold capitalize dark:border-ink-700 dark:bg-[#292320]"
           >
             {["pending", "confirmed", "shipped", "delivered", "cancelled", "refunded"].map(
               (s) => (

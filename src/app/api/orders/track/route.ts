@@ -1,8 +1,17 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { getCurrentSession } from "@/lib/security";
+import { checkRateLimit, getClientIp, getCurrentSession } from "@/lib/security";
 
 export async function GET(request: Request) {
+  const ip = getClientIp(request.headers);
+  const rl = checkRateLimit(`order-track:${ip}`, 25, 60_000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: `Too many tracking requests. Wait ${rl.retryAfterSeconds}s.` },
+      { status: 429 }
+    );
+  }
+
   const { searchParams } = new URL(request.url);
   const orderNumber = (searchParams.get("orderNumber") || "").trim();
   const phone = (searchParams.get("phone") || "").replace(/\D/g, "").slice(-10);

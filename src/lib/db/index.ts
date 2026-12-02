@@ -565,21 +565,23 @@ export const db = {
   },
 
   async getOrderByNumber(orderNumber: string): Promise<Order | null> {
-    const clean = orderNumber.trim().toUpperCase();
+    const clean = orderNumber.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+    const safeRaw = orderNumber.trim().replace(/[^a-zA-Z0-9_-]/g, "");
+    if (!clean) return null;
     if (isSupabaseConfigured()) {
       const sb = getSupabaseAdmin();
       if (sb) {
         const { data } = await sb
           .from("orders")
           .select("*")
-          .or(`order_number.ilike.${clean},id.eq.${orderNumber}`)
+          .or(`order_number.ilike.${clean},id.eq.${safeRaw}`)
           .maybeSingle();
         if (data) return mapOrderRow(data);
       }
     }
     return (
       readLocalStore().orders.find(
-        (o) => o.orderNumber.toUpperCase() === clean || o.id === orderNumber
+        (o) => o.orderNumber.toUpperCase() === clean || o.id === safeRaw
       ) || null
     );
   },
