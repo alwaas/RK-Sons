@@ -43,13 +43,13 @@ export default async function HomePage() {
         <div className="relative mx-auto max-w-7xl">
           <div className="grid min-h-[460px] items-center lg:min-h-[540px] lg:grid-cols-12">
             {/* Editorial Copy */}
-            <div className="relative z-10 space-y-5 px-5 py-12 sm:px-8 lg:col-span-6 lg:py-16">
-              <p className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.22em] text-gold-300">
-                <Sparkles className="h-3.5 w-3.5" />
+            <div className="relative z-10 min-w-0 space-y-5 px-4 py-10 sm:px-8 sm:py-12 lg:col-span-6 lg:py-16">
+              <p className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] sm:tracking-[0.22em] text-gold-300">
+                <Sparkles className="h-3.5 w-3.5 shrink-0" />
                 Pure Cotton • Rayon • Handloom Heritage
               </p>
 
-              <h1 className="font-serif text-3xl font-bold leading-[1.08] tracking-tight text-white sm:text-5xl lg:text-[54px]">
+              <h1 className="font-serif text-[28px] font-bold leading-[1.1] tracking-tight text-white sm:text-5xl lg:text-[54px]">
                 {heroBanner?.title || settings.heroTitle}
               </h1>
 
@@ -81,7 +81,7 @@ export default async function HomePage() {
             </div>
 
             {/* Clean Atmospheric Photography */}
-            <div className="relative h-64 sm:h-80 lg:col-span-6 lg:h-[540px]">
+            <div className="relative min-w-0 h-64 sm:h-80 lg:col-span-6 lg:h-[540px]">
               <Image
                 src={heroBanner?.imageUrl || "/images/hero-banner.jpg"}
                 alt="R K & Sons Heritage Indian Fabrics & Clothing Collection"
@@ -365,7 +365,7 @@ export default async function HomePage() {
               <strong>Flagship Store:</strong> {settings.address} — {settings.pincode} (Local COD eligible in Tanda area)
             </span>
           </div>
-          <div className="flex shrink-0 gap-2">
+          <div className="flex flex-wrap shrink-0 gap-2">
             <Link
               href="/guides"
               className="rounded-xl border border-ivory-300 px-3.5 py-2 text-xs font-bold hover:bg-ivory-100 dark:border-ink-700"

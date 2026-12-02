@@ -119,3 +119,8 @@
 - [x] Added `@media print` reset in `src/app/globals.css` so tax receipts, packing slips, and proforma invoices always print crisp black-on-white even when Dark Mode is enabled.
 - [x] Added strict status allowlist validation (`"new" | "in-progress" | "resolved"`) on `/api/admin/queries` and `id` validation on `/api/admin/reviews`.
 - [x] Completed mobile `text-base sm:text-sm` anti-zoom pass across `/contact`, `/login`, and `Footer` newsletter, and wired bilingual English/Hindi headings & tabs inside `HomeShowcaseTabs`.
+
+### Iteration 24 — 320px–360px Mobile Viewport Overflow Fix, Unit Tests & Headless Chrome Verification
+- [x] Fixed Samsung Galaxy A55 (`360px`) & `320px` right-side clipping by scoping `scrollbar-gutter: stable` to desktop (`min-width: 1024px`), adding `overflow-x: clip; max-width: 100%` on `html`, `body`, and `layout.tsx` containers, compacting mobile `BrandLogo` & `Header` icon sizing, and tightening `min-w-0` / mobile flex stacks on Hero, `CatalogBrowser`, `ProductDetailClient`, `WholesaleClient`, and `Cart`.
+- [x] Added responsive layout/CSS invariant test suite in `tests/store-logic.test.ts` (`17 passed (17)`).
+- [x] Verified `0px` horizontal overflow (`docW === innerW`) and clean Bag button clearance (`bagRight: 350 @ 360px`, `310 @ 320px`) across all 9 key routes in headless Google Chrome.

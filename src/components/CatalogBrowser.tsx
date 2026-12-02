@@ -110,7 +110,7 @@ export function CatalogBrowser({
     <div className="space-y-6">
       {/* Search + Sort Controls */}
       <div className="flex flex-col gap-3 rounded-2xl border border-ivory-300 bg-white p-3.5 shadow-card sm:flex-row sm:items-center sm:justify-between dark:border-ink-700/60 dark:bg-[#201B18]">
-        <div className="relative flex-1">
+        <div className="relative min-w-0 flex-1">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-500" />
           <input
             type="search"
@@ -118,15 +118,15 @@ export function CatalogBrowser({
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t.filterPlaceholder}
             aria-label="Filter products"
-            className="h-11 w-full rounded-xl border border-ivory-300 bg-ivory-50 pl-10 pr-4 text-sm text-ink-900 focus:border-maroon-600 focus:outline-none dark:border-ink-700 dark:bg-[#292320] dark:text-ivory-100"
+            className="h-11 w-full rounded-xl border border-ivory-300 bg-ivory-50 pl-10 pr-4 text-base sm:text-sm text-ink-900 focus:border-maroon-600 focus:outline-none dark:border-ink-700 dark:bg-[#292320] dark:text-ivory-100"
           />
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => setFiltersOpen((v) => !v)}
-            className="inline-flex h-11 items-center gap-2 rounded-xl border border-ivory-300 bg-ivory-50 px-3.5 text-sm font-semibold text-ink-900 hover:bg-ivory-200 dark:border-ink-700 dark:bg-[#292320] dark:text-ivory-100"
+            className="inline-flex h-11 shrink-0 items-center gap-2 rounded-xl border border-ivory-300 bg-ivory-50 px-3.5 text-sm font-semibold text-ink-900 hover:bg-ivory-200 dark:border-ink-700 dark:bg-[#292320] dark:text-ivory-100"
           >
             <SlidersHorizontal className="h-4 w-4 text-maroon-600 dark:text-gold-300" />
             {t.filtersBtn}
@@ -136,7 +136,7 @@ export function CatalogBrowser({
             value={sort}
             onChange={(e) => setSort(e.target.value)}
             aria-label="Sort products"
-            className="h-11 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-base sm:text-sm font-semibold text-ink-900 focus:border-maroon-600 focus:outline-none dark:border-ink-700 dark:bg-[#292320] dark:text-ivory-100"
+            className="h-11 min-w-0 flex-1 sm:flex-none rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-base sm:text-sm font-semibold text-ink-900 focus:border-maroon-600 focus:outline-none dark:border-ink-700 dark:bg-[#292320] dark:text-ivory-100"
           >
             <option value="featured">Sort: Featured</option>
             <option value="newest">Sort: Newest</option>

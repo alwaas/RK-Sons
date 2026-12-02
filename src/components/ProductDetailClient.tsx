@@ -218,7 +218,7 @@ export function ProductDetailClient({
       {/* Main Two-Column Grid */}
       <div className="grid gap-8 lg:grid-cols-12">
         {/* Left: Image Gallery with Zoom */}
-        <div className="space-y-3 lg:col-span-6">
+        <div className="min-w-0 space-y-3 lg:col-span-6">
           <div className="relative aspect-[3/4] overflow-hidden rounded-3xl border border-ivory-300 bg-white shadow-card dark:border-ink-700 dark:bg-[#201B18]">
             <Image
               src={selectedImage}
@@ -271,7 +271,7 @@ export function ProductDetailClient({
         </div>
 
         {/* Right: Details, Variants, PIN Check, Actions */}
-        <div className="space-y-5 lg:col-span-6">
+        <div className="min-w-0 space-y-5 lg:col-span-6">
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="rounded-full bg-maroon-50 px-3 py-1 text-xs font-bold uppercase tracking-wider text-maroon-700 dark:bg-maroon-900/40 dark:text-gold-300">
@@ -584,7 +584,7 @@ export function ProductDetailClient({
               <h3 className="font-bold text-ink-900 dark:text-ivory-100">Care Instructions</h3>
               <p className="mt-0.5 text-ink-700 dark:text-ink-300">{product.careInstructions}</p>
             </div>
-            <div className="grid grid-cols-3 gap-2 border-t border-ivory-200 pt-3 text-xs text-ink-700 dark:border-ink-700/50 dark:text-ink-300">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 border-t border-ivory-200 pt-3 text-xs text-ink-700 dark:border-ink-700/50 dark:text-ink-300">
               <span className="inline-flex items-center gap-1">
                 <Truck className="h-4 w-4 text-maroon-600" /> {product.deliveryDaysMin}-{product.deliveryDaysMax}d Delivery
               </span>

@@ -87,9 +87,9 @@ export function Header({
   return (
     <>
       {/* Announcement & Top Utility Strip */}
-      <div className="bg-maroon-800 text-ivory-50 text-xs py-2 px-4 print:hidden">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
-          <p className="truncate font-medium tracking-wide text-ivory-100">
+      <div className="overflow-x-clip bg-maroon-800 text-ivory-50 text-[11px] sm:text-xs py-2 px-3 sm:px-4 print:hidden">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 min-w-0">
+          <p className="min-w-0 flex-1 truncate font-medium tracking-wide text-ivory-100">
             {lang === "hi"
               ? "₹999+ पर पूरे भारत में मुफ़्त डिलीवरी • शुद्ध कॉटन व रेयॉन फैब्रिक • कोड RKS10"
               : "Free Pan-India Shipping ₹999+ • Pure Cotton, Rayon & Handloom • Code RKS10"}
@@ -129,13 +129,13 @@ export function Header({
       </div>
 
       {/* Sticky Header */}
-      <header className="sticky top-0 z-40 border-b border-ivory-300/80 bg-ivory-50/95 backdrop-blur-md print:hidden dark:border-ink-700/60 dark:bg-[#1A1614]/95">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-3 sm:px-6">
-          <div className="flex items-center gap-2">
+      <header className="sticky top-0 z-40 overflow-x-clip border-b border-ivory-300/80 bg-ivory-50/95 backdrop-blur-md print:hidden dark:border-ink-700/60 dark:bg-[#1A1614]/95">
+        <div className="mx-auto flex h-14 sm:h-16 max-w-7xl items-center justify-between gap-2 px-2.5 sm:gap-3 sm:px-6 min-w-0">
+          <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={() => setMenuOpen(true)}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-ivory-300 text-ink-900 hover:bg-ivory-200 lg:hidden dark:border-ink-700 dark:text-ivory-100 dark:hover:bg-ink-700/40"
+              className="inline-flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl border border-ivory-300 text-ink-900 hover:bg-ivory-200 lg:hidden dark:border-ink-700 dark:text-ivory-100 dark:hover:bg-ink-700/40"
               aria-label="Open navigation menu"
             >
               <Menu className="h-5 w-5" />
@@ -209,11 +209,11 @@ export function Header({
           </form>
 
           {/* Action Icons */}
-          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             <button
               type="button"
               onClick={() => setSearchOpen((v) => !v)}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-ink-700 hover:bg-ivory-200 md:hidden dark:text-ivory-200 dark:hover:bg-ink-700/40"
+              className="inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl text-ink-700 hover:bg-ivory-200 md:hidden dark:text-ivory-200 dark:hover:bg-ink-700/40"
               aria-label="Toggle search"
             >
               <Search className="h-5 w-5" />
@@ -249,12 +249,12 @@ export function Header({
 
             <Link
               href="/wishlist"
-              className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl text-ink-700 hover:bg-ivory-200 dark:text-ivory-200 dark:hover:bg-ink-700/40"
+              className="relative inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl text-ink-700 hover:bg-ivory-200 dark:text-ivory-200 dark:hover:bg-ink-700/40"
               aria-label={`Wishlist (${wishlist.length})`}
             >
               <Heart className="h-5 w-5" />
               {wishlist.length > 0 && (
-                <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-gold-500 px-1 text-[10px] font-bold text-ink-900">
+                <span className="absolute right-0.5 top-0.5 sm:right-1 sm:top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-gold-500 px-1 text-[10px] font-bold text-ink-900">
                   {wishlist.length}
                 </span>
               )}
@@ -263,7 +263,7 @@ export function Header({
             <button
               type="button"
               onClick={openCartDrawer}
-              className="relative inline-flex h-10 items-center gap-1.5 rounded-xl bg-maroon-600 px-3 text-sm font-semibold text-ivory-50 shadow-sm hover:bg-maroon-700"
+              className="relative inline-flex h-9 sm:h-10 items-center gap-1 sm:gap-1.5 rounded-xl bg-maroon-600 px-2 sm:px-3 text-sm font-semibold text-ivory-50 shadow-sm hover:bg-maroon-700"
               aria-label={`Open Bag (${cartCount} items)`}
             >
               <ShoppingBag className="h-4 w-4" />

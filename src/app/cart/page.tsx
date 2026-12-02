@@ -153,7 +153,7 @@ export default function CartPage() {
                 />
               </Link>
 
-              <div className="flex flex-1 flex-col justify-between">
+              <div className="flex min-w-0 flex-1 flex-col justify-between">
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <Link
@@ -181,7 +181,7 @@ export default function CartPage() {
                         }
                         placeholder="Add cut / tailoring note (optional)"
                         aria-label={`Tailoring note for ${item.title}`}
-                        className="h-7 w-full max-w-xs rounded-lg border border-ivory-300 bg-ivory-50 px-2.5 text-[11px] text-ink-800 placeholder:text-ink-400 focus:border-maroon-600 focus:outline-none dark:border-ink-700 dark:bg-[#292320] dark:text-ivory-100"
+                        className="h-8 sm:h-7 w-full max-w-xs rounded-lg border border-ivory-300 bg-ivory-50 px-2.5 text-base sm:text-[11px] text-ink-800 placeholder:text-ink-400 focus:border-maroon-600 focus:outline-none dark:border-ink-700 dark:bg-[#292320] dark:text-ivory-100"
                       />
                     </div>
                   </div>

@@ -272,21 +272,21 @@ export function WholesaleClient({ products }: { products: Product[] }) {
             </p>
           </div>
 
-          <div className="grid grid-cols-3 gap-2.5 text-center text-xs sm:min-w-[360px]">
-            <div className="rounded-2xl border border-gold-300/30 bg-white/10 p-3">
+          <div className="grid grid-cols-3 gap-1.5 sm:gap-2.5 text-center text-[11px] sm:text-xs sm:min-w-[360px]">
+            <div className="rounded-2xl border border-gold-300/30 bg-white/10 p-2 sm:p-3">
               <p className="font-extrabold text-gold-300">8 – 19 Mtr</p>
               <p className="mt-1 font-bold text-white">15% Off</p>
-              <p className="text-[11px] text-ivory-200">Starter Cut</p>
+              <p className="text-[10px] sm:text-[11px] text-ivory-200">Starter Cut</p>
             </div>
-            <div className="rounded-2xl border border-gold-300/30 bg-white/10 p-3">
+            <div className="rounded-2xl border border-gold-300/30 bg-white/10 p-2 sm:p-3">
               <p className="font-extrabold text-gold-300">20 – 34 Mtr</p>
               <p className="mt-1 font-bold text-white">20% Off</p>
-              <p className="text-[11px] text-ivory-200">Shop Bulk</p>
+              <p className="text-[10px] sm:text-[11px] text-ivory-200">Shop Bulk</p>
             </div>
-            <div className="rounded-2xl border border-gold-300 bg-gold-500/20 p-3">
+            <div className="rounded-2xl border border-gold-300 bg-gold-500/20 p-2 sm:p-3">
               <p className="font-extrabold text-gold-300">35 – 50 Mtr+</p>
               <p className="mt-1 font-bold text-white">25% Off</p>
-              <p className="text-[11px] text-ivory-200">Mill Thaan</p>
+              <p className="text-[10px] sm:text-[11px] text-ivory-200">Mill Thaan</p>
             </div>
           </div>
         </div>
@@ -598,10 +598,10 @@ export function WholesaleClient({ products }: { products: Product[] }) {
                     key={product.id}
                     className="rounded-2xl border border-ivory-300 bg-white p-4 shadow-card dark:border-ink-700/60 dark:bg-[#201B18]"
                   >
-                    <div className="flex gap-4">
+                    <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
                       <Link
                         href={`/products/${product.slug}`}
-                        className="relative h-28 w-24 shrink-0 overflow-hidden rounded-xl bg-ivory-100"
+                        className="relative h-24 w-20 sm:h-28 sm:w-24 shrink-0 overflow-hidden rounded-xl bg-ivory-100"
                       >
                         <Image
                           src={product.images[0] || "/images/products/cotton-suit-jaipur.svg"}
@@ -674,7 +674,7 @@ export function WholesaleClient({ products }: { products: Product[] }) {
                           </div>
                         </div>
 
-                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
                           <select
                             value={selectedColorMix}
                             onChange={(e) =>
@@ -684,7 +684,7 @@ export function WholesaleClient({ products }: { products: Product[] }) {
                               }))
                             }
                             aria-label={`Color mix for ${product.title}`}
-                            className="h-9 rounded-xl border border-ivory-300 bg-ivory-50 px-2.5 text-xs font-semibold dark:border-ink-700 dark:bg-[#292320]"
+                            className="h-9 w-full sm:w-auto rounded-xl border border-ivory-300 bg-ivory-50 px-2.5 text-base sm:text-xs font-semibold dark:border-ink-700 dark:bg-[#292320]"
                           >
                             <option value="Assorted Shades">Assorted Shades Mix</option>
                             {product.variants.map((v) => (
@@ -697,7 +697,7 @@ export function WholesaleClient({ products }: { products: Product[] }) {
                           <button
                             type="button"
                             onClick={() => handleAddToEstimate(product)}
-                            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-maroon-600 px-4 text-xs font-bold text-white hover:bg-maroon-700"
+                            className="inline-flex h-10 sm:h-9 w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl bg-maroon-600 px-4 text-xs font-bold text-white hover:bg-maroon-700"
                           >
                             <Plus className="h-3.5 w-3.5" />
                             {isAdded

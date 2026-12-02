@@ -126,9 +126,9 @@ export default async function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
         />
         <StoreProvider initialSettings={settings}>
-          <div className="flex min-h-screen flex-col">
+          <div className="flex min-h-screen w-full flex-col overflow-x-clip">
             <Header searchItems={searchItems} />
-            <main className="flex-1">{children}</main>
+            <main className="min-w-0 flex-1 overflow-x-clip">{children}</main>
             <Footer />
             <MobileBottomNav />
             <CartDrawer />
