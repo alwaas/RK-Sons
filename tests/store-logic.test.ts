@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_STORE_SETTINGS } from "@/lib/constants";
 import { tUi } from "@/lib/i18n";
@@ -393,6 +395,40 @@ describe("Security, Validation & Sanitization", () => {
     // Fake text disguised as image
     const fakeSvg = new TextEncoder().encode("<svg><script>alert(1)</script></svg>");
     expect(detectImageExtension(fakeSvg)).toBeNull();
+  });
+
+  it("enforces mobile responsiveness invariants across globals, layout, header, and components", () => {
+    const readSrc = (rel: string) =>
+      fs.readFileSync(path.join(process.cwd(), rel), "utf8");
+
+    const globals = readSrc("src/app/globals.css");
+    expect(globals).toContain("overflow-x: clip");
+    expect(globals).toContain("max-width: 100%");
+    expect(globals).toContain("@media (min-width: 1024px)");
+
+    const layout = readSrc("src/app/layout.tsx");
+    expect(layout).toContain("overflow-x-clip");
+    expect(layout).toContain("min-w-0 flex-1");
+
+    const header = readSrc("src/components/Header.tsx");
+    expect(header).toContain("min-w-0 flex-1 truncate");
+    expect(header).toContain("overflow-x-clip");
+
+    const brandLogo = readSrc("src/components/BrandLogo.tsx");
+    expect(brandLogo).toContain("hidden sm:block");
+    expect(brandLogo).toContain("text-[15px] sm:text-2xl");
+
+    const componentsToCheck = [
+      "src/app/page.tsx",
+      "src/app/cart/page.tsx",
+      "src/components/CartDrawer.tsx",
+      "src/components/ProductCard.tsx",
+      "src/components/ProductDetailClient.tsx",
+    ];
+    for (const file of componentsToCheck) {
+      const content = readSrc(file);
+      expect(content).not.toMatch(/\b(h-18|w-22|backdrop-blur-xs|shadow-xs|xs:grid-cols-)\b/);
+    }
   });
 });
 
