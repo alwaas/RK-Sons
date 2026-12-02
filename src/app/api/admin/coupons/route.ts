@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
+import { formatDbWriteError } from "@/lib/admin-helpers";
 import { db } from "@/lib/db";
 import { getCurrentSession, sanitizeText } from "@/lib/security";
 
@@ -39,8 +40,9 @@ export async function POST(request: Request) {
       isActive: body.isActive !== false,
     });
     return NextResponse.json({ coupon: saved });
-  } catch {
-    return NextResponse.json({ error: "Failed to save coupon" }, { status: 500 });
+  } catch (err) {
+    const formatted = formatDbWriteError(err, "Failed to save coupon");
+    return NextResponse.json({ error: formatted.message }, { status: formatted.status });
   }
 }
 
@@ -50,9 +52,14 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: "Admin access required" }, { status: 403 });
   }
 
-  const { searchParams } = new URL(request.url);
-  const id = searchParams.get("id");
-  if (!id) return NextResponse.json({ error: "Missing id" }, { status: 400 });
-  await db.deleteCoupon(id);
-  return NextResponse.json({ ok: true });
+  try {
+    const { searchParams } = new URL(request.url);
+    const id = searchParams.get("id");
+    if (!id) return NextResponse.json({ error: "Missing id" }, { status: 400 });
+    await db.deleteCoupon(id);
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    const formatted = formatDbWriteError(err, "Failed to delete coupon");
+    return NextResponse.json({ error: formatted.message }, { status: formatted.status });
+  }
 }

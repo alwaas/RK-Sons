@@ -166,6 +166,7 @@ export default function CheckoutPage() {
     if (submitting) return;
     setError("");
     setSubmitting(true);
+    const toastId = showToast("Placing your order...", "pending");
     trackStoreEvent("begin_checkout", {
       value: totals.total,
       items: cart.map((c) => ({
@@ -208,7 +209,9 @@ export default function CheckoutPage() {
 
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "Unable to place order. Check your details.");
+        const msg = data.error || "Unable to place order. Check your details.";
+        setError(msg);
+        showToast(msg, "error", { id: toastId });
         setSubmitting(false);
         return;
       }
@@ -217,6 +220,7 @@ export default function CheckoutPage() {
       const receiptToken: string = data.receiptToken || "";
 
       if (paymentMethod === "cod") {
+        showToast(`Order ${order.orderNumber} placed!`, "success", { id: toastId });
         clearCart();
         router.push(
           `/order-success?order=${encodeURIComponent(order.orderNumber)}&token=${encodeURIComponent(receiptToken)}`
@@ -226,6 +230,7 @@ export default function CheckoutPage() {
 
       // Online payment via Razorpay
       if (data.razorpayMode === "live_or_test_api" && window.Razorpay && data.razorpayKeyId) {
+        showToast("Complete payment in Razorpay window...", "pending", { id: toastId });
         const rzp = new window.Razorpay({
           key: data.razorpayKeyId,
           amount: order.total * 100,
@@ -244,6 +249,7 @@ export default function CheckoutPage() {
             razorpay_order_id: string;
             razorpay_signature: string;
           }) => {
+            showToast("Verifying payment...", "pending", { id: toastId });
             const vRes = await fetch("/api/orders/verify", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
@@ -256,18 +262,21 @@ export default function CheckoutPage() {
             });
             const vData = await vRes.json().catch(() => ({}));
             if (vRes.ok) {
+              showToast(`Payment verified! Order ${order.orderNumber}`, "success", { id: toastId });
               clearCart();
               router.push(
                 `/order-success?order=${encodeURIComponent(order.orderNumber)}&token=${encodeURIComponent(vData.receiptToken || receiptToken)}`
               );
             } else {
               setError("Payment verification failed. Please contact support.");
+              showToast("Payment verification failed", "error", { id: toastId });
               setSubmitting(false);
             }
           },
           modal: {
             ondismiss: () => {
               setError("Payment was cancelled. You can retry securely.");
+              showToast("Payment cancelled — cart preserved", "info", { id: toastId });
               setSubmitting(false);
             },
           },
@@ -275,11 +284,13 @@ export default function CheckoutPage() {
         rzp.open();
       } else {
         // Test-mode simulator when Razorpay API keys are not yet configured
+        showToast("Confirm test-mode payment...", "info", { id: toastId });
         setSimModalOrder(order);
         setSubmitting(false);
       }
     } catch {
       setError("Network error during checkout. Please try again.");
+      showToast("Network error during checkout", "error", { id: toastId });
       setSubmitting(false);
     }
   };
@@ -287,6 +298,7 @@ export default function CheckoutPage() {
   const handleSimulatedPayment = async (success: boolean) => {
     if (!simModalOrder) return;
     setVerifyingSim(true);
+    const toastId = showToast("Processing payment verification...", "pending");
     try {
       const res = await fetch("/api/orders/verify", {
         method: "POST",
@@ -302,6 +314,7 @@ export default function CheckoutPage() {
       const data = await res.json();
       setSimModalOrder(null);
       if (success && res.ok && data.verified) {
+        showToast(`Order ${simModalOrder.orderNumber} confirmed!`, "success", { id: toastId });
         clearCart();
         router.push(
           `/order-success?order=${encodeURIComponent(simModalOrder.orderNumber)}&token=${encodeURIComponent(data.receiptToken || "")}`
@@ -310,8 +323,10 @@ export default function CheckoutPage() {
         setError(
           "Payment failed in test mode. Your cart is preserved — please retry or choose COD in Tanda."
         );
-        showToast("Payment failed — please retry", "error");
+        showToast("Payment failed — please retry", "error", { id: toastId });
       }
+    } catch {
+      showToast("Network error verifying payment", "error", { id: toastId });
     } finally {
       setVerifyingSim(false);
     }

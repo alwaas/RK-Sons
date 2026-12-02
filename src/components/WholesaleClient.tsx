@@ -186,6 +186,7 @@ export function WholesaleClient({ products }: { products: Product[] }) {
     }
 
     setSubmitting(true);
+    const toastId = showToast("Submitting wholesale quote...", "pending");
     try {
       const res = await fetch("/api/wholesale", {
         method: "POST",
@@ -211,7 +212,9 @@ export function WholesaleClient({ products }: { products: Product[] }) {
       });
       const data = await res.json();
       if (!res.ok) {
-        setFormError(data.error || "Unable to submit wholesale inquiry");
+        const msg = data.error || "Unable to submit wholesale inquiry";
+        setFormError(msg);
+        showToast(msg, "error", { id: toastId });
       } else {
         setSubmittedInquiry(data.inquiry);
         trackStoreEvent("wholesale_quote", {
@@ -219,10 +222,16 @@ export function WholesaleClient({ products }: { products: Product[] }) {
           transactionId: data.inquiry.inquiryNumber,
           label: `${data.inquiry.totalMeters}m`,
         });
-        showToast(`Wholesale Quote ${data.inquiry.inquiryNumber} submitted!`);
+        showToast(
+          `Wholesale Quote ${data.inquiry.inquiryNumber} submitted!`,
+          "success",
+          { id: toastId }
+        );
       }
     } catch {
-      setFormError("Network error while submitting wholesale inquiry.");
+      const msg = "Network error while submitting wholesale inquiry.";
+      setFormError(msg);
+      showToast(msg, "error", { id: toastId });
     } finally {
       setSubmitting(false);
     }

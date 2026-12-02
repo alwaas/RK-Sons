@@ -1,8 +1,27 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import {
+  buildAdminProductPayload,
+  formatDbWriteError,
+  normalizeCodPincodes,
+} from "@/lib/admin-helpers";
 import { DEFAULT_STORE_SETTINGS } from "@/lib/constants";
 import { tUi } from "@/lib/i18n";
+import {
+  getDefaultToastDuration,
+  removeToastById,
+  type ToastMessage,
+  upsertToastList,
+} from "@/lib/toast";
+import {
+  ALLOWED_UPLOAD_MIME_TYPES,
+  buildUploadFilename,
+  getUploadBucketName,
+  isReadOnlyServerlessEnv,
+  MAX_IMAGE_UPLOAD_BYTES,
+  mimeTypeForImageExt,
+} from "@/lib/upload";
 import {
   calculateCartTotals,
   calculateCouponDiscount,
@@ -35,6 +54,7 @@ import {
   createOrderSchema,
   contactQuerySchema,
   customerCancelOrderSchema,
+  productInputSchema,
   reviewInputSchema,
   savedAddressSchema,
   wholesaleInquirySchema,
@@ -429,6 +449,131 @@ describe("Security, Validation & Sanitization", () => {
       const content = readSrc(file);
       expect(content).not.toMatch(/\b(h-18|w-22|backdrop-blur-xs|shadow-xs|xs:grid-cols-)\b/);
     }
+  });
+
+  it("supports pending -> success/error in-place toast lifecycle and preserves active pending toasts", () => {
+    expect(getDefaultToastDuration("pending")).toBe(45000);
+    expect(getDefaultToastDuration("error")).toBeGreaterThan(
+      getDefaultToastDuration("success")
+    );
+
+    const t1: ToastMessage = { id: "upload-1", text: "Uploading photo...", tone: "pending" };
+    let list = upsertToastList([], t1, 3);
+    expect(list).toHaveLength(1);
+    expect(list[0].tone).toBe("pending");
+
+    // Push 3 info/success toasts while pending toast is active — pending stays visible
+    list = upsertToastList(list, { id: "i1", text: "Info 1", tone: "info" }, 3);
+    list = upsertToastList(list, { id: "i2", text: "Info 2", tone: "info" }, 3);
+    list = upsertToastList(list, { id: "i3", text: "Info 3", tone: "info" }, 3);
+    expect(list).toHaveLength(3);
+    expect(list.some((t) => t.id === "upload-1" && t.tone === "pending")).toBe(true);
+
+    // Resolve same toast ID in-place to success
+    list = upsertToastList(list, { id: "upload-1", text: "Uploaded!", tone: "success" }, 3);
+    expect(list.filter((t) => t.id === "upload-1")).toHaveLength(1);
+    expect(list.find((t) => t.id === "upload-1")?.tone).toBe("success");
+
+    list = removeToastById(list, "upload-1");
+    expect(list.some((t) => t.id === "upload-1")).toBe(false);
+  });
+
+  it("validates upload constraints, serverless guards, and Supabase Storage helpers", () => {
+    expect(MAX_IMAGE_UPLOAD_BYTES).toBe(4 * 1024 * 1024);
+    expect(ALLOWED_UPLOAD_MIME_TYPES.has("image/jpeg")).toBe(true);
+    expect(ALLOWED_UPLOAD_MIME_TYPES.has("image/jpg")).toBe(true);
+    expect(ALLOWED_UPLOAD_MIME_TYPES.has("image/png")).toBe(true);
+    expect(ALLOWED_UPLOAD_MIME_TYPES.has("image/webp")).toBe(true);
+    expect(ALLOWED_UPLOAD_MIME_TYPES.has("image/svg+xml")).toBe(false);
+
+    expect(mimeTypeForImageExt("jpg")).toBe("image/jpeg");
+    expect(mimeTypeForImageExt("png")).toBe("image/png");
+    expect(mimeTypeForImageExt("webp")).toBe("image/webp");
+
+    const fname = buildUploadFilename("webp");
+    expect(fname).toMatch(/^prod-\d+-[a-f0-9]{8}\.webp$/);
+
+    expect(isReadOnlyServerlessEnv({ VERCEL: "1" })).toBe(true);
+    expect(isReadOnlyServerlessEnv({ AWS_LAMBDA_FUNCTION_NAME: "fn" })).toBe(true);
+    expect(isReadOnlyServerlessEnv({})).toBe(false);
+
+    expect(getUploadBucketName({})).toBe("product-images");
+    expect(getUploadBucketName({ SUPABASE_STORAGE_BUCKET: "custom-assets" })).toBe(
+      "custom-assets"
+    );
+  });
+
+  it("builds valid Admin product payloads (including fabricDetails/care/MOQ), normalizes PINs, and maps DB errors", () => {
+    const payload = buildAdminProductPayload({
+      title: "Lucknowi Mul Cotton Suit",
+      sku: "RKS-WMC-209",
+      categorySlug: "unstitched-cotton-suit-material",
+      price: "1299",
+      mrp: "999", // lower than price -> normalized up to price
+      fabric: "100% Cambric Cotton",
+      fabricDetails: "110 GSM breathable summer weave",
+      careInstructions: "Gentle cold hand wash separately",
+      shortDescription: "Pure breathable Lucknowi embroidered suit set",
+      description: "Three-piece unstitched set direct from R K & Sons, Tanda.",
+      imagesText: "https://example.supabase.co/storage/v1/object/public/product-images/a.jpg",
+      sizesText: "2.5m Top + 2.5m Bottom + 2.25m Dupatta",
+      sizeChartType: "unstitched-suit",
+      primaryColor: "Ivory Cream",
+      primaryColorHex: "#F5F0E6",
+      extraVariants: [],
+      stock: "18",
+      isFeatured: true,
+      isNewArrival: true,
+      isBestSeller: false,
+      isActive: true,
+      wholesaleMoqMeters: "3", // below 8 -> clamped to 8
+      wholesaleRatePerMeter: "145",
+    });
+
+    expect(payload.mrp).toBe(1299);
+    expect(payload.wholesaleMoqMeters).toBe(8);
+    expect(payload.wholesaleRatePerMeter).toBe(145);
+    expect(payload.fabricDetails).toBe("110 GSM breathable summer weave");
+    expect(payload.careInstructions).toBe("Gentle cold hand wash separately");
+    expect(productInputSchema.safeParse(payload).success).toBe(true);
+
+    expect(normalizeCodPincodes("224190, 012345, 224122, 224190, abc, 22419")).toEqual([
+      "224190",
+      "224122",
+    ]);
+
+    expect(formatDbWriteError(new Error("permission denied for table products (42501)")).status).toBe(500);
+    expect(formatDbWriteError(new Error("permission denied for table products (42501)")).message).toContain("42501");
+    expect(formatDbWriteError(new Error("duplicate key value violates unique constraint (23505)")).status).toBe(400);
+    expect(formatDbWriteError(new Error("insert violates foreign key constraint (23503)")).status).toBe(400);
+    expect(formatDbWriteError(new Error("socket hang up"), "Failed to save").status).toBe(500);
+  });
+
+  it("ensures Admin UI, upload route, schema GRANTs, and Supabase DB mutations follow reliability contracts", () => {
+    const readSrc = (rel: string) =>
+      fs.readFileSync(path.join(process.cwd(), rel), "utf8");
+
+    const uploadRoute = readSrc("src/app/api/admin/upload/route.ts");
+    expect(uploadRoute).toContain("sb.storage");
+    expect(uploadRoute).toContain("supabase-storage");
+    expect(uploadRoute).toContain("isReadOnlyServerlessEnv()");
+
+    const dbSrc = readSrc("src/lib/db/index.ts");
+    expect(dbSrc).toContain("if (error) {\n          throw new Error(error.message);\n        }");
+    expect(dbSrc).toContain("maybeSingle()");
+
+    const schemaSql = readSrc("supabase/schema.sql");
+    expect(schemaSql).toContain("grant all privileges on all tables in schema public to service_role");
+
+    const adminPage = readSrc("src/app/admin/page.tsx");
+    expect(adminPage).toContain("pFabricDetails");
+    expect(adminPage).toContain("pCareInstructions");
+    expect(adminPage).toContain("cMaxDiscount");
+    expect(adminPage).toContain("bImageUrl");
+    expect(adminPage).toContain("settingsForm.codFee");
+    expect(adminPage).toContain("settingsForm.heroSubtitle");
+    expect(adminPage).toContain("settingsForm.promoBannerCode");
+    expect(adminPage).toContain('"pending"');
   });
 });
 

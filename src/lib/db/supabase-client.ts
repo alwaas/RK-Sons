@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 
 export function isSupabaseConfigured(): boolean {
+  if (process.env.FORCE_LOCAL_STORE === "1") return false;
   return Boolean(
     process.env.NEXT_PUBLIC_SUPABASE_URL &&
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { formatDbWriteError } from "@/lib/admin-helpers";
 import { db } from "@/lib/db";
 import { getCurrentSession, sanitizeText } from "@/lib/security";
 import type { ContactQuery } from "@/types/store";
@@ -30,7 +31,8 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: "Query not found" }, { status: 404 });
     }
     return NextResponse.json({ query: updated });
-  } catch {
-    return NextResponse.json({ error: "Failed to update query" }, { status: 500 });
+  } catch (err) {
+    const formatted = formatDbWriteError(err, "Failed to update query");
+    return NextResponse.json({ error: formatted.message }, { status: formatted.status });
   }
 }

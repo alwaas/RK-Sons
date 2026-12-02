@@ -1,14 +1,17 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { AlertCircle, CheckCircle2, Info, Loader2, X } from "lucide-react";
 import type { CartItem, Coupon, StoreSettings } from "@/types/store";
 import { DEFAULT_STORE_SETTINGS } from "@/lib/constants";
-
-interface ToastMessage {
-  id: string;
-  text: string;
-  tone?: "success" | "error" | "info";
-}
+import {
+  getDefaultToastDuration,
+  removeToastById,
+  type ShowToastOptions,
+  type ToastMessage,
+  type ToastTone,
+  upsertToastList,
+} from "@/lib/toast";
 
 interface StoreContextValue {
   cart: CartItem[];
@@ -33,7 +36,8 @@ interface StoreContextValue {
   setAppliedCoupon: (coupon: Coupon | null) => void;
   toggleDarkMode: () => void;
   toggleLang: () => void;
-  showToast: (text: string, tone?: ToastMessage["tone"]) => void;
+  showToast: (text: string, tone?: ToastTone, options?: ShowToastOptions) => string;
+  dismissToast: (id: string) => void;
 }
 
 const StoreContext = createContext<StoreContextValue | null>(null);
@@ -60,8 +64,17 @@ export function StoreProvider({
   const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const toastTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
 
   const settings = initialSettings || DEFAULT_STORE_SETTINGS;
+
+  useEffect(() => {
+    const timers = toastTimersRef.current;
+    return () => {
+      timers.forEach((t) => clearTimeout(t));
+      timers.clear();
+    };
+  }, []);
 
   useEffect(() => {
     try {
@@ -138,13 +151,39 @@ export function StoreProvider({
     }
   }, [wishlist, hydrated]);
 
-  const showToast = (text: string, tone: ToastMessage["tone"] = "success") => {
-    const id = `${Date.now()}-${Math.random()}`;
-    setToasts((prev) => [...prev.slice(-2), { id, text, tone }]);
-    setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 3200);
-  };
+  const dismissToast = useCallback((id: string) => {
+    const existingTimer = toastTimersRef.current.get(id);
+    if (existingTimer) {
+      clearTimeout(existingTimer);
+      toastTimersRef.current.delete(id);
+    }
+    setToasts((prev) => removeToastById(prev, id));
+  }, []);
+
+  const showToast = useCallback(
+    (text: string, tone: ToastTone = "success", options?: ShowToastOptions): string => {
+      const id = options?.id || `toast-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      const existingTimer = toastTimersRef.current.get(id);
+      if (existingTimer) {
+        clearTimeout(existingTimer);
+        toastTimersRef.current.delete(id);
+      }
+
+      setToasts((prev) => upsertToastList(prev, { id, text, tone }));
+
+      const duration = options?.durationMs ?? getDefaultToastDuration(tone);
+      if (duration > 0) {
+        const timer = setTimeout(() => {
+          toastTimersRef.current.delete(id);
+          setToasts((prev) => removeToastById(prev, id));
+        }, duration);
+        toastTimersRef.current.set(id, timer);
+      }
+
+      return id;
+    },
+    []
+  );
 
   const addToCart = (item: CartItem, options?: { openDrawer?: boolean }) => {
     const noteClean = item.customNote?.trim() || undefined;
@@ -322,26 +361,47 @@ export function StoreProvider({
         toggleDarkMode,
         toggleLang,
         showToast,
+        dismissToast,
       }}
     >
       {children}
       {/* Toast Notifications */}
       <div
         aria-live="polite"
-        className="pointer-events-none fixed bottom-20 right-4 z-50 flex flex-col gap-2 sm:bottom-6"
+        className="pointer-events-none fixed bottom-20 left-4 right-4 z-50 flex flex-col items-end gap-2 sm:bottom-6 sm:left-auto sm:right-6"
       >
         {toasts.map((t) => (
           <div
             key={t.id}
-            className={`pointer-events-auto rounded-xl px-4 py-2.5 text-sm font-medium shadow-lg ring-1 transition-all ${
+            role={t.tone === "error" ? "alert" : "status"}
+            className={`pointer-events-auto flex w-full max-w-sm items-center gap-2.5 rounded-xl px-4 py-3 text-sm font-medium shadow-xl ring-1 transition-all ${
               t.tone === "error"
-                ? "bg-red-700 text-white ring-red-500"
-                : t.tone === "info"
-                  ? "bg-ink-900 text-ivory-50 ring-ink-700"
-                  : "bg-maroon-700 text-ivory-50 ring-gold-500/40"
+                ? "bg-red-700 text-white ring-red-400/60"
+                : t.tone === "pending"
+                  ? "bg-amber-950 text-amber-50 ring-gold-400/50"
+                  : t.tone === "info"
+                    ? "bg-ink-900 text-ivory-50 ring-ink-700"
+                    : "bg-emerald-800 text-white ring-emerald-400/50"
             }`}
           >
-            {t.text}
+            {t.tone === "pending" ? (
+              <Loader2 className="h-4 w-4 shrink-0 animate-spin text-gold-300" />
+            ) : t.tone === "error" ? (
+              <AlertCircle className="h-4 w-4 shrink-0 text-red-200" />
+            ) : t.tone === "info" ? (
+              <Info className="h-4 w-4 shrink-0 text-gold-300" />
+            ) : (
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-200" />
+            )}
+            <span className="min-w-0 flex-1 break-words leading-snug">{t.text}</span>
+            <button
+              type="button"
+              onClick={() => dismissToast(t.id)}
+              aria-label="Dismiss notification"
+              className="shrink-0 rounded-lg p-1 text-white/75 transition hover:bg-white/15 hover:text-white"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
           </div>
         ))}
       </div>

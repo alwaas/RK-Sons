@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { formatDbWriteError } from "@/lib/admin-helpers";
 import { db } from "@/lib/db";
 import { getCurrentSession, sanitizeCsvCell } from "@/lib/security";
 
@@ -30,13 +31,18 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: "Admin access required" }, { status: 403 });
   }
 
-  const { searchParams } = new URL(request.url);
-  const contact = (searchParams.get("contact") || "").trim();
-  if (!contact) {
-    return NextResponse.json({ error: "Missing contact" }, { status: 400 });
-  }
+  try {
+    const { searchParams } = new URL(request.url);
+    const contact = (searchParams.get("contact") || "").trim();
+    if (!contact) {
+      return NextResponse.json({ error: "Missing contact" }, { status: 400 });
+    }
 
-  await db.removeNewsletterSubscriber(contact);
-  return NextResponse.json({ ok: true });
+    await db.removeNewsletterSubscriber(contact);
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    const formatted = formatDbWriteError(err, "Failed to remove subscriber");
+    return NextResponse.json({ error: formatted.message }, { status: formatted.status });
+  }
 }
 

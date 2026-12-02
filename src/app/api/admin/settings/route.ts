@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { formatDbWriteError, normalizeCodPincodes } from "@/lib/admin-helpers";
 import { db } from "@/lib/db";
 import { revalidateStorefront } from "@/lib/revalidate";
 import { getCurrentSession, sanitizeText } from "@/lib/security";
@@ -12,9 +13,7 @@ export async function PATCH(request: Request) {
   try {
     const body = await request.json();
     const codAllowedPincodes = Array.isArray(body.codAllowedPincodes)
-      ? body.codAllowedPincodes
-          .map((p: unknown) => String(p).trim())
-          .filter((p: string) => /^[1-9]\d{5}$/.test(p))
+      ? normalizeCodPincodes(body.codAllowedPincodes.map((p: unknown) => String(p)).join(","))
       : undefined;
 
     const toIntOrUndef = (v: unknown) => {
@@ -33,6 +32,10 @@ export async function PATCH(request: Request) {
       announcementText:
         body.announcementText !== undefined
           ? sanitizeText(String(body.announcementText), 240)
+          : undefined,
+      heroBadge:
+        body.heroBadge !== undefined
+          ? sanitizeText(String(body.heroBadge), 120)
           : undefined,
       heroTitle:
         body.heroTitle !== undefined
@@ -64,10 +67,8 @@ export async function PATCH(request: Request) {
     const fresh = await db.getSettings();
     revalidateStorefront();
     return NextResponse.json({ settings: updated || fresh });
-  } catch {
-    return NextResponse.json(
-      { error: "Failed to update settings" },
-      { status: 500 }
-    );
+  } catch (err) {
+    const formatted = formatDbWriteError(err, "Failed to update settings");
+    return NextResponse.json({ error: formatted.message }, { status: formatted.status });
   }
 }

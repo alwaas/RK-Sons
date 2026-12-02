@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { formatDbWriteError } from "@/lib/admin-helpers";
 import { db } from "@/lib/db";
 import { sendOrderShippedEmail } from "@/lib/email";
 import { getCurrentSession, safeHttpUrl, sanitizeText } from "@/lib/security";
@@ -51,7 +52,8 @@ export async function PATCH(request: Request) {
       await sendOrderShippedEmail(updated);
     }
     return NextResponse.json({ order: updated });
-  } catch {
-    return NextResponse.json({ error: "Failed to update order" }, { status: 500 });
+  } catch (err) {
+    const formatted = formatDbWriteError(err, "Failed to update order");
+    return NextResponse.json({ error: formatted.message }, { status: formatted.status });
   }
 }

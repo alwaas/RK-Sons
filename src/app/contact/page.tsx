@@ -21,6 +21,7 @@ export default function ContactPage() {
     e.preventDefault();
     setError("");
     setSubmitting(true);
+    const toastId = showToast("Sending your inquiry...", "pending");
     try {
       const res = await fetch("/api/contact", {
         method: "POST",
@@ -29,7 +30,9 @@ export default function ContactPage() {
       });
       const json = await res.json();
       if (!res.ok) {
-        setError(json.error || "Please check all fields.");
+        const msg = json.error || "Please check all fields.";
+        setError(msg);
+        showToast(msg, "error", { id: toastId });
       } else {
         setSent(true);
         setName("");
@@ -37,10 +40,12 @@ export default function ContactPage() {
         setEmail("");
         setSubject("");
         setMessage("");
-        showToast("Your inquiry has been sent!");
+        showToast("Your inquiry has been sent!", "success", { id: toastId });
       }
     } catch {
-      setError("Network error. Please message us on WhatsApp.");
+      const msg = "Network error. Please message us on WhatsApp.";
+      setError(msg);
+      showToast(msg, "error", { id: toastId });
     } finally {
       setSubmitting(false);
     }

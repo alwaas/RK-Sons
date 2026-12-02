@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { formatDbWriteError } from "@/lib/admin-helpers";
 import { db } from "@/lib/db";
 import { getCurrentSession, sanitizeCsvCell, sanitizeText } from "@/lib/security";
 import type { WholesaleInquiryStatus } from "@/types/store";
@@ -105,10 +106,11 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: "Wholesale inquiry not found" }, { status: 404 });
     }
     return NextResponse.json({ inquiry: updated });
-  } catch {
+  } catch (err) {
+    const formatted = formatDbWriteError(err, "Unable to update wholesale inquiry");
     return NextResponse.json(
-      { error: "Unable to update wholesale inquiry" },
-      { status: 500 }
+      { error: formatted.message },
+      { status: formatted.status }
     );
   }
 }
@@ -119,13 +121,18 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: "Admin access required" }, { status: 403 });
   }
 
-  const { searchParams } = new URL(request.url);
-  const id = (searchParams.get("id") || "").trim();
-  if (!id) {
-    return NextResponse.json({ error: "Missing inquiry id" }, { status: 400 });
-  }
+  try {
+    const { searchParams } = new URL(request.url);
+    const id = (searchParams.get("id") || "").trim();
+    if (!id) {
+      return NextResponse.json({ error: "Missing inquiry id" }, { status: 400 });
+    }
 
-  await db.deleteWholesaleInquiry(id);
-  return NextResponse.json({ ok: true });
+    await db.deleteWholesaleInquiry(id);
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    const formatted = formatDbWriteError(err, "Failed to delete wholesale inquiry");
+    return NextResponse.json({ error: formatted.message }, { status: formatted.status });
+  }
 }
 

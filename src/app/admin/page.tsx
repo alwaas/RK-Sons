@@ -22,6 +22,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { useStore } from "@/components/StoreProvider";
+import { buildAdminProductPayload, normalizeCodPincodes } from "@/lib/admin-helpers";
 import { formatINR } from "@/lib/pricing";
 import type {
   Banner,
@@ -84,6 +85,8 @@ export default function AdminDashboardPage() {
   const [pPrice, setPPrice] = useState("899");
   const [pMrp, setPMrp] = useState("1299");
   const [pFabric, setPFabric] = useState("100% Pure Cotton");
+  const [pFabricDetails, setPFabricDetails] = useState("");
+  const [pCareInstructions, setPCareInstructions] = useState("");
   const [pStock, setPStock] = useState("25");
   const [pSizes, setPSizes] = useState("Unstitched 3-Pc Set (2.5m + 2.5m + 2.25m)");
   const [pSizeChartType, setPSizeChartType] =
@@ -91,7 +94,7 @@ export default function AdminDashboardPage() {
   const [pColor, setPColor] = useState("Royal Maroon");
   const [pColorHex, setPColorHex] = useState("#6B1D2F");
   const [pExtraVariants, setPExtraVariants] = useState<ProductVariant[]>([]);
-  const [pImage, setPImage] = useState("/images/products/cotton-suit-jaipur.svg");
+  const [pImage, setPImage] = useState("/images/products/cotton-suit-jaipur.jpg");
   const [pShortDesc, setPShortDesc] = useState("");
   const [pDesc, setPDesc] = useState("");
   const [pFeatured, setPFeatured] = useState(true);
@@ -108,6 +111,8 @@ export default function AdminDashboardPage() {
   const [bSubtitle, setBSubtitle] = useState("");
   const [bCtaText, setBCtaText] = useState("Shop Now");
   const [bCtaLink, setBCtaLink] = useState("/shop");
+  const [bImageUrl, setBImageUrl] = useState("/images/hero-banner.jpg");
+  const [uploadingBannerImg, setUploadingBannerImg] = useState(false);
   const [bPlacement, setBPlacement] = useState<Banner["placement"]>("hero");
 
   // Coupon form state
@@ -116,6 +121,7 @@ export default function AdminDashboardPage() {
   const [cType, setCType] = useState<"percentage" | "flat">("percentage");
   const [cVal, setCVal] = useState("10");
   const [cMin, setCMin] = useState("999");
+  const [cMaxDiscount, setCMaxDiscount] = useState("");
 
   // Settings form state
   const [settingsForm, setSettingsForm] = useState<StoreSettings | null>(null);
@@ -147,29 +153,45 @@ export default function AdminDashboardPage() {
   const handleAdminLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoginError("");
-    const res = await fetch("/api/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: loginEmail, password: loginPassword }),
-    });
-    const json = await res.json();
-    if (!res.ok) {
-      setLoginError(json.error || "Invalid login");
-      return;
+    const toastId = showToast("Signing in to Admin Panel...", "pending");
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: loginEmail, password: loginPassword }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        const msg = json.error || "Invalid login";
+        setLoginError(msg);
+        showToast(msg, "error", { id: toastId });
+        return;
+      }
+      if (json.user?.role !== "admin") {
+        const msg = "This account does not have admin privileges.";
+        setLoginError(msg);
+        showToast(msg, "error", { id: toastId });
+        return;
+      }
+      showToast("Signed in to Admin Panel", "success", { id: toastId });
+      fetchOverview();
+    } catch {
+      const msg = "Network error while signing in";
+      setLoginError(msg);
+      showToast(msg, "error", { id: toastId });
     }
-    if (json.user?.role !== "admin") {
-      setLoginError("This account does not have admin privileges.");
-      return;
-    }
-    showToast("Signed in to Admin Panel");
-    fetchOverview();
   };
 
   const handleAdminLogout = async () => {
-    await fetch("/api/auth/logout", { method: "POST" });
-    setData(null);
-    setAuthRequired(true);
-    showToast("Signed out of Admin Panel", "info");
+    const toastId = showToast("Signing out...", "pending");
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+      setData(null);
+      setAuthRequired(true);
+      showToast("Signed out of Admin Panel", "info", { id: toastId });
+    } catch {
+      showToast("Could not sign out cleanly", "error", { id: toastId });
+    }
   };
 
   const resetProductForm = () => {
@@ -180,13 +202,15 @@ export default function AdminDashboardPage() {
     setPPrice("899");
     setPMrp("1299");
     setPFabric("100% Pure Cotton");
+    setPFabricDetails("");
+    setPCareInstructions("");
     setPStock("25");
     setPSizes("Unstitched 3-Pc Set (2.5m + 2.5m + 2.25m)");
     setPSizeChartType("unstitched-suit");
     setPColor("Royal Maroon");
     setPColorHex("#6B1D2F");
     setPExtraVariants([]);
-    setPImage("/images/products/cotton-suit-jaipur.svg");
+    setPImage("/images/products/cotton-suit-jaipur.jpg");
     setPShortDesc("");
     setPDesc("");
     setPFeatured(true);
@@ -205,13 +229,15 @@ export default function AdminDashboardPage() {
     setPPrice(String(p.price));
     setPMrp(String(p.mrp));
     setPFabric(p.fabric);
+    setPFabricDetails(p.fabricDetails || "");
+    setPCareInstructions(p.careInstructions || "");
     setPStock(String(p.stock));
     setPSizes(p.sizes.join(", "));
     setPSizeChartType(p.sizeChartType || "none");
     setPColor(p.variants[0]?.colorName || "Default");
     setPColorHex(p.variants[0]?.colorHex || "#6B1D2F");
     setPExtraVariants(p.variants.slice(1));
-    setPImage(p.images.join(", ") || "/images/products/cotton-suit-jaipur.svg");
+    setPImage(p.images.join(", ") || "/images/products/cotton-suit-jaipur.jpg");
     setPShortDesc(p.shortDescription);
     setPDesc(p.description);
     setPFeatured(p.isFeatured);
@@ -223,66 +249,81 @@ export default function AdminDashboardPage() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const uploadAssetFile = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+    setBusy: React.Dispatch<React.SetStateAction<boolean>>,
+    onSuccessUrl: (url: string) => void
+  ) => {
+    const inputEl = e.target;
+    const file = inputEl.files?.[0];
     if (!file) return;
-    setUploadingImg(true);
+
+    if (file.size > 4 * 1024 * 1024) {
+      showToast("Image must be smaller than 4 MB.", "error");
+      inputEl.value = "";
+      return;
+    }
+
+    setBusy(true);
+    const toastId = showToast(`Uploading "${file.name}"...`, "pending");
     try {
       const fd = new FormData();
       fd.append("file", file);
       const res = await fetch("/api/admin/upload", { method: "POST", body: fd });
-      const json = await res.json();
+      const json = await res.json().catch(() => ({}));
       if (res.ok && json.url) {
-        setPImage(json.url);
-        showToast("Image uploaded");
+        onSuccessUrl(json.url);
+        showToast("Image uploaded successfully", "success", { id: toastId });
       } else {
-        showToast(json.error || "Upload failed", "error");
+        showToast(json.error || "Image upload failed", "error", { id: toastId });
       }
+    } catch {
+      showToast("Network error during image upload", "error", { id: toastId });
     } finally {
-      setUploadingImg(false);
+      setBusy(false);
+      inputEl.value = "";
     }
   };
+
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) =>
+    uploadAssetFile(e, setUploadingImg, (url) => setPImage(url));
+
+  const handleBannerImageUpload = (e: React.ChangeEvent<HTMLInputElement>) =>
+    uploadAssetFile(e, setUploadingBannerImg, (url) => setBImageUrl(url));
 
   const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     setSavingProduct(true);
+    const toastId = showToast(
+      editingId ? "Updating product..." : "Creating product...",
+      "pending"
+    );
     try {
-      const payload = {
+      const payload = buildAdminProductPayload({
         title: pTitle,
         sku: pSku,
         categorySlug: pCategory,
-        price: Number(pPrice),
-        mrp: Number(pMrp),
+        price: pPrice,
+        mrp: pMrp,
         fabric: pFabric,
-        shortDescription: pShortDesc || pTitle,
-        description: pDesc || pShortDesc || pTitle,
-        images: pImage
-          .split(",")
-          .map((s) => s.trim())
-          .filter(Boolean),
-        sizes: pSizes
-          .split(",")
-          .map((s) => s.trim())
-          .filter(Boolean),
+        fabricDetails: pFabricDetails,
+        careInstructions: pCareInstructions,
+        shortDescription: pShortDesc,
+        description: pDesc,
+        imagesText: pImage,
+        sizesText: pSizes,
         sizeChartType: pSizeChartType,
-        variants: [
-          {
-            colorName: pColor || "Default",
-            colorHex: pColorHex || "#6B1D2F",
-            skuSuffix: "STD",
-            stock: Number(pStock),
-          },
-          ...pExtraVariants,
-        ],
-        stock: Number(pStock),
-        tags: [pCategory, pFabric.toLowerCase()],
+        primaryColor: pColor,
+        primaryColorHex: pColorHex,
+        extraVariants: pExtraVariants,
+        stock: pStock,
         isFeatured: pFeatured,
         isNewArrival: pNew,
         isBestSeller: pBest,
         isActive: pActive,
-        wholesaleMoqMeters: Math.max(8, Math.min(50, Number(pWholesaleMoq) || 8)),
-        wholesaleRatePerMeter: pWholesaleRate ? Number(pWholesaleRate) : undefined,
-      };
+        wholesaleMoqMeters: pWholesaleMoq,
+        wholesaleRatePerMeter: pWholesaleRate,
+      });
 
       const url = editingId ? `/api/products/${editingId}` : "/api/products";
       const method = editingId ? "PATCH" : "POST";
@@ -291,24 +332,36 @@ export default function AdminDashboardPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      const json = await res.json();
+      const json = await res.json().catch(() => ({}));
       if (!res.ok) {
-        showToast(json.error || "Unable to save product", "error");
+        showToast(json.error || "Unable to save product", "error", { id: toastId });
       } else {
-        showToast(editingId ? "Product updated!" : "Product created!");
+        showToast(editingId ? "Product updated!" : "Product created!", "success", {
+          id: toastId,
+        });
         resetProductForm();
         fetchOverview();
       }
+    } catch {
+      showToast("Network error while saving product", "error", { id: toastId });
     } finally {
       setSavingProduct(false);
     }
   };
 
   const handleArchiveProduct = async (id: string) => {
-    const res = await fetch(`/api/products/${id}`, { method: "DELETE" });
-    if (res.ok) {
-      showToast("Product archived");
-      fetchOverview();
+    const toastId = showToast("Archiving product...", "pending");
+    try {
+      const res = await fetch(`/api/products/${id}`, { method: "DELETE" });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok) {
+        showToast("Product archived", "success", { id: toastId });
+        fetchOverview();
+      } else {
+        showToast(json.error || "Failed to archive product", "error", { id: toastId });
+      }
+    } catch {
+      showToast("Network error archiving product", "error", { id: toastId });
     }
   };
 
@@ -318,132 +371,208 @@ export default function AdminDashboardPage() {
     trackingNumber: string,
     trackingUrl: string
   ) => {
-    const res = await fetch("/api/admin/orders", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ orderId, orderStatus, trackingNumber, trackingUrl }),
-    });
-    if (res.ok) {
-      showToast("Order updated");
-      fetchOverview();
-    } else {
-      showToast("Failed to update order", "error");
+    const toastId = showToast("Updating order status...", "pending");
+    try {
+      const res = await fetch("/api/admin/orders", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderId, orderStatus, trackingNumber, trackingUrl }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok) {
+        showToast("Order updated", "success", { id: toastId });
+        fetchOverview();
+      } else {
+        showToast(json.error || "Failed to update order", "error", { id: toastId });
+      }
+    } catch {
+      showToast("Network error updating order", "error", { id: toastId });
     }
   };
 
   const handleCreateCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = await fetch("/api/admin/coupons", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        code: cCode,
-        description: cDesc,
-        discountType: cType,
-        discountValue: Number(cVal),
-        minOrderAmount: Number(cMin),
-        isActive: true,
-      }),
-    });
-    if (res.ok) {
-      showToast("Coupon saved");
-      setCCode("");
-      setCDesc("");
-      fetchOverview();
+    const toastId = showToast("Saving coupon...", "pending");
+    try {
+      const res = await fetch("/api/admin/coupons", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          code: cCode,
+          description: cDesc,
+          discountType: cType,
+          discountValue: Number(cVal),
+          minOrderAmount: Number(cMin),
+          maxDiscount: cMaxDiscount ? Number(cMaxDiscount) : undefined,
+          isActive: true,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok) {
+        showToast("Coupon saved", "success", { id: toastId });
+        setCCode("");
+        setCDesc("");
+        setCMaxDiscount("");
+        fetchOverview();
+      } else {
+        showToast(json.error || "Failed to save coupon", "error", { id: toastId });
+      }
+    } catch {
+      showToast("Network error saving coupon", "error", { id: toastId });
     }
   };
 
   const handleDeleteCoupon = async (id: string) => {
-    await fetch(`/api/admin/coupons?id=${encodeURIComponent(id)}`, {
-      method: "DELETE",
-    });
-    showToast("Coupon deleted", "info");
-    fetchOverview();
+    const toastId = showToast("Deleting coupon...", "pending");
+    try {
+      const res = await fetch(`/api/admin/coupons?id=${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok) {
+        showToast("Coupon deleted", "info", { id: toastId });
+        fetchOverview();
+      } else {
+        showToast(json.error || "Failed to delete coupon", "error", { id: toastId });
+      }
+    } catch {
+      showToast("Network error deleting coupon", "error", { id: toastId });
+    }
   };
 
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!settingsForm) return;
-    const pins = codPinsText
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
-    const res = await fetch("/api/admin/settings", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...settingsForm, codAllowedPincodes: pins }),
-    });
-    if (res.ok) {
-      showToast("Store settings updated!");
-      fetchOverview();
-    } else {
-      showToast("Failed to save settings", "error");
+    const toastId = showToast("Saving store settings...", "pending");
+    try {
+      const pins = normalizeCodPincodes(codPinsText);
+      setCodPinsText(pins.join(", "));
+      const res = await fetch("/api/admin/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...settingsForm, codAllowedPincodes: pins }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok) {
+        showToast("Store settings updated!", "success", { id: toastId });
+        fetchOverview();
+      } else {
+        showToast(json.error || "Failed to save settings", "error", { id: toastId });
+      }
+    } catch {
+      showToast("Network error saving settings", "error", { id: toastId });
     }
   };
 
   const handleQueryStatus = async (id: string, status: ContactQuery["status"]) => {
-    await fetch("/api/admin/queries", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, status }),
-    });
-    showToast("Query status updated");
-    fetchOverview();
+    const toastId = showToast("Updating query status...", "pending");
+    try {
+      const res = await fetch("/api/admin/queries", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, status }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok) {
+        showToast("Query status updated", "success", { id: toastId });
+        fetchOverview();
+      } else {
+        showToast(json.error || "Failed to update query", "error", { id: toastId });
+      }
+    } catch {
+      showToast("Network error updating query", "error", { id: toastId });
+    }
   };
 
   const handleCreateBanner = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = await fetch("/api/admin/banners", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        title: bTitle,
-        subtitle: bSubtitle,
-        ctaText: bCtaText,
-        ctaLink: bCtaLink,
-        placement: bPlacement,
-        isActive: true,
-      }),
-    });
-    if (res.ok) {
-      showToast("Banner saved");
-      setBTitle("");
-      setBSubtitle("");
-      fetchOverview();
+    const toastId = showToast("Saving banner...", "pending");
+    try {
+      const res = await fetch("/api/admin/banners", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: bTitle,
+          subtitle: bSubtitle,
+          ctaText: bCtaText,
+          ctaLink: bCtaLink,
+          imageUrl: bImageUrl || "/images/hero-banner.jpg",
+          placement: bPlacement,
+          isActive: true,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok) {
+        showToast("Banner saved", "success", { id: toastId });
+        setBTitle("");
+        setBSubtitle("");
+        setBImageUrl("/images/hero-banner.jpg");
+        fetchOverview();
+      } else {
+        showToast(json.error || "Failed to save banner", "error", { id: toastId });
+      }
+    } catch {
+      showToast("Network error saving banner", "error", { id: toastId });
     }
   };
 
   const handleDeleteBanner = async (id: string) => {
-    await fetch(`/api/admin/banners?id=${encodeURIComponent(id)}`, {
-      method: "DELETE",
-    });
-    showToast("Banner deleted", "info");
-    fetchOverview();
+    const toastId = showToast("Deleting banner...", "pending");
+    try {
+      const res = await fetch(`/api/admin/banners?id=${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok) {
+        showToast("Banner deleted", "info", { id: toastId });
+        fetchOverview();
+      } else {
+        showToast(json.error || "Failed to delete banner", "error", { id: toastId });
+      }
+    } catch {
+      showToast("Network error deleting banner", "error", { id: toastId });
+    }
   };
 
   const handleModerateReview = async (id: string, isApproved: boolean) => {
-    const res = await fetch("/api/admin/reviews", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, isApproved }),
-    });
-    if (res.ok) {
-      showToast(isApproved ? "Review approved & published" : "Review hidden");
-      fetchOverview();
-    } else {
-      showToast("Failed to update review", "error");
+    const toastId = showToast("Updating review visibility...", "pending");
+    try {
+      const res = await fetch("/api/admin/reviews", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, isApproved }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok) {
+        showToast(
+          isApproved ? "Review approved & published" : "Review hidden",
+          "success",
+          { id: toastId }
+        );
+        fetchOverview();
+      } else {
+        showToast(json.error || "Failed to update review", "error", { id: toastId });
+      }
+    } catch {
+      showToast("Network error updating review", "error", { id: toastId });
     }
   };
 
   const handleDeleteReview = async (id: string) => {
-    const res = await fetch(`/api/admin/reviews?id=${encodeURIComponent(id)}`, {
-      method: "DELETE",
-    });
-    if (res.ok) {
-      showToast("Review deleted", "info");
-      fetchOverview();
-    } else {
-      showToast("Failed to delete review", "error");
+    const toastId = showToast("Deleting review...", "pending");
+    try {
+      const res = await fetch(`/api/admin/reviews?id=${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok) {
+        showToast("Review deleted", "info", { id: toastId });
+        fetchOverview();
+      } else {
+        showToast(json.error || "Failed to delete review", "error", { id: toastId });
+      }
+    } catch {
+      showToast("Network error deleting review", "error", { id: toastId });
     }
   };
 
@@ -453,42 +582,68 @@ export default function AdminDashboardPage() {
     quotedTotal: string,
     adminNotes: string
   ) => {
-    const res = await fetch("/api/admin/wholesale", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        id,
-        status,
-        quotedTotal: quotedTotal ? Number(quotedTotal) : undefined,
-        adminNotes,
-      }),
-    });
-    if (res.ok) {
-      showToast("Wholesale inquiry updated");
-      fetchOverview();
-    } else {
-      showToast("Failed to update wholesale inquiry", "error");
+    const toastId = showToast("Updating wholesale quote...", "pending");
+    try {
+      const res = await fetch("/api/admin/wholesale", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id,
+          status,
+          quotedTotal: quotedTotal ? Number(quotedTotal) : undefined,
+          adminNotes,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok) {
+        showToast("Wholesale inquiry updated", "success", { id: toastId });
+        fetchOverview();
+      } else {
+        showToast(json.error || "Failed to update wholesale inquiry", "error", {
+          id: toastId,
+        });
+      }
+    } catch {
+      showToast("Network error updating wholesale inquiry", "error", { id: toastId });
     }
   };
 
   const handleDeleteWholesale = async (id: string) => {
-    const res = await fetch(`/api/admin/wholesale?id=${encodeURIComponent(id)}`, {
-      method: "DELETE",
-    });
-    if (res.ok) {
-      showToast("Wholesale inquiry removed", "info");
-      fetchOverview();
+    const toastId = showToast("Removing wholesale inquiry...", "pending");
+    try {
+      const res = await fetch(`/api/admin/wholesale?id=${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok) {
+        showToast("Wholesale inquiry removed", "info", { id: toastId });
+        fetchOverview();
+      } else {
+        showToast(json.error || "Failed to remove wholesale inquiry", "error", {
+          id: toastId,
+        });
+      }
+    } catch {
+      showToast("Network error removing wholesale inquiry", "error", { id: toastId });
     }
   };
 
   const handleRemoveSubscriber = async (contact: string) => {
-    const res = await fetch(
-      `/api/admin/newsletter?contact=${encodeURIComponent(contact)}`,
-      { method: "DELETE" }
-    );
-    if (res.ok) {
-      showToast("Subscriber removed", "info");
-      fetchOverview();
+    const toastId = showToast("Removing subscriber...", "pending");
+    try {
+      const res = await fetch(
+        `/api/admin/newsletter?contact=${encodeURIComponent(contact)}`,
+        { method: "DELETE" }
+      );
+      const json = await res.json().catch(() => ({}));
+      if (res.ok) {
+        showToast("Subscriber removed", "info", { id: toastId });
+        fetchOverview();
+      } else {
+        showToast(json.error || "Failed to remove subscriber", "error", { id: toastId });
+      }
+    } catch {
+      showToast("Network error removing subscriber", "error", { id: toastId });
     }
   };
 
@@ -928,19 +1083,20 @@ export default function AdminDashboardPage() {
             </select>
 
             <div className="space-y-1.5">
-              <label className="text-[11px] font-bold">Product Image URLs (comma-separated) or Upload</label>
+              <label className="text-[11px] font-bold">Product Image URLs (comma-separated) or Upload (Max 4 MB)</label>
               <div className="flex gap-2">
                 <input
                   required
                   value={pImage}
                   onChange={(e) => setPImage(e.target.value)}
-                  className="h-10 flex-1 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-xs dark:border-ink-700 dark:bg-[#292320]"
+                  className="h-10 flex-1 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-base sm:text-xs dark:border-ink-700 dark:bg-[#292320]"
                 />
                 <label className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-ivory-200 px-3 text-xs font-bold hover:bg-ivory-300 dark:bg-[#292320]">
                   <Upload className="h-3.5 w-3.5" />
-                  {uploadingImg ? "..." : "Upload"}
+                  {uploadingImg ? "Uploading..." : "Upload"}
                   <input
                     type="file"
+                    disabled={uploadingImg}
                     accept="image/jpeg,image/png,image/webp"
                     onChange={handleImageUpload}
                     className="hidden"
@@ -954,16 +1110,31 @@ export default function AdminDashboardPage() {
               value={pShortDesc}
               onChange={(e) => setPShortDesc(e.target.value)}
               placeholder="Short 1-line summary"
-              className="h-10 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm dark:border-ink-700 dark:bg-[#292320]"
+              className="h-10 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-base sm:text-sm dark:border-ink-700 dark:bg-[#292320]"
             />
 
             <textarea
               rows={3}
               value={pDesc}
               onChange={(e) => setPDesc(e.target.value)}
-              placeholder="Full description & fabric details"
-              className="w-full rounded-xl border border-ivory-300 bg-ivory-50 p-3 text-sm dark:border-ink-700 dark:bg-[#292320]"
+              placeholder="Full product description"
+              className="w-full rounded-xl border border-ivory-300 bg-ivory-50 p-3 text-base sm:text-sm dark:border-ink-700 dark:bg-[#292320]"
             />
+
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <input
+                value={pFabricDetails}
+                onChange={(e) => setPFabricDetails(e.target.value)}
+                placeholder="Fabric specs / GSM / weave details"
+                className="h-10 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-base sm:text-xs dark:border-ink-700 dark:bg-[#292320]"
+              />
+              <input
+                value={pCareInstructions}
+                onChange={(e) => setPCareInstructions(e.target.value)}
+                placeholder="Care instructions (e.g. Cold wash)"
+                className="h-10 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-base sm:text-xs dark:border-ink-700 dark:bg-[#292320]"
+              />
+            </div>
 
             <div className="flex flex-wrap gap-4 text-xs font-semibold">
               <label className="inline-flex items-center gap-1.5">
@@ -1137,13 +1308,13 @@ export default function AdminDashboardPage() {
               placeholder="Description"
               className="h-10 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm dark:border-ink-700 dark:bg-[#292320]"
             />
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               <select
                 value={cType}
                 onChange={(e) =>
                   setCType(e.target.value as "percentage" | "flat")
                 }
-                className="h-10 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm dark:border-ink-700 dark:bg-[#292320]"
+                className="h-10 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-base sm:text-sm dark:border-ink-700 dark:bg-[#292320]"
               >
                 <option value="percentage">% Off</option>
                 <option value="flat">Flat ₹</option>
@@ -1153,14 +1324,22 @@ export default function AdminDashboardPage() {
                 value={cVal}
                 onChange={(e) => setCVal(e.target.value)}
                 placeholder="Value"
-                className="h-10 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm dark:border-ink-700 dark:bg-[#292320]"
+                className="h-10 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-base sm:text-sm dark:border-ink-700 dark:bg-[#292320]"
               />
               <input
                 type="number"
                 value={cMin}
                 onChange={(e) => setCMin(e.target.value)}
                 placeholder="Min Order"
-                className="h-10 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm dark:border-ink-700 dark:bg-[#292320]"
+                className="h-10 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-base sm:text-sm dark:border-ink-700 dark:bg-[#292320]"
+              />
+              <input
+                type="number"
+                value={cMaxDiscount}
+                onChange={(e) => setCMaxDiscount(e.target.value)}
+                placeholder="Max Cap ₹"
+                disabled={cType === "flat"}
+                className="h-10 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-base sm:text-sm disabled:opacity-50 dark:border-ink-700 dark:bg-[#292320]"
               />
             </div>
             <button
@@ -1182,7 +1361,8 @@ export default function AdminDashboardPage() {
                     {cpn.code}
                   </p>
                   <p className="text-xs text-ink-600 dark:text-ink-300">
-                    {cpn.description} (Min: {formatINR(cpn.minOrderAmount)})
+                    {cpn.description} (Min: {formatINR(cpn.minOrderAmount)}
+                    {cpn.maxDiscount ? `, Max Cap: ${formatINR(cpn.maxDiscount)}` : ""})
                   </p>
                 </div>
                 <button
@@ -1212,33 +1392,52 @@ export default function AdminDashboardPage() {
               value={bTitle}
               onChange={(e) => setBTitle(e.target.value)}
               placeholder="Banner Title"
-              className="h-10 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm dark:border-ink-700 dark:bg-[#292320]"
+              className="h-10 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-base sm:text-sm dark:border-ink-700 dark:bg-[#292320]"
             />
             <input
               value={bSubtitle}
               onChange={(e) => setBSubtitle(e.target.value)}
               placeholder="Subtitle"
-              className="h-10 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm dark:border-ink-700 dark:bg-[#292320]"
+              className="h-10 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-base sm:text-sm dark:border-ink-700 dark:bg-[#292320]"
             />
-            <div className="grid grid-cols-3 gap-2">
+            <div className="flex gap-2">
+              <input
+                value={bImageUrl}
+                onChange={(e) => setBImageUrl(e.target.value)}
+                placeholder="Banner Image URL (e.g. /images/hero-banner.jpg)"
+                className="h-10 flex-1 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-base sm:text-xs dark:border-ink-700 dark:bg-[#292320]"
+              />
+              <label className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-ivory-200 px-3 text-xs font-bold hover:bg-ivory-300 dark:bg-[#292320]">
+                <Upload className="h-3.5 w-3.5" />
+                {uploadingBannerImg ? "Uploading..." : "Upload"}
+                <input
+                  type="file"
+                  disabled={uploadingBannerImg}
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handleBannerImageUpload}
+                  className="hidden"
+                />
+              </label>
+            </div>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               <input
                 value={bCtaText}
                 onChange={(e) => setBCtaText(e.target.value)}
                 placeholder="CTA Text"
-                className="h-10 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm dark:border-ink-700 dark:bg-[#292320]"
+                className="h-10 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-base sm:text-sm dark:border-ink-700 dark:bg-[#292320]"
               />
               <input
                 value={bCtaLink}
                 onChange={(e) => setBCtaLink(e.target.value)}
                 placeholder="/shop"
-                className="h-10 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm dark:border-ink-700 dark:bg-[#292320]"
+                className="h-10 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-base sm:text-sm dark:border-ink-700 dark:bg-[#292320]"
               />
               <select
                 value={bPlacement}
                 onChange={(e) =>
                   setBPlacement(e.target.value as Banner["placement"])
                 }
-                className="h-10 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm dark:border-ink-700 dark:bg-[#292320]"
+                className="h-10 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-base sm:text-sm dark:border-ink-700 dark:bg-[#292320]"
               >
                 <option value="hero">Hero</option>
                 <option value="festival">Festival</option>
@@ -1301,22 +1500,38 @@ export default function AdminDashboardPage() {
                     freeShippingThreshold: Number(e.target.value),
                   })
                 }
-                className="mt-1 h-10 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm dark:border-ink-700 dark:bg-[#292320]"
+                className="mt-1 h-10 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-base sm:text-sm dark:border-ink-700 dark:bg-[#292320]"
               />
             </div>
-            <div>
-              <label className="text-xs font-bold">Standard Shipping Fee Below Threshold (₹)</label>
-              <input
-                type="number"
-                value={settingsForm.standardShippingFee}
-                onChange={(e) =>
-                  setSettingsForm({
-                    ...settingsForm,
-                    standardShippingFee: Number(e.target.value),
-                  })
-                }
-                className="mt-1 h-10 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm dark:border-ink-700 dark:bg-[#292320]"
-              />
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className="text-xs font-bold">Standard Shipping Fee (₹)</label>
+                <input
+                  type="number"
+                  value={settingsForm.standardShippingFee}
+                  onChange={(e) =>
+                    setSettingsForm({
+                      ...settingsForm,
+                      standardShippingFee: Number(e.target.value),
+                    })
+                  }
+                  className="mt-1 h-10 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-base sm:text-sm dark:border-ink-700 dark:bg-[#292320]"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-bold">COD Handling Fee (₹)</label>
+                <input
+                  type="number"
+                  value={settingsForm.codFee}
+                  onChange={(e) =>
+                    setSettingsForm({
+                      ...settingsForm,
+                      codFee: Number(e.target.value),
+                    })
+                  }
+                  className="mt-1 h-10 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-base sm:text-sm dark:border-ink-700 dark:bg-[#292320]"
+                />
+              </div>
             </div>
             <label className="inline-flex items-center gap-2 text-sm font-semibold">
               <input
@@ -1334,7 +1549,7 @@ export default function AdminDashboardPage() {
                 rows={2}
                 value={codPinsText}
                 onChange={(e) => setCodPinsText(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-ivory-300 bg-ivory-50 p-3 font-mono text-xs dark:border-ink-700 dark:bg-[#292320]"
+                className="mt-1 w-full rounded-xl border border-ivory-300 bg-ivory-50 p-3 font-mono text-base sm:text-xs dark:border-ink-700 dark:bg-[#292320]"
               />
             </div>
           </div>
@@ -1348,7 +1563,7 @@ export default function AdminDashboardPage() {
                 onChange={(e) =>
                   setSettingsForm({ ...settingsForm, announcementText: e.target.value })
                 }
-                className="mt-1 h-10 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm dark:border-ink-700 dark:bg-[#292320]"
+                className="mt-1 h-10 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-base sm:text-sm dark:border-ink-700 dark:bg-[#292320]"
               />
             </div>
             <div>
@@ -1358,17 +1573,52 @@ export default function AdminDashboardPage() {
                 onChange={(e) =>
                   setSettingsForm({ ...settingsForm, heroTitle: e.target.value })
                 }
-                className="mt-1 h-10 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm dark:border-ink-700 dark:bg-[#292320]"
+                className="mt-1 h-10 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-base sm:text-sm dark:border-ink-700 dark:bg-[#292320]"
               />
             </div>
             <div>
-              <label className="text-xs font-bold">Offer Banner Title</label>
+              <label className="text-xs font-bold">Hero Subtitle</label>
               <input
-                value={settingsForm.promoBannerTitle}
+                value={settingsForm.heroSubtitle}
                 onChange={(e) =>
-                  setSettingsForm({ ...settingsForm, promoBannerTitle: e.target.value })
+                  setSettingsForm({ ...settingsForm, heroSubtitle: e.target.value })
                 }
-                className="mt-1 h-10 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-sm dark:border-ink-700 dark:bg-[#292320]"
+                className="mt-1 h-10 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-base sm:text-sm dark:border-ink-700 dark:bg-[#292320]"
+              />
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className="text-xs font-bold">Offer Banner Title</label>
+                <input
+                  value={settingsForm.promoBannerTitle}
+                  onChange={(e) =>
+                    setSettingsForm({ ...settingsForm, promoBannerTitle: e.target.value })
+                  }
+                  className="mt-1 h-10 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-base sm:text-sm dark:border-ink-700 dark:bg-[#292320]"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-bold">Offer Promo Code</label>
+                <input
+                  value={settingsForm.promoBannerCode}
+                  onChange={(e) =>
+                    setSettingsForm({
+                      ...settingsForm,
+                      promoBannerCode: e.target.value.toUpperCase(),
+                    })
+                  }
+                  className="mt-1 h-10 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 font-mono text-base uppercase sm:text-sm dark:border-ink-700 dark:bg-[#292320]"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="text-xs font-bold">Offer Banner Subtitle</label>
+              <input
+                value={settingsForm.promoBannerSubtitle}
+                onChange={(e) =>
+                  setSettingsForm({ ...settingsForm, promoBannerSubtitle: e.target.value })
+                }
+                className="mt-1 h-10 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-base sm:text-sm dark:border-ink-700 dark:bg-[#292320]"
               />
             </div>
             <label className="inline-flex items-center gap-2 text-sm font-semibold">

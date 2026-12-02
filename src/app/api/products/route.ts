@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { formatDbWriteError } from "@/lib/admin-helpers";
 import { db } from "@/lib/db";
 import { revalidateStorefront } from "@/lib/revalidate";
 import { getCurrentSession, sanitizeSlug, sanitizeText } from "@/lib/security";
@@ -60,7 +61,8 @@ export async function POST(request: Request) {
 
     revalidateStorefront(saved.slug);
     return NextResponse.json({ product: saved }, { status: 201 });
-  } catch {
-    return NextResponse.json({ error: "Failed to save product" }, { status: 500 });
+  } catch (err) {
+    const formatted = formatDbWriteError(err, "Failed to save product");
+    return NextResponse.json({ error: formatted.message }, { status: formatted.status });
   }
 }

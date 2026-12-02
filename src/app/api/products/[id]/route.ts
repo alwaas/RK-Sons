@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { formatDbWriteError } from "@/lib/admin-helpers";
 import { db } from "@/lib/db";
 import { revalidateStorefront } from "@/lib/revalidate";
 import { getCurrentSession, sanitizeSlug, sanitizeText } from "@/lib/security";
@@ -21,7 +22,15 @@ export async function PATCH(
     }
 
     const body = await request.json();
-    const merged = { ...existing, ...body };
+    const sanitizedBody = {
+      ...body,
+      titleHi: body.titleHi ?? undefined,
+      wholesaleRatePerMeter:
+        body.wholesaleRatePerMeter === null || body.wholesaleRatePerMeter === ""
+          ? undefined
+          : body.wholesaleRatePerMeter,
+    };
+    const merged = { ...existing, ...sanitizedBody };
     const parsed = productInputSchema.safeParse(merged);
     if (!parsed.success) {
       return NextResponse.json(
@@ -58,14 +67,14 @@ export async function PATCH(
       deliveryDaysMin: existing.deliveryDaysMin,
       deliveryDaysMax: existing.deliveryDaysMax,
       wholesaleMoqMeters: d.wholesaleMoqMeters ?? existing.wholesaleMoqMeters ?? 8,
-      wholesaleRatePerMeter:
-        d.wholesaleRatePerMeter ?? existing.wholesaleRatePerMeter,
+      wholesaleRatePerMeter: d.wholesaleRatePerMeter,
     });
 
     revalidateStorefront(updated.slug);
     return NextResponse.json({ product: updated });
-  } catch {
-    return NextResponse.json({ error: "Failed to update product" }, { status: 500 });
+  } catch (err) {
+    const formatted = formatDbWriteError(err, "Failed to update product");
+    return NextResponse.json({ error: formatted.message }, { status: formatted.status });
   }
 }
 
@@ -78,14 +87,18 @@ export async function DELETE(
     return NextResponse.json({ error: "Admin access required" }, { status: 403 });
   }
 
-  const { id } = await context.params;
-  const { searchParams } = new URL(request.url);
-  const hardDelete = searchParams.get("hard") === "true";
+  try {
+    const { id } = await context.params;
+    const { searchParams } = new URL(request.url);
+    const hardDelete = searchParams.get("hard") === "true";
 
-  const ok = await db.deleteOrArchiveProduct(id, !hardDelete);
-  if (!ok) {
-    return NextResponse.json({ error: "Product not found" }, { status: 404 });
+    const ok = await db.deleteOrArchiveProduct(id, !hardDelete);
+    if (!ok) {
+      return NextResponse.json({ error: "Product not found" }, { status: 404 });
+    }
+    revalidateStorefront();
+    return NextResponse.json({ ok: true });
+  } catch {
+    return NextResponse.json({ error: "Failed to remove product" }, { status: 500 });
   }
-  revalidateStorefront();
-  return NextResponse.json({ ok: true });
 }

@@ -295,7 +295,7 @@ export const db = {
     if (isSupabaseConfigured()) {
       const sb = getSupabaseAdmin();
       if (sb) {
-        await sb.from("products").upsert({
+        const { error } = await sb.from("products").upsert({
           id: product.id,
           title: product.title,
           title_hi: product.titleHi || null,
@@ -326,6 +326,9 @@ export const db = {
           wholesale_moq_meters: product.wholesaleMoqMeters ?? 8,
           wholesale_rate_per_meter: product.wholesaleRatePerMeter ?? null,
         });
+        if (error) {
+          throw new Error(error.message);
+        }
         return product;
       }
     }
@@ -347,11 +350,22 @@ export const db = {
       const sb = getSupabaseAdmin();
       if (sb) {
         if (archiveOnly) {
-          await sb.from("products").update({ is_active: false }).eq("id", id);
+          const { data, error } = await sb
+            .from("products")
+            .update({ is_active: false })
+            .eq("id", id)
+            .select("id");
+          if (error) throw new Error(error.message);
+          return Boolean(data && data.length > 0);
         } else {
-          await sb.from("products").delete().eq("id", id);
+          const { data, error } = await sb
+            .from("products")
+            .delete()
+            .eq("id", id)
+            .select("id");
+          if (error) throw new Error(error.message);
+          return Boolean(data && data.length > 0);
         }
-        return true;
       }
     }
     return mutateLocalStore((store) => {
@@ -379,12 +393,16 @@ export const db = {
   },
 
   async updateSettings(patch: Partial<StoreSettings>): Promise<StoreSettings> {
+    const cleanPatch = Object.fromEntries(
+      Object.entries(patch).filter(([, v]) => v !== undefined)
+    ) as Partial<StoreSettings>;
+
     if (isSupabaseConfigured()) {
       const sb = getSupabaseAdmin();
       if (sb) {
         const current = await this.getSettings();
-        const merged = { ...current, ...patch };
-        await sb.from("store_settings").upsert({
+        const merged = { ...current, ...cleanPatch };
+        const { error } = await sb.from("store_settings").upsert({
           id: "default",
           brand_name: merged.brandName,
           tagline: merged.tagline,
@@ -412,14 +430,12 @@ export const db = {
           promo_banner_code: merged.promoBannerCode,
           promo_banner_active: merged.promoBannerActive,
         });
+        if (error) throw new Error(error.message);
         return merged;
       }
     }
 
     return mutateLocalStore((store) => {
-      const cleanPatch = Object.fromEntries(
-        Object.entries(patch).filter(([, v]) => v !== undefined)
-      ) as Partial<StoreSettings>;
       store.settings = { ...store.settings, ...cleanPatch };
       return store.settings;
     });
@@ -458,7 +474,7 @@ export const db = {
     if (isSupabaseConfigured()) {
       const sb = getSupabaseAdmin();
       if (sb) {
-        await sb.from("coupons").upsert({
+        const { error } = await sb.from("coupons").upsert({
           id: coupon.id,
           code: coupon.code,
           description: coupon.description,
@@ -469,6 +485,7 @@ export const db = {
           is_active: coupon.isActive,
           expires_at: coupon.expiresAt || null,
         });
+        if (error) throw new Error(error.message);
         return coupon;
       }
     }
@@ -484,7 +501,8 @@ export const db = {
     if (isSupabaseConfigured()) {
       const sb = getSupabaseAdmin();
       if (sb) {
-        await sb.from("coupons").delete().eq("id", id);
+        const { error } = await sb.from("coupons").delete().eq("id", id);
+        if (error) throw new Error(error.message);
         return;
       }
     }
@@ -523,7 +541,7 @@ export const db = {
     if (isSupabaseConfigured()) {
       const sb = getSupabaseAdmin();
       if (sb) {
-        await sb.from("banners").upsert({
+        const { error } = await sb.from("banners").upsert({
           id: banner.id,
           title: banner.title,
           subtitle: banner.subtitle,
@@ -534,6 +552,7 @@ export const db = {
           is_active: banner.isActive,
           sort_order: banner.sortOrder,
         });
+        if (error) throw new Error(error.message);
         return banner;
       }
     }
@@ -549,7 +568,8 @@ export const db = {
     if (isSupabaseConfigured()) {
       const sb = getSupabaseAdmin();
       if (sb) {
-        await sb.from("banners").delete().eq("id", id);
+        const { error } = await sb.from("banners").delete().eq("id", id);
+        if (error) throw new Error(error.message);
         return;
       }
     }
@@ -655,7 +675,7 @@ export const db = {
     if (isSupabaseConfigured()) {
       const sb = getSupabaseAdmin();
       if (sb) {
-        await sb.from("orders").insert({
+        const { error: orderErr } = await sb.from("orders").insert({
           id: order.id,
           order_number: order.orderNumber,
           user_id: order.userId || null,
@@ -678,15 +698,17 @@ export const db = {
           idempotency_key: order.idempotencyKey || null,
           stock_restored: false,
         });
+        if (orderErr) throw new Error(orderErr.message);
 
         for (const item of order.items) {
           const prod = await this.getProductById(item.productId);
           if (prod) {
             const adj = applyStockAdjustment(prod, item.color, -item.quantity);
-            await sb
+            const { error: stockErr } = await sb
               .from("products")
               .update({ stock: adj.stock, variants: adj.variants })
               .eq("id", prod.id);
+            if (stockErr) throw new Error(stockErr.message);
           }
         }
         return order;
@@ -754,22 +776,24 @@ export const db = {
           updatePayload.razorpay_payment_id = patch.razorpayPaymentId;
         if (restore) updatePayload.stock_restored = true;
 
-        const { data } = await sb
+        const { data, error } = await sb
           .from("orders")
           .update(updatePayload)
           .eq("id", existing.id)
           .select("*")
-          .single();
+          .maybeSingle();
+        if (error) throw new Error(error.message);
 
         if (restore) {
           for (const item of existing.items) {
             const prod = await this.getProductById(item.productId);
             if (prod) {
               const adj = applyStockAdjustment(prod, item.color, item.quantity);
-              await sb
+              const { error: stockErr } = await sb
                 .from("products")
                 .update({ stock: adj.stock, variants: adj.variants })
                 .eq("id", prod.id);
+              if (stockErr) throw new Error(stockErr.message);
             }
           }
         }
@@ -882,12 +906,13 @@ export const db = {
     if (isSupabaseConfigured()) {
       const sb = getSupabaseAdmin();
       if (sb) {
-        const { data } = await sb
+        const { data, error } = await sb
           .from("contact_queries")
           .update({ status })
           .eq("id", id)
           .select("*")
-          .single();
+          .maybeSingle();
+        if (error) throw new Error(error.message);
         if (data) {
           return {
             id: data.id,
@@ -901,6 +926,7 @@ export const db = {
             createdAt: data.created_at,
           };
         }
+        return null;
       }
     }
     return mutateLocalStore((store) => {
@@ -949,7 +975,11 @@ export const db = {
     if (isSupabaseConfigured()) {
       const sb = getSupabaseAdmin();
       if (sb) {
-        await sb.from("newsletter_subscribers").delete().eq("contact", clean);
+        const { error } = await sb
+          .from("newsletter_subscribers")
+          .delete()
+          .eq("contact", clean);
+        if (error) throw new Error(error.message);
         return;
       }
     }
@@ -1496,12 +1526,13 @@ export const db = {
     if (isSupabaseConfigured()) {
       const sb = getSupabaseAdmin();
       if (sb) {
-        const { data } = await sb
+        const { data, error } = await sb
           .from("product_reviews")
           .update({ is_approved: isApproved })
           .eq("id", id)
           .select("*")
-          .single();
+          .maybeSingle();
+        if (error) throw new Error(error.message);
         if (data) {
           return {
             id: data.id,
@@ -1516,6 +1547,7 @@ export const db = {
             createdAt: data.created_at,
           };
         }
+        return null;
       }
     }
     return mutateLocalStore((store) => {
@@ -1530,7 +1562,8 @@ export const db = {
     if (isSupabaseConfigured()) {
       const sb = getSupabaseAdmin();
       if (sb) {
-        await sb.from("product_reviews").delete().eq("id", id);
+        const { error } = await sb.from("product_reviews").delete().eq("id", id);
+        if (error) throw new Error(error.message);
         return;
       }
     }
@@ -1631,12 +1664,13 @@ export const db = {
         if (patch.status) payload.status = patch.status;
         if (patch.quotedTotal !== undefined) payload.quoted_total = patch.quotedTotal;
         if (patch.adminNotes !== undefined) payload.admin_notes = patch.adminNotes;
-        const { data } = await sb
+        const { data, error } = await sb
           .from("wholesale_inquiries")
           .update(payload)
           .eq("id", id)
           .select("*")
-          .single();
+          .maybeSingle();
+        if (error) throw new Error(error.message);
         return data ? mapWholesaleRow(data) : null;
       }
     }
@@ -1655,7 +1689,11 @@ export const db = {
     if (isSupabaseConfigured()) {
       const sb = getSupabaseAdmin();
       if (sb) {
-        await sb.from("wholesale_inquiries").delete().eq("id", id);
+        const { error } = await sb
+          .from("wholesale_inquiries")
+          .delete()
+          .eq("id", id);
+        if (error) throw new Error(error.message);
         return;
       }
     }
