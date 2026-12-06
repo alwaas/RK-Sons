@@ -1,23 +1,13 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { checkRateLimit, getClientIp, getCurrentSession } from "@/lib/security";
+import { inferCourierName, inferCourierTrackingUrl } from "@/lib/tracking";
 import type { Order } from "@/types/store";
 
 function buildCourierMeta(order: Order) {
-  const tn = (order.trackingNumber || "").toUpperCase();
-  const courierName = tn.startsWith("TANDA")
-    ? "R K & Sons Tanda Local Delivery"
-    : tn.startsWith("DLV")
-      ? "Delhivery Surface Parcel"
-      : tn.startsWith("BD")
-        ? "Blue Dart Express"
-        : tn.startsWith("VRL") || tn.startsWith("TCI")
-          ? "VRL / TCI Bilty Transport"
-          : tn
-            ? "Assigned Courier Partner"
-            : order.paymentMethod === "cod"
-              ? "Tanda Local Courier Dispatch"
-              : "Pan-India Express Parcel";
+  const tn = order.trackingNumber || "";
+  const courierName = inferCourierName(tn, order.paymentMethod);
+  const trackingUrl = order.trackingUrl || inferCourierTrackingUrl(tn) || undefined;
 
   const statusDetail: Record<Order["orderStatus"], string> = {
     pending: "Order received — awaiting payment verification / store packing.",
@@ -32,6 +22,7 @@ function buildCourierMeta(order: Order) {
 
   return {
     courierName,
+    trackingUrl,
     statusMessage: statusDetail[order.orderStatus] || "Processing at store.",
     lastUpdatedAt: order.updatedAt || order.createdAt,
   };

@@ -1,6 +1,18 @@
 import crypto from "node:crypto";
-import { SEED_CATEGORIES, SEED_REVIEWS } from "@/data/seed";
+import {
+  SEED_BANNERS,
+  SEED_CATEGORIES,
+  SEED_COUPONS,
+  SEED_PRODUCTS,
+  SEED_REVIEWS,
+} from "@/data/seed";
 import { hashPassword, sanitizeSlug, verifyPassword } from "@/lib/security";
+import {
+  applyOrderStockReservation,
+  applyStockAdjustment,
+  canFulfillStockLine,
+  InsufficientStockError,
+} from "@/lib/stock";
 import type {
   Banner,
   CartItem,
@@ -153,20 +165,6 @@ function mapSettingsRow(s: any): StoreSettings {
   };
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
-
-function applyStockAdjustment(
-  product: Product,
-  color: string,
-  delta: number
-): Product {
-  const nextStock = Math.max(0, product.stock + delta);
-  const nextVariants = product.variants.map((v) =>
-    v.colorName === color
-      ? { ...v, stock: Math.max(0, v.stock + delta) }
-      : v
-  );
-  return { ...product, stock: nextStock, variants: nextVariants };
-}
 
 export const db = {
   async getCategories(): Promise<Category[]> {
@@ -675,6 +673,68 @@ export const db = {
     if (isSupabaseConfigured()) {
       const sb = getSupabaseAdmin();
       if (sb) {
+        const reserved: { productId: string; color: string; quantity: number }[] = [];
+
+        const rollbackReserved = async () => {
+          for (const r of reserved.reverse()) {
+            for (let attempt = 0; attempt < 3; attempt++) {
+              const latest = await this.getProductById(r.productId);
+              if (!latest) break;
+              const restored = applyStockAdjustment(latest, r.color, r.quantity);
+              const { data: casOk } = await sb
+                .from("products")
+                .update({ stock: restored.stock, variants: restored.variants })
+                .eq("id", latest.id)
+                .eq("stock", latest.stock)
+                .select("id");
+              if (casOk && casOk.length > 0) break;
+            }
+          }
+        };
+
+        // Reserve stock BEFORE creating the order using optimistic Compare-And-Set retries
+        for (const item of order.items) {
+          let itemReserved = false;
+          for (let attempt = 0; attempt < 3; attempt++) {
+            const prod = await this.getProductById(item.productId);
+            if (!prod) {
+              await rollbackReserved();
+              throw new InsufficientStockError(`"${item.title}" is no longer available.`);
+            }
+            const check = canFulfillStockLine(prod, item.color, item.quantity);
+            if (!check.ok) {
+              await rollbackReserved();
+              throw new InsufficientStockError(check.reason);
+            }
+            const adj = applyStockAdjustment(prod, item.color, -item.quantity);
+            const { data: casData, error: casErr } = await sb
+              .from("products")
+              .update({ stock: adj.stock, variants: adj.variants })
+              .eq("id", prod.id)
+              .eq("stock", prod.stock)
+              .select("id");
+            if (casErr) {
+              await rollbackReserved();
+              throw new Error(casErr.message);
+            }
+            if (casData && casData.length > 0) {
+              reserved.push({
+                productId: item.productId,
+                color: item.color,
+                quantity: item.quantity,
+              });
+              itemReserved = true;
+              break;
+            }
+          }
+          if (!itemReserved) {
+            await rollbackReserved();
+            throw new InsufficientStockError(
+              `Stock changed while checking out "${item.title}". Please refresh bag and retry.`
+            );
+          }
+        }
+
         const { error: orderErr } = await sb.from("orders").insert({
           id: order.id,
           order_number: order.orderNumber,
@@ -698,35 +758,17 @@ export const db = {
           idempotency_key: order.idempotencyKey || null,
           stock_restored: false,
         });
-        if (orderErr) throw new Error(orderErr.message);
-
-        for (const item of order.items) {
-          const prod = await this.getProductById(item.productId);
-          if (prod) {
-            const adj = applyStockAdjustment(prod, item.color, -item.quantity);
-            const { error: stockErr } = await sb
-              .from("products")
-              .update({ stock: adj.stock, variants: adj.variants })
-              .eq("id", prod.id);
-            if (stockErr) throw new Error(stockErr.message);
-          }
+        if (orderErr) {
+          await rollbackReserved();
+          throw new Error(orderErr.message);
         }
         return order;
       }
     }
 
     return mutateLocalStore((store) => {
+      store.products = applyOrderStockReservation(store.products, order.items);
       store.orders.unshift(order);
-      for (const item of order.items) {
-        const idx = store.products.findIndex((p) => p.id === item.productId);
-        if (idx >= 0) {
-          store.products[idx] = applyStockAdjustment(
-            store.products[idx],
-            item.color,
-            -item.quantity
-          );
-        }
-      }
       return order;
     });
   },
@@ -1071,6 +1113,8 @@ export const db = {
                 profile?.phone ||
                 (authData.user.user_metadata?.phone as string) ||
                 "",
+              businessName: profile?.business_name || undefined,
+              gstin: profile?.gstin || undefined,
               role: effectiveRole,
               addresses: [],
               wishlist: profile?.wishlist || [],
@@ -1280,6 +1324,8 @@ export const db = {
           email: profile.email,
           fullName: profile.full_name,
           phone: profile.phone,
+          businessName: profile.business_name || undefined,
+          gstin: profile.gstin || undefined,
           role: profile.role,
           addresses: (addresses || []).map((a) => ({
             id: a.id,
@@ -1301,6 +1347,91 @@ export const db = {
       }
     }
     return readLocalStore().users.find((u) => u.id === userId) || null;
+  },
+
+  async updateUserProfile(
+    userId: string,
+    patch: {
+      fullName: string;
+      phone: string;
+      businessName?: string;
+      gstin?: string;
+    }
+  ): Promise<UserProfile | null> {
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        const updatePayload: Record<string, unknown> = {
+          full_name: patch.fullName,
+          phone: patch.phone,
+          business_name: patch.businessName || "",
+          gstin: patch.gstin || "",
+        };
+        let { error } = await sb
+          .from("profiles")
+          .update(updatePayload)
+          .eq("id", userId);
+
+        // Fallback if optional business_name/gstin columns have not been migrated yet
+        if (error && /column|business_name|gstin/i.test(error.message)) {
+          const fallbackRes = await sb
+            .from("profiles")
+            .update({ full_name: patch.fullName, phone: patch.phone })
+            .eq("id", userId);
+          error = fallbackRes.error;
+        }
+        if (error) throw new Error(error.message);
+        return this.getUserById(userId);
+      }
+    }
+
+    return mutateLocalStore((store) => {
+      const user = store.users.find((u) => u.id === userId);
+      if (!user) return null;
+      user.fullName = patch.fullName;
+      user.phone = patch.phone;
+      user.businessName = patch.businessName || undefined;
+      user.gstin = patch.gstin || undefined;
+      return user;
+    });
+  },
+
+  async setDefaultUserAddress(
+    userId: string,
+    addressId: string
+  ): Promise<boolean> {
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        const { error: resetErr } = await sb
+          .from("addresses")
+          .update({ is_default: false })
+          .eq("user_id", userId);
+        if (resetErr) throw new Error(resetErr.message);
+        const { data, error: setErr } = await sb
+          .from("addresses")
+          .update({ is_default: true })
+          .eq("id", addressId)
+          .eq("user_id", userId)
+          .select("id");
+        if (setErr) throw new Error(setErr.message);
+        return Boolean(data && data.length > 0);
+      }
+    }
+    return mutateLocalStore((store) => {
+      const user = store.users.find((u) => u.id === userId);
+      if (!user) return false;
+      let found = false;
+      user.addresses.forEach((a) => {
+        if (a.id === addressId) {
+          a.isDefault = true;
+          found = true;
+        } else {
+          a.isDefault = false;
+        }
+      });
+      return found;
+    });
   },
 
   async resetUserPassword(email: string, newPassword: string): Promise<boolean> {
@@ -1451,6 +1582,7 @@ export const db = {
             rating: r.rating,
             title: r.title,
             comment: r.comment,
+            photos: Array.isArray(r.photos) ? r.photos : [],
             isVerifiedPurchase: Boolean(r.is_verified_purchase),
             isApproved: Boolean(r.is_approved),
             createdAt: r.created_at,
@@ -1490,6 +1622,7 @@ export const db = {
             rating: r.rating,
             title: r.title,
             comment: r.comment,
+            photos: Array.isArray(r.photos) ? r.photos : [],
             isVerifiedPurchase: Boolean(r.is_verified_purchase),
             isApproved: Boolean(r.is_approved),
             createdAt: r.created_at,
@@ -1510,7 +1643,7 @@ export const db = {
     if (isSupabaseConfigured()) {
       const sb = getSupabaseAdmin();
       if (sb) {
-        await sb.from("product_reviews").insert({
+        const row: Record<string, unknown> = {
           id: review.id,
           product_id: review.productId,
           order_number: review.orderNumber,
@@ -1518,9 +1651,17 @@ export const db = {
           rating: review.rating,
           title: review.title,
           comment: review.comment,
+          photos: review.photos || [],
           is_verified_purchase: review.isVerifiedPurchase,
           is_approved: review.isApproved,
-        });
+        };
+        let { error } = await sb.from("product_reviews").insert(row);
+        if (error && /photos/i.test(error.message)) {
+          delete row.photos;
+          const retry = await sb.from("product_reviews").insert(row);
+          error = retry.error;
+        }
+        if (error) throw new Error(error.message);
         return review;
       }
     }
@@ -1554,6 +1695,7 @@ export const db = {
             rating: data.rating,
             title: data.title,
             comment: data.comment,
+            photos: Array.isArray(data.photos) ? data.photos : [],
             isVerifiedPurchase: Boolean(data.is_verified_purchase),
             isApproved: Boolean(data.is_approved),
             createdAt: data.created_at,
@@ -1713,6 +1855,182 @@ export const db = {
       store.wholesaleInquiries = (store.wholesaleInquiries || []).filter(
         (w) => w.id !== id
       );
+    });
+  },
+
+  async syncSeedCatalog(): Promise<{
+    insertedProducts: number;
+    insertedCategories: number;
+    insertedReviews: number;
+    totalProducts: number;
+  }> {
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        const [{ data: existingCats }, { data: existingProds }, { data: existingRevs }] =
+          await Promise.all([
+            sb.from("categories").select("id"),
+            sb.from("products").select("id"),
+            sb.from("product_reviews").select("id"),
+          ]);
+
+        const existingCatIds = new Set((existingCats || []).map((c) => c.id));
+        const existingProdIds = new Set((existingProds || []).map((p) => p.id));
+        const existingRevIds = new Set((existingRevs || []).map((r) => r.id));
+
+        const missingCategories = SEED_CATEGORIES.filter(
+          (c) => !existingCatIds.has(c.id)
+        );
+        const missingProducts = SEED_PRODUCTS.filter(
+          (p) => !existingProdIds.has(p.id)
+        );
+        const missingReviews = SEED_REVIEWS.filter(
+          (r) => !existingRevIds.has(r.id)
+        );
+
+        if (missingCategories.length > 0) {
+          const { error: catErr } = await sb.from("categories").upsert(
+            missingCategories.map((c) => ({
+              id: c.id,
+              name: c.name,
+              name_hi: c.nameHi || null,
+              slug: c.slug,
+              route: c.route,
+              department: c.department,
+              description: c.description,
+              image_url: c.imageUrl,
+              sort_order: c.sortOrder,
+            })),
+            { onConflict: "id", ignoreDuplicates: true }
+          );
+          if (catErr) throw new Error(catErr.message);
+        }
+
+        if (missingProducts.length > 0) {
+          const { error: prodErr } = await sb.from("products").upsert(
+            missingProducts.map((p) => ({
+              id: p.id,
+              title: p.title,
+              title_hi: p.titleHi || null,
+              slug: p.slug,
+              sku: p.sku,
+              category_slug: p.categorySlug,
+              category_name: p.categoryName,
+              department: p.department,
+              price: p.price,
+              mrp: p.mrp,
+              fabric: p.fabric,
+              fabric_details: p.fabricDetails,
+              care_instructions: p.careInstructions,
+              short_description: p.shortDescription,
+              description: p.description,
+              images: p.images,
+              sizes: p.sizes,
+              size_chart_type: p.sizeChartType || "none",
+              variants: p.variants,
+              stock: p.stock,
+              tags: p.tags,
+              is_featured: p.isFeatured,
+              is_new_arrival: p.isNewArrival,
+              is_best_seller: p.isBestSeller,
+              is_active: p.isActive,
+              delivery_days_min: p.deliveryDaysMin,
+              delivery_days_max: p.deliveryDaysMax,
+              wholesale_moq_meters: p.wholesaleMoqMeters ?? 8,
+              wholesale_rate_per_meter: p.wholesaleRatePerMeter ?? null,
+            })),
+            { onConflict: "id", ignoreDuplicates: true }
+          );
+          if (prodErr) throw new Error(prodErr.message);
+        }
+
+        await sb.from("coupons").upsert(
+          SEED_COUPONS.map((c) => ({
+            id: c.id,
+            code: c.code,
+            description: c.description,
+            discount_type: c.discountType,
+            discount_value: c.discountValue,
+            min_order_amount: c.minOrderAmount,
+            max_discount: c.maxDiscount ?? null,
+            is_active: c.isActive,
+            expires_at: c.expiresAt || null,
+          })),
+          { onConflict: "id", ignoreDuplicates: true }
+        );
+
+        await sb.from("banners").upsert(
+          SEED_BANNERS.map((b) => ({
+            id: b.id,
+            title: b.title,
+            subtitle: b.subtitle,
+            cta_text: b.ctaText,
+            cta_link: b.ctaLink,
+            image_url: b.imageUrl,
+            placement: b.placement,
+            is_active: b.isActive,
+            sort_order: b.sortOrder,
+          })),
+          { onConflict: "id", ignoreDuplicates: true }
+        );
+
+        if (missingReviews.length > 0) {
+          await sb.from("product_reviews").upsert(
+            missingReviews.map((r) => ({
+              id: r.id,
+              product_id: r.productId,
+              order_number: r.orderNumber,
+              reviewer_name: r.reviewerName,
+              rating: r.rating,
+              title: r.title,
+              comment: r.comment,
+              photos: r.photos || [],
+              is_verified_purchase: r.isVerifiedPurchase,
+              is_approved: r.isApproved,
+              created_at: r.createdAt,
+            })),
+            { onConflict: "id", ignoreDuplicates: true }
+          );
+        }
+
+        const { count } = await sb
+          .from("products")
+          .select("id", { count: "exact", head: true });
+
+        return {
+          insertedProducts: missingProducts.length,
+          insertedCategories: missingCategories.length,
+          insertedReviews: missingReviews.length,
+          totalProducts: count ?? existingProdIds.size + missingProducts.length,
+        };
+      }
+    }
+
+    return mutateLocalStore((store) => {
+      const catIds = new Set(store.categories.map((c) => c.id));
+      const prodIds = new Set(store.products.map((p) => p.id));
+      const couponIds = new Set(store.coupons.map((c) => c.id));
+      const bannerIds = new Set(store.banners.map((b) => b.id));
+      const reviewIds = new Set(store.reviews.map((r) => r.id));
+
+      const missingCats = SEED_CATEGORIES.filter((c) => !catIds.has(c.id));
+      const missingProds = SEED_PRODUCTS.filter((p) => !prodIds.has(p.id));
+      const missingCoupons = SEED_COUPONS.filter((c) => !couponIds.has(c.id));
+      const missingBanners = SEED_BANNERS.filter((b) => !bannerIds.has(b.id));
+      const missingReviews = SEED_REVIEWS.filter((r) => !reviewIds.has(r.id));
+
+      store.categories.push(...missingCats);
+      store.products.push(...missingProds);
+      store.coupons.push(...missingCoupons);
+      store.banners.push(...missingBanners);
+      store.reviews.push(...missingReviews);
+
+      return {
+        insertedProducts: missingProds.length,
+        insertedCategories: missingCats.length,
+        insertedReviews: missingReviews.length,
+        totalProducts: store.products.length,
+      };
     });
   },
 };

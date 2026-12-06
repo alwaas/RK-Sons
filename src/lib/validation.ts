@@ -132,6 +132,31 @@ export const reviewInputSchema = z.object({
   rating: z.number().int().min(1).max(5),
   title: z.string().trim().min(3, "Enter a short review headline").max(100),
   comment: z.string().trim().min(10, "Please share a few words about the fabric/fit").max(600),
+  photos: z
+    .array(z.string().trim().min(1).max(400))
+    .max(2, "You can attach up to 2 photos")
+    .optional(),
+});
+
+export const profileUpdateSchema = z.object({
+  fullName: z.string().trim().min(2, "Enter your full name").max(80),
+  phone: z
+    .string()
+    .trim()
+    .transform((v) => v.replace(/\D/g, "").slice(-10))
+    .refine((v) => indianPhoneRegex.test(v), {
+      message: "Enter a valid 10-digit Indian mobile number",
+    }),
+  businessName: z.string().trim().max(100).optional().or(z.literal("")),
+  gstin: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .refine((v) => !v || gstinRegex.test(v), {
+      message: "Enter a valid 15-character GSTIN or leave blank",
+    })
+    .optional()
+    .or(z.literal("")),
 });
 
 export const savedAddressSchema = shippingAddressSchema.extend({

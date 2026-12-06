@@ -90,6 +90,36 @@ export function WholesaleClient({
     [products]
   );
 
+  // Prefill business profile & GSTIN for signed-in B2B buyers
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/me")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (!active || !json?.user) return;
+        const u = json.user;
+        setBusinessName((prev) => prev || u.businessName || "");
+        setContactName((prev) => prev || u.fullName || "");
+        setPhone((prev) => prev || u.phone || "");
+        setEmail((prev) => prev || u.email || "");
+        setGstin((prev) => prev || u.gstin || "");
+        const defAddr =
+          (Array.isArray(u.addresses) &&
+            (u.addresses.find((a: { isDefault?: boolean }) => a.isDefault) ||
+              u.addresses[0])) ||
+          null;
+        if (defAddr) {
+          if (defAddr.pincode) setPincode(defAddr.pincode);
+          if (defAddr.city) setCity(defAddr.city);
+          if (defAddr.state) setState(defAddr.state);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
   // Auto-add preselected product at 8 Mtr MOQ if arriving from a product page
   useEffect(() => {
     if (!preselectSlug) return;

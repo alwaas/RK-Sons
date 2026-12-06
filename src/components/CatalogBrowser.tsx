@@ -68,13 +68,16 @@ export function CatalogBrowser({
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
   const [availability, setAvailability] = useState<AvailabilityFilter>("all");
+  const PAGE_SIZE = 12;
   const [sort, setSort] = useState(initialSort);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   useEffect(() => {
     setQuery(initialQuery);
     if (!hideCategoryFilter) setCategory(initialCategory);
     setSort(initialSort);
+    setVisibleCount(PAGE_SIZE);
   }, [initialQuery, initialCategory, initialSort, hideCategoryFilter]);
 
   const fabrics = useMemo(() => {
@@ -173,6 +176,7 @@ export function CatalogBrowser({
     setMaxPrice("");
     setAvailability("all");
     setSort("featured");
+    setVisibleCount(PAGE_SIZE);
   };
 
   return (
@@ -486,7 +490,10 @@ export function CatalogBrowser({
       {/* Results Count */}
       <p className="text-sm text-ink-500 dark:text-ink-300">
         {t.showingText}{" "}
-        <strong className="text-ink-900 dark:text-ivory-100">{filtered.length}</strong>{" "}
+        <strong className="text-ink-900 dark:text-ivory-100">
+          {Math.min(visibleCount, filtered.length)}
+        </strong>{" "}
+        of <strong className="text-ink-900 dark:text-ivory-100">{filtered.length}</strong>{" "}
         {filtered.length === 1 ? "product" : "products"}
       </p>
 
@@ -508,10 +515,23 @@ export function CatalogBrowser({
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
-          {filtered.map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
+        <div className="space-y-6">
+          <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
+            {filtered.slice(0, visibleCount).map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
+          {visibleCount < filtered.length && (
+            <div className="flex justify-center">
+              <button
+                type="button"
+                onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
+                className="inline-flex h-11 items-center rounded-xl border border-maroon-600/30 bg-white px-6 text-sm font-bold text-maroon-700 shadow-card transition hover:bg-maroon-50 dark:border-gold-500/40 dark:bg-[#201B18] dark:text-gold-300"
+              >
+                Load More Products ({filtered.length - visibleCount} remaining)
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

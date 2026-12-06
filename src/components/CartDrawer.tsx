@@ -5,14 +5,34 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Minus, Plus, ShoppingBag, Trash2, Truck, X } from "lucide-react";
 import { calculateCartTotals, formatINR } from "@/lib/pricing";
+import type { Department } from "@/types/store";
 import { useStore } from "./StoreProvider";
 
-export function CartDrawer() {
+export interface CartUpsellItem {
+  id: string;
+  title: string;
+  slug: string;
+  sku: string;
+  image: string;
+  price: number;
+  mrp: number;
+  fabric: string;
+  department: Department;
+  defaultSize: string;
+  defaultColor: string;
+}
+
+export function CartDrawer({
+  upsellProducts = [],
+}: {
+  upsellProducts?: CartUpsellItem[];
+}) {
   const {
     cart,
     cartCount,
     cartDrawerOpen,
     closeCartDrawer,
+    addToCart,
     updateCartQty,
     removeFromCart,
     clearCart,
@@ -206,6 +226,77 @@ export function CartDrawer() {
               ))}
             </div>
           )}
+
+          {cart.length > 0 &&
+            !totals.qualifiesFreeShipping &&
+            upsellProducts.filter((u) => !cart.some((c) => c.productId === u.id))
+              .length > 0 && (
+              <div className="mt-5 rounded-2xl border border-gold-300/70 bg-ivory-50 p-3.5 dark:border-gold-500/30 dark:bg-[#201B18]">
+                <p className="text-xs font-bold text-maroon-700 dark:text-gold-300">
+                  Add an everyday textile to unlock Free Shipping
+                </p>
+                <div className="mt-2.5 space-y-2">
+                  {upsellProducts
+                    .filter((u) => !cart.some((c) => c.productId === u.id))
+                    .slice(0, 2)
+                    .map((u) => (
+                      <div
+                        key={u.id}
+                        className="flex items-center justify-between gap-2.5 rounded-xl border border-ivory-200 bg-white p-2 dark:border-ink-700 dark:bg-[#292320]"
+                      >
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-ivory-100">
+                            <Image
+                              src={u.image}
+                              alt={u.title}
+                              fill
+                              className="object-cover"
+                              sizes="40px"
+                            />
+                          </div>
+                          <div className="min-w-0">
+                            <Link
+                              href={`/product/${u.slug}`}
+                              onClick={closeCartDrawer}
+                              className="line-clamp-1 text-xs font-semibold text-ink-900 hover:text-maroon-600 dark:text-ivory-100"
+                            >
+                              {u.title}
+                            </Link>
+                            <p className="text-[11px] font-bold text-maroon-700 dark:text-gold-300">
+                              {formatINR(u.price)}
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            addToCart(
+                              {
+                                productId: u.id,
+                                slug: u.slug,
+                                title: u.title,
+                                sku: u.sku,
+                                image: u.image,
+                                price: u.price,
+                                mrp: u.mrp,
+                                fabric: u.fabric,
+                                department: u.department,
+                                size: u.defaultSize,
+                                color: u.defaultColor,
+                                quantity: 1,
+                              },
+                              { openDrawer: false }
+                            )
+                          }
+                          className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-maroon-600 px-2.5 text-[11px] font-bold text-white hover:bg-maroon-700"
+                        >
+                          <Plus className="h-3 w-3" /> Add
+                        </button>
+                      </div>
+                    ))}
+                </div>
+              </div>
+            )}
         </div>
 
         {/* Footer Totals */}

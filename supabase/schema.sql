@@ -11,6 +11,8 @@ create table if not exists public.profiles (
   email text unique not null,
   full_name text not null default '',
   phone text not null default '',
+  business_name text not null default '',
+  gstin text not null default '',
   role text not null default 'customer' check (role in ('customer', 'admin')),
   wishlist jsonb not null default '[]'::jsonb,
   cart jsonb not null default '[]'::jsonb,

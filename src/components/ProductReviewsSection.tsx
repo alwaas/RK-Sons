@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import { CheckCircle2, Star } from "lucide-react";
+import { CheckCircle2, ImagePlus, Star, X } from "lucide-react";
+import { useStore } from "@/components/StoreProvider";
 import type { ProductReview } from "@/types/store";
 
 export function ProductReviewsSection({
@@ -11,6 +12,7 @@ export function ProductReviewsSection({
   productId: string;
   initialReviews: ProductReview[];
 }) {
+  const { showToast } = useStore();
   const [reviews, setReviews] = useState<ProductReview[]>(initialReviews);
   const [formOpen, setFormOpen] = useState(false);
   const [orderNumber, setOrderNumber] = useState("");
@@ -18,6 +20,8 @@ export function ProductReviewsSection({
   const [rating, setRating] = useState(5);
   const [title, setTitle] = useState("");
   const [comment, setComment] = useState("");
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
@@ -26,6 +30,55 @@ export function ProductReviewsSection({
     reviews.length > 0
       ? (reviews.reduce((s, r) => s + r.rating, 0) / reviews.length).toFixed(1)
       : null;
+
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const inputEl = e.target;
+    const file = inputEl.files?.[0];
+    if (!file) return;
+
+    if (!orderNumber.trim() || phone.replace(/\D/g, "").length !== 10) {
+      setError("Please enter your Order Number and 10-digit checkout phone before adding photos.");
+      inputEl.value = "";
+      return;
+    }
+    if (photos.length >= 2) {
+      showToast("Maximum 2 customer photos per review", "info");
+      inputEl.value = "";
+      return;
+    }
+    if (file.size > 4 * 1024 * 1024) {
+      setError("Photo must be under 4 MB.");
+      inputEl.value = "";
+      return;
+    }
+
+    setError("");
+    setUploadingPhoto(true);
+    const toastId = showToast("Uploading review photo...", "pending");
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("orderNumber", orderNumber.trim().toUpperCase());
+      fd.append("phone", phone.replace(/\D/g, "").slice(-10));
+      fd.append("productId", productId);
+
+      const res = await fetch("/api/reviews/upload", { method: "POST", body: fd });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && json.url) {
+        setPhotos((prev) => [...prev.slice(0, 1), json.url]);
+        showToast("Review photo attached", "success", { id: toastId });
+      } else {
+        const msg = json.error || "Photo upload failed";
+        setError(msg);
+        showToast(msg, "error", { id: toastId });
+      }
+    } catch {
+      showToast("Network error uploading photo", "error", { id: toastId });
+    } finally {
+      setUploadingPhoto(false);
+      inputEl.value = "";
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -43,18 +96,26 @@ export function ProductReviewsSection({
           rating,
           title,
           comment,
+          photos,
         }),
       });
       const json = await res.json();
       if (!res.ok) {
         setError(json.error || "Unable to verify order for review.");
       } else {
-        setReviews((prev) => [json.review, ...prev]);
-        setSuccessMsg("Thank you! Your verified buyer review is now live.");
+        if (json.requiresModeration) {
+          setSuccessMsg(
+            "Thank you! Your photo review is submitted and awaits Admin photo approval before appearing publicly."
+          );
+        } else {
+          setReviews((prev) => [json.review, ...prev]);
+          setSuccessMsg("Thank you! Your verified buyer review is now live.");
+        }
         setOrderNumber("");
         setPhone("");
         setTitle("");
         setComment("");
+        setPhotos([]);
         setFormOpen(false);
       }
     } catch {
@@ -160,6 +221,52 @@ export function ProductReviewsSection({
               className="mt-1 w-full rounded-xl border border-ivory-300 bg-white p-3 text-base sm:text-xs dark:border-ink-700 dark:bg-[#201B18]"
             />
           </div>
+          <div className="sm:col-span-2 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-bold">
+                Add Fabric / Packaging Photos (Optional, up to 2 • Verified Orders Only)
+              </span>
+              {photos.length < 2 && (
+                <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-ivory-300 bg-white px-3 text-xs font-bold text-maroon-700 hover:bg-ivory-100 dark:border-ink-700 dark:bg-[#201B18] dark:text-gold-300">
+                  <ImagePlus className="h-3.5 w-3.5" />
+                  {uploadingPhoto ? "Uploading..." : "Add Photo"}
+                  <input
+                    type="file"
+                    disabled={uploadingPhoto}
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handlePhotoUpload}
+                    className="hidden"
+                  />
+                </label>
+              )}
+            </div>
+            {photos.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {photos.map((url, idx) => (
+                  <div
+                    key={`${url}-${idx}`}
+                    className="relative h-16 w-16 overflow-hidden rounded-xl border border-ivory-300 bg-white"
+                  >
+                    <img
+                      src={url}
+                      alt={`Review attachment ${idx + 1}`}
+                      className="h-full w-full object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPhotos((prev) => prev.filter((_, i) => i !== idx))
+                      }
+                      aria-label="Remove attached photo"
+                      className="absolute right-1 top-1 rounded-full bg-black/70 p-0.5 text-white hover:bg-red-600"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
           <button
             type="submit"
             disabled={submitting}
@@ -198,6 +305,25 @@ export function ProductReviewsSection({
               <p className="mt-1 text-xs leading-relaxed text-ink-700 dark:text-ink-300">
                 {rev.comment}
               </p>
+              {rev.photos && rev.photos.length > 0 && (
+                <div className="mt-2.5 flex flex-wrap gap-2">
+                  {rev.photos.map((photo, idx) => (
+                    <a
+                      key={`${rev.id}-img-${idx}`}
+                      href={photo}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="overflow-hidden rounded-xl border border-ivory-300 hover:border-maroon-500"
+                    >
+                      <img
+                        src={photo}
+                        alt={`Verified buyer photo ${idx + 1}`}
+                        className="h-16 w-16 object-cover"
+                      />
+                    </a>
+                  ))}
+                </div>
+              )}
               <p className="mt-2 text-[11px] text-ink-500">
                 {rev.reviewerName} • {new Date(rev.createdAt).toLocaleDateString("en-IN")}
               </p>

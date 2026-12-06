@@ -10,6 +10,7 @@ import type { Order } from "@/types/store";
 
 interface CourierTrackingInfo {
   courierName: string;
+  trackingUrl?: string;
   statusMessage: string;
   lastUpdatedAt: string;
 }
@@ -289,16 +290,17 @@ function OrderCard({
               {trackingInfo?.courierName || "Courier Dispatch"}
               {order.trackingNumber ? ` — AWB: ${order.trackingNumber}` : ""}
             </span>
-            {order.trackingUrl && /^https?:\/\//i.test(order.trackingUrl) && (
-              <a
-                href={order.trackingUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-maroon-600 underline hover:text-maroon-800 dark:text-gold-300"
-              >
-                Track Shipment ↗
-              </a>
-            )}
+            {(order.trackingUrl || trackingInfo?.trackingUrl) &&
+              /^https?:\/\//i.test(order.trackingUrl || trackingInfo?.trackingUrl || "") && (
+                <a
+                  href={order.trackingUrl || trackingInfo?.trackingUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-maroon-600 underline hover:text-maroon-800 dark:text-gold-300"
+                >
+                  Track Shipment ↗
+                </a>
+              )}
           </div>
           {trackingInfo && (
             <p className="text-[11px] text-ink-600 dark:text-ink-300">

@@ -8,12 +8,16 @@ import {
   Edit3,
   Image as ImageIcon,
   LogOut,
+  MessageCircle,
   Package,
+  PauseCircle,
+  PlayCircle,
   Plus,
   Printer,
   RefreshCw,
   Save,
   ShieldCheck,
+  Sparkles,
   Star,
   Tag,
   Trash2,
@@ -24,6 +28,7 @@ import {
 import { useStore } from "@/components/StoreProvider";
 import { buildAdminProductPayload, normalizeCodPincodes } from "@/lib/admin-helpers";
 import { formatINR } from "@/lib/pricing";
+import { buildCustomerWhatsAppDispatchUrl, inferCourierTrackingUrl } from "@/lib/tracking";
 import type {
   Banner,
   Category,
@@ -58,6 +63,18 @@ interface AdminOverview {
   reviews: ProductReview[];
   wholesaleInquiries: WholesaleInquiry[];
   newsletter: string[];
+  integrations?: {
+    supabaseConfigured: boolean;
+    serviceRoleConfigured: boolean;
+    cloudinaryConfigured: boolean;
+    razorpayConfigured: boolean;
+    razorpayWebhookConfigured: boolean;
+    resendEmailConfigured: boolean;
+    ga4Configured: boolean;
+    metaPixelConfigured: boolean;
+    sessionSecretConfigured: boolean;
+    storageProvider: "cloudinary" | "supabase-storage" | "local";
+  };
 }
 
 export default function AdminDashboardPage() {
@@ -95,6 +112,12 @@ export default function AdminDashboardPage() {
   const [pColorHex, setPColorHex] = useState("#6B1D2F");
   const [pExtraVariants, setPExtraVariants] = useState<ProductVariant[]>([]);
   const [pImage, setPImage] = useState("/images/products/cotton-suit-jaipur.jpg");
+  const [pImages, setPImages] = useState<[string, string, string, string]>([
+    "/images/products/cotton-suit-jaipur.jpg",
+    "",
+    "",
+    "",
+  ]);
   const [pShortDesc, setPShortDesc] = useState("");
   const [pDesc, setPDesc] = useState("");
   const [pFeatured, setPFeatured] = useState(true);
@@ -104,9 +127,11 @@ export default function AdminDashboardPage() {
   const [pWholesaleMoq, setPWholesaleMoq] = useState("8");
   const [pWholesaleRate, setPWholesaleRate] = useState("");
   const [savingProduct, setSavingProduct] = useState(false);
-  const [uploadingImg, setUploadingImg] = useState(false);
+  const [syncingCatalog, setSyncingCatalog] = useState(false);
+  const [uploadingSlot, setUploadingSlot] = useState<number | null>(null);
 
   // Banner form state
+  const [editingBannerId, setEditingBannerId] = useState<string | null>(null);
   const [bTitle, setBTitle] = useState("");
   const [bSubtitle, setBSubtitle] = useState("");
   const [bCtaText, setBCtaText] = useState("Shop Now");
@@ -114,14 +139,17 @@ export default function AdminDashboardPage() {
   const [bImageUrl, setBImageUrl] = useState("/images/hero-banner.jpg");
   const [uploadingBannerImg, setUploadingBannerImg] = useState(false);
   const [bPlacement, setBPlacement] = useState<Banner["placement"]>("hero");
+  const [bActive, setBActive] = useState(true);
 
   // Coupon form state
+  const [editingCouponId, setEditingCouponId] = useState<string | null>(null);
   const [cCode, setCCode] = useState("");
   const [cDesc, setCDesc] = useState("");
   const [cType, setCType] = useState<"percentage" | "flat">("percentage");
   const [cVal, setCVal] = useState("10");
   const [cMin, setCMin] = useState("999");
   const [cMaxDiscount, setCMaxDiscount] = useState("");
+  const [cActive, setCActive] = useState(true);
 
   // Settings form state
   const [settingsForm, setSettingsForm] = useState<StoreSettings | null>(null);
@@ -211,6 +239,7 @@ export default function AdminDashboardPage() {
     setPColorHex("#6B1D2F");
     setPExtraVariants([]);
     setPImage("/images/products/cotton-suit-jaipur.jpg");
+    setPImages(["/images/products/cotton-suit-jaipur.jpg", "", "", ""]);
     setPShortDesc("");
     setPDesc("");
     setPFeatured(true);
@@ -219,6 +248,26 @@ export default function AdminDashboardPage() {
     setPActive(true);
     setPWholesaleMoq("8");
     setPWholesaleRate("");
+  };
+
+  const syncImageSlotsToText = (slots: [string, string, string, string]) => {
+    setPImages(slots);
+    const joined = slots
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .join(", ");
+    setPImage(joined || "/images/products/cotton-suit-jaipur.jpg");
+  };
+
+  const updateImageSlot = (index: number, url: string) => {
+    const next: [string, string, string, string] = [...pImages] as [
+      string,
+      string,
+      string,
+      string,
+    ];
+    next[index] = url;
+    syncImageSlotsToText(next);
   };
 
   const startEditProduct = (p: Product) => {
@@ -238,6 +287,12 @@ export default function AdminDashboardPage() {
     setPColorHex(p.variants[0]?.colorHex || "#6B1D2F");
     setPExtraVariants(p.variants.slice(1));
     setPImage(p.images.join(", ") || "/images/products/cotton-suit-jaipur.jpg");
+    setPImages([
+      p.images[0] || "",
+      p.images[1] || "",
+      p.images[2] || "",
+      p.images[3] || "",
+    ]);
     setPShortDesc(p.shortDescription);
     setPDesc(p.description);
     setPFeatured(p.isFeatured);
@@ -251,7 +306,7 @@ export default function AdminDashboardPage() {
 
   const uploadAssetFile = async (
     e: React.ChangeEvent<HTMLInputElement>,
-    setBusy: React.Dispatch<React.SetStateAction<boolean>>,
+    onBusyChange: (busy: boolean) => void,
     onSuccessUrl: (url: string) => void
   ) => {
     const inputEl = e.target;
@@ -264,7 +319,7 @@ export default function AdminDashboardPage() {
       return;
     }
 
-    setBusy(true);
+    onBusyChange(true);
     const toastId = showToast(`Uploading "${file.name}"...`, "pending");
     try {
       const fd = new FormData();
@@ -280,13 +335,20 @@ export default function AdminDashboardPage() {
     } catch {
       showToast("Network error during image upload", "error", { id: toastId });
     } finally {
-      setBusy(false);
+      onBusyChange(false);
       inputEl.value = "";
     }
   };
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) =>
-    uploadAssetFile(e, setUploadingImg, (url) => setPImage(url));
+  const handleSlotImageUpload = (
+    slotIdx: number,
+    e: React.ChangeEvent<HTMLInputElement>
+  ) =>
+    uploadAssetFile(
+      e,
+      (busy) => setUploadingSlot(busy ? slotIdx : null),
+      (url) => updateImageSlot(slotIdx, url)
+    );
 
   const handleBannerImageUpload = (e: React.ChangeEvent<HTMLInputElement>) =>
     uploadAssetFile(e, setUploadingBannerImg, (url) => setBImageUrl(url));
@@ -365,6 +427,51 @@ export default function AdminDashboardPage() {
     }
   };
 
+  const handleHardDeleteProduct = async (id: string, title: string) => {
+    if (
+      typeof window !== "undefined" &&
+      !window.confirm(`Permanently delete "${title}" from catalog? This cannot be undone.`)
+    ) {
+      return;
+    }
+    const toastId = showToast("Deleting product permanently...", "pending");
+    try {
+      const res = await fetch(`/api/products/${id}?hard=true`, { method: "DELETE" });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok) {
+        showToast("Product permanently deleted", "info", { id: toastId });
+        fetchOverview();
+      } else {
+        showToast(json.error || "Failed to delete product", "error", { id: toastId });
+      }
+    } catch {
+      showToast("Network error deleting product", "error", { id: toastId });
+    }
+  };
+
+  const handleSyncCatalog = async () => {
+    setSyncingCatalog(true);
+    const toastId = showToast("Syncing 14-product catalog & verified reviews...", "pending");
+    try {
+      const res = await fetch("/api/admin/products/sync", { method: "POST" });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok) {
+        showToast(
+          `Synced! +${json.insertedProducts ?? 0} products, +${json.insertedReviews ?? 0} reviews (Total: ${json.totalProducts ?? 14})`,
+          "success",
+          { id: toastId }
+        );
+        fetchOverview();
+      } else {
+        showToast(json.error || "Catalog sync failed", "error", { id: toastId });
+      }
+    } catch {
+      showToast("Network error syncing catalog", "error", { id: toastId });
+    } finally {
+      setSyncingCatalog(false);
+    }
+  };
+
   const handleUpdateOrder = async (
     orderId: string,
     orderStatus: OrderStatus,
@@ -390,6 +497,55 @@ export default function AdminDashboardPage() {
     }
   };
 
+  const resetCouponForm = () => {
+    setEditingCouponId(null);
+    setCCode("");
+    setCDesc("");
+    setCType("percentage");
+    setCVal("10");
+    setCMin("999");
+    setCMaxDiscount("");
+    setCActive(true);
+  };
+
+  const startEditCoupon = (cpn: Coupon) => {
+    setEditingCouponId(cpn.id);
+    setCCode(cpn.code);
+    setCDesc(cpn.description);
+    setCType(cpn.discountType);
+    setCVal(String(cpn.discountValue));
+    setCMin(String(cpn.minOrderAmount));
+    setCMaxDiscount(cpn.maxDiscount ? String(cpn.maxDiscount) : "");
+    setCActive(cpn.isActive);
+  };
+
+  const handleToggleCouponActive = async (cpn: Coupon) => {
+    const toastId = showToast(
+      cpn.isActive ? `Pausing ${cpn.code}...` : `Activating ${cpn.code}...`,
+      "pending"
+    );
+    try {
+      const res = await fetch("/api/admin/coupons", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...cpn, isActive: !cpn.isActive }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok) {
+        showToast(
+          !cpn.isActive ? `${cpn.code} activated` : `${cpn.code} paused`,
+          "success",
+          { id: toastId }
+        );
+        fetchOverview();
+      } else {
+        showToast(json.error || "Failed to update coupon", "error", { id: toastId });
+      }
+    } catch {
+      showToast("Network error updating coupon", "error", { id: toastId });
+    }
+  };
+
   const handleCreateCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
     const toastId = showToast("Saving coupon...", "pending");
@@ -398,21 +554,22 @@ export default function AdminDashboardPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          id: editingCouponId || undefined,
           code: cCode,
           description: cDesc,
           discountType: cType,
           discountValue: Number(cVal),
           minOrderAmount: Number(cMin),
           maxDiscount: cMaxDiscount ? Number(cMaxDiscount) : undefined,
-          isActive: true,
+          isActive: cActive,
         }),
       });
       const json = await res.json().catch(() => ({}));
       if (res.ok) {
-        showToast("Coupon saved", "success", { id: toastId });
-        setCCode("");
-        setCDesc("");
-        setCMaxDiscount("");
+        showToast(editingCouponId ? "Coupon updated" : "Coupon saved", "success", {
+          id: toastId,
+        });
+        resetCouponForm();
         fetchOverview();
       } else {
         showToast(json.error || "Failed to save coupon", "error", { id: toastId });
@@ -484,6 +641,53 @@ export default function AdminDashboardPage() {
     }
   };
 
+  const resetBannerForm = () => {
+    setEditingBannerId(null);
+    setBTitle("");
+    setBSubtitle("");
+    setBCtaText("Shop Now");
+    setBCtaLink("/shop");
+    setBImageUrl("/images/hero-banner.jpg");
+    setBPlacement("hero");
+    setBActive(true);
+  };
+
+  const startEditBanner = (b: Banner) => {
+    setEditingBannerId(b.id);
+    setBTitle(b.title);
+    setBSubtitle(b.subtitle);
+    setBCtaText(b.ctaText);
+    setBCtaLink(b.ctaLink);
+    setBImageUrl(b.imageUrl);
+    setBPlacement(b.placement);
+    setBActive(b.isActive);
+  };
+
+  const handleToggleBannerActive = async (b: Banner) => {
+    const toastId = showToast(
+      b.isActive ? "Pausing banner..." : "Activating banner...",
+      "pending"
+    );
+    try {
+      const res = await fetch("/api/admin/banners", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...b, isActive: !b.isActive }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok) {
+        showToast(!b.isActive ? "Banner activated" : "Banner paused", "success", {
+          id: toastId,
+        });
+        fetchOverview();
+      } else {
+        showToast(json.error || "Failed to update banner", "error", { id: toastId });
+      }
+    } catch {
+      showToast("Network error updating banner", "error", { id: toastId });
+    }
+  };
+
   const handleCreateBanner = async (e: React.FormEvent) => {
     e.preventDefault();
     const toastId = showToast("Saving banner...", "pending");
@@ -492,21 +696,22 @@ export default function AdminDashboardPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          id: editingBannerId || undefined,
           title: bTitle,
           subtitle: bSubtitle,
           ctaText: bCtaText,
           ctaLink: bCtaLink,
           imageUrl: bImageUrl || "/images/hero-banner.jpg",
           placement: bPlacement,
-          isActive: true,
+          isActive: bActive,
         }),
       });
       const json = await res.json().catch(() => ({}));
       if (res.ok) {
-        showToast("Banner saved", "success", { id: toastId });
-        setBTitle("");
-        setBSubtitle("");
-        setBImageUrl("/images/hero-banner.jpg");
+        showToast(editingBannerId ? "Banner updated" : "Banner saved", "success", {
+          id: toastId,
+        });
+        resetBannerForm();
         fetchOverview();
       } else {
         showToast(json.error || "Failed to save banner", "error", { id: toastId });
@@ -723,6 +928,15 @@ export default function AdminDashboardPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={syncingCatalog}
+            onClick={handleSyncCatalog}
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-gold-400 bg-gold-50 px-4 text-xs font-bold text-maroon-800 hover:bg-gold-100 disabled:opacity-60 dark:border-gold-500/40 dark:bg-gold-950/30 dark:text-gold-300"
+          >
+            <Sparkles className="h-4 w-4 text-gold-600 dark:text-gold-400" />
+            {syncingCatalog ? "Syncing..." : "Sync Default 14 Products"}
+          </button>
           <a
             href="/api/admin/orders/export"
             className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-ivory-300 bg-white px-4 text-xs font-bold hover:bg-ivory-100 dark:border-ink-700 dark:bg-[#201B18]"
@@ -1082,27 +1296,85 @@ export default function AdminDashboardPage() {
               <option value="none">Size Chart: None</option>
             </select>
 
-            <div className="space-y-1.5">
-              <label className="text-[11px] font-bold">Product Image URLs (comma-separated) or Upload (Max 4 MB)</label>
-              <div className="flex gap-2">
-                <input
-                  required
-                  value={pImage}
-                  onChange={(e) => setPImage(e.target.value)}
-                  className="h-10 flex-1 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-base sm:text-xs dark:border-ink-700 dark:bg-[#292320]"
-                />
-                <label className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-ivory-200 px-3 text-xs font-bold hover:bg-ivory-300 dark:bg-[#292320]">
-                  <Upload className="h-3.5 w-3.5" />
-                  {uploadingImg ? "Uploading..." : "Upload"}
-                  <input
-                    type="file"
-                    disabled={uploadingImg}
-                    accept="image/jpeg,image/png,image/webp"
-                    onChange={handleImageUpload}
-                    className="hidden"
-                  />
+            <div className="space-y-2.5 rounded-2xl border border-ivory-200 bg-ivory-50/70 p-3 dark:border-ink-700 dark:bg-[#191513]">
+              <div className="flex items-center justify-between">
+                <label className="text-[11px] font-bold">
+                  4-Slot Product Photos (Front, Back, Close-Up, Texture — Max 4 MB each)
                 </label>
+                <span className="text-[10px] font-semibold text-ink-500">
+                  {pImages.filter((s) => s.trim()).length}/4 added
+                </span>
               </div>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {["Slot 1: Front View", "Slot 2: Back / Fold", "Slot 3: Close-Up", "Slot 4: Fabric Texture"].map(
+                  (slotLabel, idx) => (
+                    <div
+                      key={slotLabel}
+                      className="space-y-1.5 rounded-xl border border-ivory-300 bg-white p-2 dark:border-ink-700 dark:bg-[#201B18]"
+                    >
+                      <div className="flex items-center justify-between text-[10px] font-bold text-ink-600 dark:text-ink-300">
+                        <span>{slotLabel}</span>
+                        {pImages[idx] && (
+                          <button
+                            type="button"
+                            onClick={() => updateImageSlot(idx, "")}
+                            className="text-red-600 hover:underline"
+                          >
+                            Clear
+                          </button>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {pImages[idx] ? (
+                          <img
+                            src={pImages[idx]}
+                            alt={slotLabel}
+                            className="h-9 w-9 shrink-0 rounded-lg border border-ivory-200 object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-dashed border-ivory-300 text-[10px] text-ink-400">
+                            {idx + 1}
+                          </div>
+                        )}
+                        <input
+                          value={pImages[idx]}
+                          onChange={(e) => updateImageSlot(idx, e.target.value)}
+                          placeholder="/images/products/..."
+                          className="h-8 min-w-0 flex-1 rounded-lg border border-ivory-300 bg-ivory-50 px-2 text-xs dark:border-ink-700 dark:bg-[#292320]"
+                        />
+                        <label className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-lg bg-ivory-200 px-2 text-[11px] font-bold hover:bg-ivory-300 dark:bg-[#292320]">
+                          <Upload className="h-3 w-3" />
+                          {uploadingSlot === idx ? "..." : "Up"}
+                          <input
+                            type="file"
+                            disabled={uploadingSlot !== null}
+                            accept="image/jpeg,image/png,image/webp"
+                            onChange={(e) => handleSlotImageUpload(idx, e)}
+                            className="hidden"
+                          />
+                        </label>
+                      </div>
+                    </div>
+                  )
+                )}
+              </div>
+              <input
+                required
+                value={pImage}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setPImage(val);
+                  const parts = val.split(",").map((s) => s.trim());
+                  setPImages([
+                    parts[0] || "",
+                    parts[1] || "",
+                    parts[2] || "",
+                    parts[3] || "",
+                  ]);
+                }}
+                placeholder="Comma-separated image URLs synced from 4 slots above"
+                className="h-9 w-full rounded-xl border border-ivory-300 bg-white px-3 text-xs dark:border-ink-700 dark:bg-[#292320]"
+              />
             </div>
 
             <input
@@ -1219,13 +1491,21 @@ export default function AdminDashboardPage() {
                   >
                     <Edit3 className="h-3.5 w-3.5" /> Edit
                   </button>
-                  {p.isActive && (
+                  {p.isActive ? (
                     <button
                       type="button"
                       onClick={() => handleArchiveProduct(p.id)}
                       className="inline-flex h-9 items-center gap-1 rounded-xl border border-red-200 px-3 text-xs font-bold text-red-700 hover:bg-red-50"
                     >
                       <Archive className="h-3.5 w-3.5" /> Archive
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => handleHardDeleteProduct(p.id, p.title)}
+                      className="inline-flex h-9 items-center gap-1 rounded-xl border border-red-300 bg-red-50 px-3 text-xs font-bold text-red-700 hover:bg-red-100"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" /> Delete Forever
                     </button>
                   )}
                 </div>
@@ -1293,7 +1573,20 @@ export default function AdminDashboardPage() {
             onSubmit={handleCreateCoupon}
             className="space-y-3 rounded-3xl border border-ivory-300 bg-white p-5 shadow-card dark:border-ink-700/60 dark:bg-[#201B18]"
           >
-            <h2 className="font-serif text-xl font-bold">Add / Update Coupon</h2>
+            <div className="flex items-center justify-between">
+              <h2 className="font-serif text-xl font-bold">
+                {editingCouponId ? "Edit Coupon" : "Add Coupon"}
+              </h2>
+              {editingCouponId && (
+                <button
+                  type="button"
+                  onClick={resetCouponForm}
+                  className="text-xs font-bold text-maroon-600 hover:underline"
+                >
+                  Cancel Edit
+                </button>
+              )}
+            </div>
             <input
               required
               value={cCode}
@@ -1342,11 +1635,20 @@ export default function AdminDashboardPage() {
                 className="h-10 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-base sm:text-sm disabled:opacity-50 dark:border-ink-700 dark:bg-[#292320]"
               />
             </div>
+            <label className="inline-flex items-center gap-2 text-xs font-semibold">
+              <input
+                type="checkbox"
+                checked={cActive}
+                onChange={(e) => setCActive(e.target.checked)}
+              />
+              Coupon Active on Storefront
+            </label>
             <button
               type="submit"
               className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-maroon-600 text-sm font-bold text-white"
             >
-              <Tag className="h-4 w-4" /> Save Coupon
+              <Tag className="h-4 w-4" />{" "}
+              {editingCouponId ? "Update Coupon" : "Save Coupon"}
             </button>
           </form>
 
@@ -1354,25 +1656,62 @@ export default function AdminDashboardPage() {
             {data.coupons.map((cpn) => (
               <div
                 key={cpn.id}
-                className="flex items-center justify-between rounded-2xl border border-ivory-300 bg-white p-4 shadow-card dark:border-ink-700/60 dark:bg-[#201B18]"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-ivory-300 bg-white p-4 shadow-card dark:border-ink-700/60 dark:bg-[#201B18]"
               >
                 <div>
-                  <p className="font-mono text-base font-bold text-maroon-700 dark:text-gold-300">
-                    {cpn.code}
-                  </p>
+                  <div className="flex items-center gap-2">
+                    <p className="font-mono text-base font-bold text-maroon-700 dark:text-gold-300">
+                      {cpn.code}
+                    </p>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                        cpn.isActive
+                          ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
+                          : "bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
+                      }`}
+                    >
+                      {cpn.isActive ? "Active" : "Paused"}
+                    </span>
+                  </div>
                   <p className="text-xs text-ink-600 dark:text-ink-300">
                     {cpn.description} (Min: {formatINR(cpn.minOrderAmount)}
                     {cpn.maxDiscount ? `, Max Cap: ${formatINR(cpn.maxDiscount)}` : ""})
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => handleDeleteCoupon(cpn.id)}
-                  aria-label={`Delete coupon ${cpn.code}`}
-                  className="rounded-lg p-2 text-red-600 hover:bg-red-50"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => handleToggleCouponActive(cpn)}
+                    title={cpn.isActive ? "Pause Coupon" : "Activate Coupon"}
+                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-ivory-300 px-2.5 text-xs font-bold hover:bg-ivory-100 dark:border-ink-700"
+                  >
+                    {cpn.isActive ? (
+                      <>
+                        <PauseCircle className="h-3.5 w-3.5 text-amber-600" /> Pause
+                      </>
+                    ) : (
+                      <>
+                        <PlayCircle className="h-3.5 w-3.5 text-emerald-600" /> Activate
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => startEditCoupon(cpn)}
+                    aria-label={`Edit coupon ${cpn.code}`}
+                    className="rounded-lg border border-ivory-300 p-2 hover:bg-ivory-100 dark:border-ink-700"
+                  >
+                    <Edit3 className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteCoupon(cpn.id)}
+                    aria-label={`Delete coupon ${cpn.code}`}
+                    className="rounded-lg p-2 text-red-600 hover:bg-red-50"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
             ))}
           </div>
@@ -1386,7 +1725,20 @@ export default function AdminDashboardPage() {
             onSubmit={handleCreateBanner}
             className="space-y-3 rounded-3xl border border-ivory-300 bg-white p-5 shadow-card dark:border-ink-700/60 dark:bg-[#201B18]"
           >
-            <h2 className="font-serif text-xl font-bold">Add Promotional Banner</h2>
+            <div className="flex items-center justify-between">
+              <h2 className="font-serif text-xl font-bold">
+                {editingBannerId ? "Edit Promotional Banner" : "Add Promotional Banner"}
+              </h2>
+              {editingBannerId && (
+                <button
+                  type="button"
+                  onClick={resetBannerForm}
+                  className="text-xs font-bold text-maroon-600 hover:underline"
+                >
+                  Cancel Edit
+                </button>
+              )}
+            </div>
             <input
               required
               value={bTitle}
@@ -1444,11 +1796,20 @@ export default function AdminDashboardPage() {
                 <option value="mid-page">Mid-Page</option>
               </select>
             </div>
+            <label className="inline-flex items-center gap-2 text-xs font-semibold">
+              <input
+                type="checkbox"
+                checked={bActive}
+                onChange={(e) => setBActive(e.target.checked)}
+              />
+              Banner Active on Home Page
+            </label>
             <button
               type="submit"
               className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-maroon-600 text-sm font-bold text-white"
             >
-              <ImageIcon className="h-4 w-4" /> Save Banner
+              <ImageIcon className="h-4 w-4" />{" "}
+              {editingBannerId ? "Update Banner" : "Save Banner"}
             </button>
           </form>
 
@@ -1456,25 +1817,61 @@ export default function AdminDashboardPage() {
             {data.banners.map((b) => (
               <div
                 key={b.id}
-                className="flex items-center justify-between rounded-2xl border border-ivory-300 bg-white p-4 shadow-card dark:border-ink-700/60 dark:bg-[#201B18]"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-ivory-300 bg-white p-4 shadow-card dark:border-ink-700/60 dark:bg-[#201B18]"
               >
                 <div>
-                  <span className="rounded bg-ivory-200 px-2 py-0.5 text-[10px] font-bold uppercase text-maroon-700">
-                    {b.placement}
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="rounded bg-ivory-200 px-2 py-0.5 text-[10px] font-bold uppercase text-maroon-700">
+                      {b.placement}
+                    </span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                        b.isActive
+                          ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
+                          : "bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
+                      }`}
+                    >
+                      {b.isActive ? "Active" : "Paused"}
+                    </span>
+                  </div>
                   <p className="mt-1 font-bold text-ink-900 dark:text-ivory-100">
                     {b.title}
                   </p>
                   <p className="text-xs text-ink-500">{b.subtitle}</p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => handleDeleteBanner(b.id)}
-                  aria-label={`Delete banner ${b.title}`}
-                  className="rounded-lg p-2 text-red-600 hover:bg-red-50"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => handleToggleBannerActive(b)}
+                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-ivory-300 px-2.5 text-xs font-bold hover:bg-ivory-100 dark:border-ink-700"
+                  >
+                    {b.isActive ? (
+                      <>
+                        <PauseCircle className="h-3.5 w-3.5 text-amber-600" /> Pause
+                      </>
+                    ) : (
+                      <>
+                        <PlayCircle className="h-3.5 w-3.5 text-emerald-600" /> Activate
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => startEditBanner(b)}
+                    aria-label={`Edit banner ${b.title}`}
+                    className="rounded-lg border border-ivory-300 p-2 hover:bg-ivory-100 dark:border-ink-700"
+                  >
+                    <Edit3 className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteBanner(b.id)}
+                    aria-label={`Delete banner ${b.title}`}
+                    className="rounded-lg p-2 text-red-600 hover:bg-red-50"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
             ))}
           </div>
@@ -1483,6 +1880,110 @@ export default function AdminDashboardPage() {
 
       {/* TAB 4: SETTINGS */}
       {tab === "settings" && settingsForm && (
+        <div className="space-y-6">
+          {data.integrations && (
+            <div className="rounded-3xl border border-ivory-300 bg-white p-5 shadow-card dark:border-ink-700/60 dark:bg-[#201B18]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="font-serif text-lg font-bold text-ink-900 dark:text-ivory-50">
+                    Live Integration Readiness
+                  </h2>
+                  <p className="text-xs text-ink-500 dark:text-ink-300">
+                    Server environment &amp; third-party service configuration status (non-secret readiness check).
+                  </p>
+                </div>
+                <span className="rounded-full bg-ivory-100 px-3 py-1 text-xs font-bold text-ink-700 dark:bg-[#292320] dark:text-ivory-200">
+                  Storage:{" "}
+                  {data.integrations.storageProvider === "cloudinary"
+                    ? "Cloudinary CDN"
+                    : data.integrations.storageProvider === "supabase-storage"
+                      ? "Supabase Storage"
+                      : "Local Filesystem"}
+                </span>
+              </div>
+              <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                {[
+                  {
+                    label: "Supabase DB",
+                    ok: data.integrations.supabaseConfigured && data.integrations.serviceRoleConfigured,
+                    detail: data.integrations.supabaseConfigured
+                      ? data.integrations.serviceRoleConfigured
+                        ? "Connected + Service Role"
+                        : "Missing Service Role Key"
+                      : "Local Fallback Mode",
+                  },
+                  {
+                    label: "Cloudinary CDN",
+                    ok: data.integrations.cloudinaryConfigured,
+                    detail: data.integrations.cloudinaryConfigured
+                      ? "Ready for Product & Review Photos"
+                      : "Using Supabase/Local Storage",
+                  },
+                  {
+                    label: "Razorpay Payments",
+                    ok: data.integrations.razorpayConfigured,
+                    detail: data.integrations.razorpayConfigured
+                      ? data.integrations.razorpayWebhookConfigured
+                        ? "Live/Test Keys + Webhook"
+                        : "Keys Set (Webhook Optional)"
+                      : "Simulated Test Mode",
+                  },
+                  {
+                    label: "Resend Email",
+                    ok: data.integrations.resendEmailConfigured,
+                    detail: data.integrations.resendEmailConfigured
+                      ? "Order & Shipping Emails Active"
+                      : "Not Set (Logs Only)",
+                  },
+                  {
+                    label: "Session Security",
+                    ok: data.integrations.sessionSecretConfigured,
+                    detail: data.integrations.sessionSecretConfigured
+                      ? "SESSION_SECRET Configured"
+                      : "Using Derived Fallback Secret",
+                  },
+                  {
+                    label: "Google Analytics 4",
+                    ok: data.integrations.ga4Configured,
+                    detail: data.integrations.ga4Configured ? "Tracking Active" : "Not Set",
+                  },
+                  {
+                    label: "Meta Pixel",
+                    ok: data.integrations.metaPixelConfigured,
+                    detail: data.integrations.metaPixelConfigured ? "Pixel Active" : "Not Set",
+                  },
+                ].map((item) => (
+                  <div
+                    key={item.label}
+                    className={`rounded-2xl border p-3 ${
+                      item.ok
+                        ? "border-emerald-200 bg-emerald-50/70 dark:border-emerald-900/40 dark:bg-emerald-950/20"
+                        : "border-amber-200 bg-amber-50/70 dark:border-amber-900/40 dark:bg-amber-950/20"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-ink-900 dark:text-ivory-100">
+                        {item.label}
+                      </span>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                          item.ok
+                            ? "bg-emerald-700 text-white"
+                            : "bg-amber-600 text-white"
+                        }`}
+                      >
+                        {item.ok ? "Ready" : "Check"}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[11px] text-ink-600 dark:text-ink-300">
+                      {item.detail}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
         <form
           onSubmit={handleSaveSettings}
           className="grid gap-6 rounded-3xl border border-ivory-300 bg-white p-6 shadow-card md:grid-cols-2 dark:border-ink-700/60 dark:bg-[#201B18]"
@@ -1642,6 +2143,7 @@ export default function AdminDashboardPage() {
             </button>
           </div>
         </form>
+        </div>
       )}
 
       {/* TAB 5: CUSTOMER QUERIES */}
@@ -1747,10 +2249,33 @@ export default function AdminDashboardPage() {
                           : "bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
                       }`}
                     >
-                      {r.isApproved ? "Published" : "Hidden"}
+                      {r.isApproved
+                        ? "Published"
+                        : r.photos && r.photos.length > 0
+                          ? "Pending Photo Review"
+                          : "Hidden"}
                     </span>
                   </div>
                   <p className="text-sm text-ink-700 dark:text-ink-200">{r.comment}</p>
+                  {r.photos && r.photos.length > 0 && (
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      {r.photos.map((photo, idx) => (
+                        <a
+                          key={`${r.id}-ph-${idx}`}
+                          href={photo}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="overflow-hidden rounded-xl border border-ivory-300 hover:border-maroon-500"
+                        >
+                          <img
+                            src={photo}
+                            alt={`Customer upload ${idx + 1} for ${r.orderNumber}`}
+                            className="h-16 w-16 object-cover"
+                          />
+                        </a>
+                      ))}
+                    </div>
+                  )}
                   <p className="text-xs text-ink-500 dark:text-ink-300">
                     By {r.reviewerName} • Order{" "}
                     <span className="font-mono font-semibold">{r.orderNumber}</span> • Product{" "}
@@ -1961,6 +2486,20 @@ function AdminOrderRow({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <a
+            href={buildCustomerWhatsAppDispatchUrl({
+              ...order,
+              orderStatus: status,
+              trackingNumber: tracking,
+              trackingUrl: trackingUrl || inferCourierTrackingUrl(tracking),
+            })}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-9 items-center gap-1 rounded-xl border border-emerald-300 bg-emerald-50 px-3 text-xs font-bold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+          >
+            <MessageCircle className="h-3.5 w-3.5" />
+            WhatsApp Dispatch
+          </a>
           <button
             type="button"
             onClick={() => setShowSlip((v) => !v)}
@@ -1971,15 +2510,22 @@ function AdminOrderRow({
           </button>
           <input
             value={tracking}
-            onChange={(e) => setTracking(e.target.value)}
-            placeholder="Tracking ID"
-            className="h-9 w-full sm:w-36 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-base sm:text-xs font-mono dark:border-ink-700 dark:bg-[#292320]"
+            onChange={(e) => {
+              const nextVal = e.target.value;
+              setTracking(nextVal);
+              const autoUrl = inferCourierTrackingUrl(nextVal);
+              if (autoUrl && (!trackingUrl || trackingUrl === inferCourierTrackingUrl(tracking))) {
+                setTrackingUrl(autoUrl);
+              }
+            }}
+            placeholder="Tracking ID (DLV / BD / DTDC)"
+            className="h-9 w-full sm:w-44 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-base sm:text-xs font-mono dark:border-ink-700 dark:bg-[#292320]"
           />
           <input
             value={trackingUrl}
             onChange={(e) => setTrackingUrl(e.target.value)}
-            placeholder="Courier URL (optional)"
-            className="h-9 w-full sm:w-44 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-base sm:text-xs dark:border-ink-700 dark:bg-[#292320]"
+            placeholder="Courier URL (auto-filled for AWB)"
+            className="h-9 w-full sm:w-48 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-base sm:text-xs dark:border-ink-700 dark:bg-[#292320]"
           />
           <select
             value={status}

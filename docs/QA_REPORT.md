@@ -1,7 +1,7 @@
 # R K & Sons — QA & Verification Report
 
 **Tested Build:** Next.js `15.5.29` (App Router + TypeScript)
-**Test Date:** 2026-12-02
+**Test Date:** 2026-12-06
 
 ---
 
@@ -11,8 +11,8 @@
 |---|---|---|
 | TypeScript Strict Check | `npm run typecheck` | **Passed** (0 errors) |
 | ESLint | `npm run lint` | **Passed** (`✔ No ESLint warnings or errors`) |
-| Unit & Validation Suite | `npm test` (Vitest v3.2.7) | **Passed** (`23 passed (23)` in `tests/store-logic.test.ts`, including XSS/HTML, safe URL, CSV formula, magic-byte, responsive CSS, Toast pending/success/error lifecycle, Admin upload helpers, DB error mapping, 4-angle disk image checks, verified seed reviews, and OpenGraph SEO contracts) |
-| Production Bundle | `npm run build` | **Passed** (`✓ Compiled successfully`, `77/77` static pages generated, `103 kB` shared First Load JS) |
+| Unit & Validation Suite | `npm test` (Vitest v3.2.7) | **Passed** (`26 passed (26)` in `tests/store-logic.test.ts`, including XSS/HTML, safe URL, CSV formula, magic-byte, responsive CSS, Toast pending/success/error lifecycle, Admin upload helpers, DB error mapping, 4-angle disk image checks, verified seed reviews, OpenGraph SEO contracts, race-safe stock reservations, courier AWB URL + WhatsApp dispatch inference, B2B GSTIN & photo review schemas, and `supabase/seed.sql` completeness) |
+| Production Bundle | `npm run build` | **Passed** (`✓ Compiled successfully in 18.1s`, `67/67` static pages generated against connected Supabase DB; `103 kB` shared First Load JS; `npm run build` initially hit Windows sandbox `EPERM` on `mkdir`, succeeded on unsandboxed verification) |
 | Live SSR & Route Probe | `verify-ssr.mjs` & `qa-probe.mjs` on `next start` | **Passed** (`25` routes/assets returned `200 OK`, SSR `/wholesale` renders catalog + HSN GST + Bilty rules with zero loading fallback, `1200×630` `og-preview.jpg` + `twitter:card` verified, showroom/customer trust photos verified, PDP 4-angle gallery + `Verified Customer Reviews` + `AggregateRating` + `BreadcrumbList` verified, `/api/orders/track` courier metadata verified) |
 | Headless Chrome Mobile Check | `mobile-layout-check.mjs` (`360x800` & `320x568`) | **Passed** (`0px` horizontal overflow across all 9 key routes; `bagRight: 350 @ 360px`, `bagRight: 310 @ 320px`) |
 

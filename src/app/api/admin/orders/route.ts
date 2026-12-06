@@ -3,6 +3,7 @@ import { formatDbWriteError } from "@/lib/admin-helpers";
 import { db } from "@/lib/db";
 import { sendOrderShippedEmail } from "@/lib/email";
 import { getCurrentSession, safeHttpUrl, sanitizeText } from "@/lib/security";
+import { inferCourierTrackingUrl } from "@/lib/tracking";
 import type { OrderStatus } from "@/types/store";
 
 const ALLOWED_STATUSES: OrderStatus[] = [
@@ -32,17 +33,24 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: "Invalid order status" }, { status: 400 });
     }
 
+    const cleanTrackingNumber =
+      body.trackingNumber !== undefined
+        ? sanitizeText(String(body.trackingNumber), 80)
+        : undefined;
+    const rawTrackingUrl =
+      body.trackingUrl !== undefined
+        ? safeHttpUrl(String(body.trackingUrl)) || ""
+        : undefined;
+    const resolvedTrackingUrl =
+      rawTrackingUrl ||
+      (cleanTrackingNumber ? inferCourierTrackingUrl(cleanTrackingNumber) : undefined);
+
     const updated = await db.updateOrderStatus(orderId, {
       orderStatus,
       paymentStatus: body.paymentStatus,
-      trackingNumber:
-        body.trackingNumber !== undefined
-          ? sanitizeText(String(body.trackingNumber), 80)
-          : undefined,
+      trackingNumber: cleanTrackingNumber,
       trackingUrl:
-        body.trackingUrl !== undefined
-          ? safeHttpUrl(String(body.trackingUrl)) || ""
-          : undefined,
+        resolvedTrackingUrl !== undefined ? resolvedTrackingUrl : rawTrackingUrl,
     });
 
     if (!updated) {

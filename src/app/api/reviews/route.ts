@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { revalidateStorefront } from "@/lib/revalidate";
-import { checkRateLimit, getClientIp, sanitizeText } from "@/lib/security";
+import { checkRateLimit, getClientIp, safeHttpUrl, sanitizeText } from "@/lib/security";
 import { reviewInputSchema } from "@/lib/validation";
 
 export async function GET(request: Request) {
@@ -35,7 +35,8 @@ export async function POST(request: Request) {
       );
     }
 
-    const { productId, orderNumber, phone, rating, title, comment } = parsed.data;
+    const { productId, orderNumber, phone, rating, title, comment, photos } =
+      parsed.data;
     const order = await db.getOrderByNumber(orderNumber);
 
     if (!order || order.customerPhone !== phone) {
@@ -80,6 +81,16 @@ export async function POST(request: Request) {
       );
     }
 
+    const cleanPhotos = (photos || [])
+      .map((item) => {
+        const trimmed = item.trim();
+        if (trimmed.startsWith("/uploads/reviews/")) return trimmed;
+        return safeHttpUrl(trimmed);
+      })
+      .filter((item): item is string => Boolean(item))
+      .slice(0, 2);
+
+    const hasPhotos = cleanPhotos.length > 0;
     const product = await db.getProductById(productId);
     const saved = await db.submitReview({
       id: `rev-${crypto.randomUUID().slice(0, 8)}`,
@@ -89,13 +100,17 @@ export async function POST(request: Request) {
       rating,
       title: sanitizeText(title, 100),
       comment: sanitizeText(comment, 600),
+      photos: cleanPhotos,
       isVerifiedPurchase: true,
-      isApproved: true,
+      isApproved: !hasPhotos,
       createdAt: new Date().toISOString(),
     });
 
     revalidateStorefront(product?.slug);
-    return NextResponse.json({ review: saved }, { status: 201 });
+    return NextResponse.json(
+      { review: saved, requiresModeration: hasPhotos },
+      { status: 201 }
+    );
   } catch {
     return NextResponse.json(
       { error: "Unable to submit review right now." },

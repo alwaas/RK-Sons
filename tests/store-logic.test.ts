@@ -11,6 +11,17 @@ import { DEFAULT_STORE_SETTINGS } from "@/lib/constants";
 import { tUi } from "@/lib/i18n";
 import { buildPageMetadata, DEFAULT_OG_IMAGE, getSiteUrl } from "@/lib/seo";
 import {
+  applyOrderStockReservation,
+  canFulfillStockLine,
+  InsufficientStockError,
+} from "@/lib/stock";
+import {
+  buildCustomerWhatsAppDispatchUrl,
+  buildWhatsAppDispatchMessage,
+  inferCourierName,
+  inferCourierTrackingUrl,
+} from "@/lib/tracking";
+import {
   getDefaultToastDuration,
   removeToastById,
   type ToastMessage,
@@ -57,6 +68,7 @@ import {
   contactQuerySchema,
   customerCancelOrderSchema,
   productInputSchema,
+  profileUpdateSchema,
   reviewInputSchema,
   savedAddressSchema,
   wholesaleInquirySchema,
@@ -556,9 +568,12 @@ describe("Security, Validation & Sanitization", () => {
       fs.readFileSync(path.join(process.cwd(), rel), "utf8");
 
     const uploadRoute = readSrc("src/app/api/admin/upload/route.ts");
-    expect(uploadRoute).toContain("sb.storage");
-    expect(uploadRoute).toContain("supabase-storage");
-    expect(uploadRoute).toContain("isReadOnlyServerlessEnv()");
+    expect(uploadRoute).toContain("uploadVerifiedImageBuffer");
+
+    const uploadLib = readSrc("src/lib/upload.ts");
+    expect(uploadLib).toContain("sb.storage");
+    expect(uploadLib).toContain("supabase-storage");
+    expect(uploadLib).toContain("isReadOnlyServerlessEnv()");
 
     const dbSrc = readSrc("src/lib/db/index.ts");
     expect(dbSrc).toContain("if (error) {\n          throw new Error(error.message);\n        }");
@@ -645,6 +660,155 @@ describe("Security, Validation & Sanitization", () => {
     const pdpPage = readSrc("src/app/products/[slug]/page.tsx");
     expect(pdpPage).toContain("AggregateRating");
     expect(pdpPage).toContain("BreadcrumbList");
+  });
+
+  it("enforces race-safe stock reservations and detects insufficient stock", () => {
+    const sample1 = {
+      ...SEED_PRODUCTS[0],
+      stock: 10,
+      isActive: true,
+      variants: [{ ...SEED_PRODUCTS[0].variants[0], colorName: "Royal Maroon", stock: 10 }],
+    };
+    const sample2 = {
+      ...SEED_PRODUCTS[1],
+      stock: 4,
+      isActive: true,
+      variants: [{ ...SEED_PRODUCTS[1].variants[0], colorName: "Classic White", stock: 4 }],
+    };
+
+    expect(canFulfillStockLine(sample1, "Royal Maroon", 3).ok).toBe(true);
+    expect(canFulfillStockLine(sample2, "Classic White", 5).ok).toBe(false);
+
+    const reserved = applyOrderStockReservation(
+      [sample1, sample2],
+      [
+        { productId: sample1.id, color: "Royal Maroon", quantity: 3 },
+        { productId: sample1.id, color: "Royal Maroon", quantity: 2 },
+        { productId: sample2.id, color: "Classic White", quantity: 4 },
+      ]
+    );
+    expect(reserved[0].stock).toBe(5);
+    expect(reserved[0].variants[0].stock).toBe(5);
+    expect(reserved[1].stock).toBe(0);
+
+    expect(() =>
+      applyOrderStockReservation(
+        [{ ...sample1, stock: 3, variants: [{ ...sample1.variants[0], colorName: "Royal Maroon", stock: 3 }] }],
+        [
+          { productId: sample1.id, color: "Royal Maroon", quantity: 2 },
+          { productId: sample1.id, color: "Royal Maroon", quantity: 2 },
+        ]
+      )
+    ).toThrow(InsufficientStockError);
+  });
+
+  it("infers courier URLs, courier names, and generates WhatsApp dispatch messages", () => {
+    expect(inferCourierTrackingUrl("DLV123456789")).toContain("delhivery.com");
+    expect(inferCourierTrackingUrl("BD9876543")).toContain("bluedart.com");
+    expect(inferCourierTrackingUrl("DTDC112233")).toContain("dtdc.in");
+    expect(inferCourierTrackingUrl("TANDA9988")).toBe("");
+
+    expect(inferCourierName("TANDA01", "cod")).toContain("Tanda Local");
+    expect(inferCourierName("DLV123", "razorpay")).toContain("Delhivery");
+
+    const sampleOrder = {
+      orderNumber: "RKS-2026-1050",
+      customerName: "Anil Verma",
+      customerPhone: "9839012345",
+      orderStatus: "shipped" as const,
+      trackingNumber: "DLV778899",
+      total: 1499,
+      shippingAddress: {
+        fullName: "Anil Verma",
+        phone: "9839012345",
+        line1: "Hazratganj Market",
+        city: "Lucknow",
+        state: "Uttar Pradesh",
+        pincode: "226001",
+      },
+    };
+
+    const msg = buildWhatsAppDispatchMessage(sampleOrder);
+    expect(msg).toContain("RKS-2026-1050");
+    expect(msg).toContain("DLV778899");
+    expect(msg).toContain("delhivery.com");
+
+    const waUrl = buildCustomerWhatsAppDispatchUrl(sampleOrder);
+    expect(waUrl).toMatch(/^https:\/\/wa\.me\/919839012345\?text=/);
+  });
+
+  it("validates B2B profile GSTIN updates, photo review schemas, seed.sql completeness, and Phase 3 UI", () => {
+    expect(
+      profileUpdateSchema.safeParse({
+        fullName: "Ramesh Kumar",
+        phone: "9839012345",
+        businessName: "Gupta Vastra Kendra",
+        gstin: "09AAACH7409R1Z2",
+      }).success
+    ).toBe(true);
+
+    expect(
+      profileUpdateSchema.safeParse({
+        fullName: "Ramesh Kumar",
+        phone: "9839012345",
+        gstin: "INVALID-GST",
+      }).success
+    ).toBe(false);
+
+    expect(
+      reviewInputSchema.safeParse({
+        productId: "prod-1",
+        orderNumber: "RKS-2026-1001",
+        phone: "9839012345",
+        rating: 5,
+        title: "Great soft cotton",
+        comment: "Verified genuine fabric quality from Tanda.",
+        photos: ["/uploads/reviews/rev-1.jpg", "/uploads/reviews/rev-2.jpg"],
+      }).success
+    ).toBe(true);
+
+    expect(
+      reviewInputSchema.safeParse({
+        productId: "prod-1",
+        orderNumber: "RKS-2026-1001",
+        phone: "9839012345",
+        rating: 5,
+        title: "Great soft cotton",
+        comment: "Too many photos.",
+        photos: ["https://a.com/1.jpg", "https://a.com/2.jpg", "https://a.com/3.jpg"],
+      }).success
+    ).toBe(false);
+
+    const readRoot = (rel: string) =>
+      fs.readFileSync(path.join(process.cwd(), rel), "utf8");
+
+    const seedSql = readRoot("supabase/seed.sql");
+    for (const prod of SEED_PRODUCTS) {
+      expect(seedSql).toContain(`'${prod.id}'`);
+    }
+    for (const rev of SEED_REVIEWS) {
+      expect(seedSql).toContain(`'${rev.id}'`);
+    }
+
+    const adminPage = readRoot("src/app/admin/page.tsx");
+    expect(adminPage).toContain("Sync Default 14 Products");
+    expect(adminPage).toContain("4-Slot Product Photos");
+    expect(adminPage).toContain("Live Integration Readiness");
+    expect(adminPage).toContain("WhatsApp Dispatch");
+    expect(adminPage).toContain("Delete Forever");
+
+    const cartDrawer = readRoot("src/components/CartDrawer.tsx");
+    expect(cartDrawer).toContain("unlock Free Shipping");
+
+    const catalogBrowser = readRoot("src/components/CatalogBrowser.tsx");
+    expect(catalogBrowser).toContain("Load More Products");
+
+    const wishlistClient = readRoot("src/components/WishlistClient.tsx");
+    expect(wishlistClient).toContain("vs MRP today");
+
+    const accountPage = readRoot("src/app/account/page.tsx");
+    expect(accountPage).toContain("/api/account/profile");
+    expect(accountPage).toContain("Set Default");
   });
 });
 

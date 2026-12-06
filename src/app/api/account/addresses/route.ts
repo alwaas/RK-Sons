@@ -59,3 +59,29 @@ export async function DELETE(request: Request) {
   return NextResponse.json({ ok: true });
 }
 
+export async function PATCH(request: Request) {
+  const session = await getCurrentSession();
+  if (!session) {
+    return NextResponse.json({ error: "Please sign in" }, { status: 401 });
+  }
+
+  try {
+    const body = await request.json();
+    const id = String(body.id || "").trim();
+    if (!id) {
+      return NextResponse.json({ error: "Missing address id" }, { status: 400 });
+    }
+    const ok = await db.setDefaultUserAddress(session.userId, id);
+    if (!ok) {
+      return NextResponse.json({ error: "Address not found" }, { status: 404 });
+    }
+    const user = await db.getUserById(session.userId);
+    return NextResponse.json({ addresses: user?.addresses || [] });
+  } catch {
+    return NextResponse.json(
+      { error: "Unable to set default address" },
+      { status: 500 }
+    );
+  }
+}
+

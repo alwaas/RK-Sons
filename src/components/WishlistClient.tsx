@@ -85,12 +85,24 @@ export function WishlistClient({ products }: { products: Product[] }) {
     );
   }
 
+  const totalMrp = savedProducts.reduce((sum, p) => sum + Math.max(p.mrp, p.price), 0);
+  const totalSale = savedProducts.reduce((sum, p) => sum + p.price, 0);
+  const totalSavings = Math.max(0, totalMrp - totalSale);
+
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-ink-600 dark:text-ink-300">
-        <span>
-          {savedProducts.length} {savedProducts.length === 1 ? "item" : "items"} saved
-        </span>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-ivory-300 bg-white p-4 text-sm text-ink-700 shadow-card dark:border-ink-700/60 dark:bg-[#201B18] dark:text-ink-200">
+        <div className="flex flex-wrap items-center gap-2">
+          <span>
+            <strong>{savedProducts.length}</strong>{" "}
+            {savedProducts.length === 1 ? "item" : "items"} saved
+          </span>
+          {totalSavings > 0 && (
+            <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
+              You save ₹{totalSavings.toLocaleString("en-IN")} vs MRP today
+            </span>
+          )}
+        </div>
         <Link
           href="/wholesale"
           className="font-semibold text-maroon-700 hover:underline dark:text-gold-300"

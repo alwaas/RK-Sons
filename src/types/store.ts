@@ -88,6 +88,7 @@ export interface ProductReview {
   rating: number;
   title: string;
   comment: string;
+  photos?: string[];
   isVerifiedPurchase: boolean;
   isApproved: boolean;
   createdAt: string;
@@ -203,6 +204,8 @@ export interface UserProfile {
   email: string;
   fullName: string;
   phone: string;
+  businessName?: string;
+  gstin?: string;
   role: "customer" | "admin";
   passwordHash?: string;
   addresses: SavedAddress[];

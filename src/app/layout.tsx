@@ -95,6 +95,24 @@ export default async function RootLayout({
     image: p.images[0] || "/images/products/cotton-suit-jaipur.jpg",
   }));
 
+  const upsellProducts = [...products]
+    .filter((p) => p.isActive && p.stock > 0 && p.price <= 899)
+    .sort((a, b) => a.price - b.price)
+    .slice(0, 4)
+    .map((p) => ({
+      id: p.id,
+      title: p.title,
+      slug: p.slug,
+      sku: p.sku,
+      image: p.images[0] || "/images/products/cotton-suit-jaipur.jpg",
+      price: p.price,
+      mrp: p.mrp,
+      fabric: p.fabric,
+      department: p.department,
+      defaultSize: p.sizes[0] || "Free Size",
+      defaultColor: p.variants[0]?.colorName || "Default",
+    }));
+
   const orgSchema = {
     "@context": "https://schema.org",
     "@type": "ClothingStore",
@@ -143,7 +161,7 @@ export default async function RootLayout({
             <main className="min-w-0 flex-1 overflow-x-clip">{children}</main>
             <Footer />
             <MobileBottomNav />
-            <CartDrawer />
+            <CartDrawer upsellProducts={upsellProducts} />
           </div>
         </StoreProvider>
         <AnalyticsScripts />

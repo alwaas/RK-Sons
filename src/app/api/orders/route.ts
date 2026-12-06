@@ -13,6 +13,7 @@ import {
   signOrderReceiptToken,
 } from "@/lib/security";
 import { createOrderSchema } from "@/lib/validation";
+import { InsufficientStockError } from "@/lib/stock";
 import type { CartItem, Order } from "@/types/store";
 
 export async function POST(request: Request) {
@@ -199,6 +200,9 @@ export async function POST(request: Request) {
       razorpayKeyId: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || null,
     });
   } catch (err) {
+    if (err instanceof InsufficientStockError) {
+      return NextResponse.json({ error: err.message }, { status: 409 });
+    }
     console.error("Order creation failed:", err);
     return NextResponse.json(
       { error: "Unable to create order. Please try again." },
