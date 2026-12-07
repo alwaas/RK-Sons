@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  Bell,
   CheckCircle2,
   Heart,
   MapPin,
@@ -30,8 +31,9 @@ import {
   isCodAvailableForPincode,
   WHOLESALE_MIN_METERS,
 } from "@/lib/pricing";
-import type { Product, ProductReview } from "@/types/store";
+import type { Product, ProductQuestion, ProductReview } from "@/types/store";
 import { ProductCard } from "./ProductCard";
+import { ProductQASection } from "./ProductQASection";
 import { ProductReviewsSection } from "./ProductReviewsSection";
 import { useStore } from "./StoreProvider";
 
@@ -41,12 +43,14 @@ export function ProductDetailClient({
   allProducts,
   pairWithProduct,
   initialReviews = [],
+  initialQuestions = [],
 }: {
   product: Product;
   relatedProducts: Product[];
   allProducts: Product[];
   pairWithProduct?: Product | null;
   initialReviews?: ProductReview[];
+  initialQuestions?: ProductQuestion[];
 }) {
   const router = useRouter();
   const {
@@ -57,6 +61,7 @@ export function ProductDetailClient({
     recordViewed,
     settings,
     lang,
+    showToast,
   } = useStore();
 
   const [selectedImage, setSelectedImage] = useState(
@@ -73,6 +78,9 @@ export function ProductDetailClient({
   const [zoomOpen, setZoomOpen] = useState(false);
   const [sizeChartOpen, setSizeChartOpen] = useState(false);
   const [pinInput, setPinInput] = useState("224190");
+  const [notifyContact, setNotifyContact] = useState("");
+  const [notifySaving, setNotifySaving] = useState(false);
+  const [notifySaved, setNotifySaved] = useState(false);
   const [pinStatus, setPinStatus] = useState<{
     checked: boolean;
     valid: boolean;
@@ -541,6 +549,70 @@ export function ProductDetailClient({
               <MessageCircle className="h-4 w-4" />
               Inquire on WhatsApp ({product.department === "women" ? "Women's Dept: 7860711856" : "Men's/Support: 8887545425"})
             </a>
+
+            {outOfStock && (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (!notifyContact.trim()) return;
+                  setNotifySaving(true);
+                  const toastId = showToast("Saving restock alert...", "pending");
+                  try {
+                    const res = await fetch("/api/products/notify", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({
+                        productId: product.id,
+                        color: selectedColor,
+                        contact: notifyContact.trim(),
+                      }),
+                    });
+                    const json = await res.json().catch(() => ({}));
+                    if (res.ok) {
+                      setNotifySaved(true);
+                      setNotifyContact("");
+                      showToast("Restock alert saved! We will notify you first.", "success", {
+                        id: toastId,
+                      });
+                    } else {
+                      showToast(json.error || "Enter valid mobile/email", "error", {
+                        id: toastId,
+                      });
+                    }
+                  } catch {
+                    showToast("Network error saving alert", "error", { id: toastId });
+                  } finally {
+                    setNotifySaving(false);
+                  }
+                }}
+                className="rounded-2xl border border-amber-300 bg-amber-50/90 p-3.5 space-y-2 dark:border-amber-800 dark:bg-amber-950/30"
+              >
+                <p className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-900 dark:text-amber-200">
+                  <Bell className="h-3.5 w-3.5" />
+                  {notifySaved
+                    ? `You're on the restock list for "${selectedColor}"!`
+                    : `Notify me when "${selectedColor}" returns in stock:`}
+                </p>
+                {!notifySaved && (
+                  <div className="flex gap-2">
+                    <input
+                      required
+                      value={notifyContact}
+                      onChange={(e) => setNotifyContact(e.target.value)}
+                      placeholder="10-digit WhatsApp or Email"
+                      className="h-10 flex-1 rounded-xl border border-amber-300 bg-white px-3 text-base sm:text-xs dark:border-ink-700 dark:bg-[#201B18]"
+                    />
+                    <button
+                      type="submit"
+                      disabled={notifySaving}
+                      className="h-10 shrink-0 rounded-xl bg-maroon-600 px-3.5 text-xs font-bold text-white hover:bg-maroon-700 disabled:opacity-60"
+                    >
+                      {notifySaving ? "Saving..." : "Notify Me"}
+                    </button>
+                  </div>
+                )}
+              </form>
+            )}
           </div>
 
           {/* Delivery & Tanda COD PIN Checker */}
@@ -694,6 +766,14 @@ export function ProductDetailClient({
         <ProductReviewsSection
           productId={product.id}
           initialReviews={initialReviews}
+        />
+      </div>
+
+      {/* Fabric & Cut Q&A */}
+      <div id="questions">
+        <ProductQASection
+          productId={product.id}
+          initialQuestions={initialQuestions}
         />
       </div>
 

@@ -10,6 +10,11 @@ import {
   sendWholesaleInquiryEmail,
 } from "@/lib/email";
 import {
+  buildGstCsv,
+  calculateOrderGstBreakdown,
+  summarizeMonthlyGst,
+} from "@/lib/gst";
+import {
   buildWhatsAppUrl,
   calculateCartTotals,
   getBaseWholesaleRatePerMeter,
@@ -235,5 +240,91 @@ describe("Whole-Website Library & Structural Unit Tests", () => {
 
     expect(SEED_PRODUCTS.length).toBe(14);
     expect(SEED_CATEGORIES.length).toBe(7);
+
+    const cartPage = fs.readFileSync(path.join(process.cwd(), "src/app/cart/page.tsx"), "utf8");
+    expect(cartPage).toContain("Save Later");
+
+    const ordersPage = fs.readFileSync(path.join(process.cwd(), "src/app/orders/page.tsx"), "utf8");
+    expect(ordersPage).toContain("Request Return / Exchange");
+    expect(ordersPage).toContain("/api/orders/return");
+
+    const pdpClient = fs.readFileSync(
+      path.join(process.cwd(), "src/components/ProductDetailClient.tsx"),
+      "utf8"
+    );
+    expect(pdpClient).toContain("ProductQASection");
+    expect(pdpClient).toContain("/api/products/notify");
+
+    const adminPage = fs.readFileSync(path.join(process.cwd(), "src/app/admin/page.tsx"), "utf8");
+    expect(adminPage).toContain("Export GSTR-1 GST CSV");
+    expect(adminPage).toContain("Category Revenue Mix");
+    expect(adminPage).toContain("Customer Fabric Questions");
+    expect(adminPage).toContain("Back-in-Stock Alerts");
+  });
+
+  it("calculates 5% textile GST split (CGST+SGST vs IGST), monthly GSTR-1 summary, and safe CSV", () => {
+    const upOrder = {
+      id: "o-up",
+      orderNumber: "RKS-2026-2001",
+      customerName: "Ramesh =CMD()",
+      customerPhone: "9839012345",
+      shippingAddress: {
+        fullName: "Ramesh",
+        phone: "9839012345",
+        line1: "Tanda",
+        city: "Tanda",
+        state: "Uttar Pradesh",
+        pincode: "224190",
+      },
+      items: [],
+      subtotal: 1050,
+      shippingFee: 0,
+      codFee: 0,
+      discountAmount: 0,
+      total: 1050,
+      paymentMethod: "cod" as const,
+      paymentStatus: "cod_pending" as const,
+      orderStatus: "delivered" as const,
+      createdAt: "2026-12-05T10:00:00.000Z",
+      updatedAt: "2026-12-05T10:00:00.000Z",
+    };
+
+    const dlOrder = {
+      ...upOrder,
+      id: "o-dl",
+      orderNumber: "RKS-2026-2002",
+      customerName: "Priya Verma",
+      shippingAddress: { ...upOrder.shippingAddress, city: "New Delhi", state: "Delhi", pincode: "110001" },
+    };
+
+    const upBreak = calculateOrderGstBreakdown(upOrder);
+    expect(upBreak.taxableValue).toBe(1000);
+    expect(upBreak.cgst).toBe(25);
+    expect(upBreak.sgst).toBe(25);
+    expect(upBreak.igst).toBe(0);
+    expect(upBreak.supplyType).toBe("Intra-State (UP)");
+
+    const dlBreak = calculateOrderGstBreakdown(dlOrder);
+    expect(dlBreak.taxableValue).toBe(1000);
+    expect(dlBreak.cgst).toBe(0);
+    expect(dlBreak.sgst).toBe(0);
+    expect(dlBreak.igst).toBe(50);
+    expect(dlBreak.supplyType).toBe("Inter-State");
+
+    const cancelledOrder = { ...upOrder, id: "o-can", orderStatus: "cancelled" as const };
+    const summary = summarizeMonthlyGst([upOrder, dlOrder, cancelledOrder]);
+    expect(summary.totals.orderCount).toBe(2);
+    expect(summary.totals.invoiceValue).toBe(2100);
+    expect(summary.totals.totalGst).toBe(100);
+    expect(summary.totals.cgst).toBe(25);
+    expect(summary.totals.sgst).toBe(25);
+    expect(summary.totals.igst).toBe(50);
+    expect(summary.months[0].month).toBe("2026-12");
+
+    const csv = buildGstCsv([upOrder, cancelledOrder]);
+    expect(csv).toContain("Order Number");
+    expect(csv).toContain("RKS-2026-2001");
+    expect(csv).toContain("Intra-State (UP)");
+    expect(csv).not.toContain("o-can");
   });
 });

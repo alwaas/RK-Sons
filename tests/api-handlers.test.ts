@@ -38,6 +38,20 @@ const { mockState, mockDb } = vi.hoisted(() => {
       getWholesaleInquiryByNumber: vi.fn(),
       createWholesaleInquiry: vi.fn(),
       getNewsletterSubscribers: vi.fn(),
+      getReturnRequests: vi.fn(),
+      getReturnRequestsForOrder: vi.fn(),
+      createReturnRequest: vi.fn(),
+      updateReturnRequest: vi.fn(),
+      deleteReturnRequest: vi.fn(),
+      getProductQuestions: vi.fn(),
+      getAllProductQuestions: vi.fn(),
+      submitProductQuestion: vi.fn(),
+      answerProductQuestion: vi.fn(),
+      deleteProductQuestion: vi.fn(),
+      getStockNotifications: vi.fn(),
+      addStockNotification: vi.fn(),
+      updateStockNotificationStatus: vi.fn(),
+      deleteStockNotification: vi.fn(),
     },
   };
 });
@@ -78,17 +92,24 @@ import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
 import { PATCH as patchDefaultAddress } from "@/app/api/account/addresses/route";
 import { PATCH as patchProfile } from "@/app/api/account/profile/route";
+import { GET as exportGstCsv } from "@/app/api/admin/gst/export/route";
 import { PATCH as patchAdminOrder } from "@/app/api/admin/orders/route";
 import { GET as getAdminOverview } from "@/app/api/admin/overview/route";
 import { POST as syncProducts } from "@/app/api/admin/products/sync/route";
+import { PATCH as patchAdminQuestion } from "@/app/api/admin/questions/route";
+import { PATCH as patchAdminReturn } from "@/app/api/admin/returns/route";
+import { PATCH as patchAdminStockAlert } from "@/app/api/admin/stock-alerts/route";
 import { GET as getCoupons, POST as validateCoupon } from "@/app/api/coupons/validate/route";
 import { GET as getFeedXml } from "@/app/api/feed.xml/route";
 import { GET as getHealth } from "@/app/api/health/route";
 import { POST as cancelOrder } from "@/app/api/orders/cancel/route";
+import { GET as getReturns, POST as createReturn } from "@/app/api/orders/return/route";
 import { POST as createOrder } from "@/app/api/orders/route";
 import { GET as trackOrder } from "@/app/api/orders/track/route";
 import { POST as verifyOrder } from "@/app/api/orders/verify/route";
 import { GET as checkPincode } from "@/app/api/pincode/route";
+import { POST as notifyStock } from "@/app/api/products/notify/route";
+import { GET as getProductQuestions, POST as postProductQuestion } from "@/app/api/products/questions/route";
 import { GET as getProducts, POST as createProduct } from "@/app/api/products/route";
 import { GET as getReviews, POST as postReview } from "@/app/api/reviews/route";
 import { POST as uploadReviewPhoto } from "@/app/api/reviews/upload/route";
@@ -237,6 +258,47 @@ describe("Whole-Website API Route Handlers & SEO Outputs", () => {
     });
     mockDb.createWholesaleInquiry.mockImplementation(async (inq: Record<string, unknown>) => inq);
     mockDb.getNewsletterSubscribers.mockResolvedValue(["a@example.com"]);
+    mockDb.getReturnRequests.mockResolvedValue([]);
+    mockDb.getReturnRequestsForOrder.mockResolvedValue([]);
+    mockDb.createReturnRequest.mockImplementation(async (req: Record<string, unknown>) => req);
+    mockDb.updateReturnRequest.mockImplementation(async (id: string, patch: Record<string, unknown>) => ({
+      id,
+      requestNumber: "RKS-RET-2026-1001",
+      orderId: "ord-1",
+      orderNumber: "RKS-2026-1001",
+      customerName: "Ramesh",
+      customerPhone: "9839012345",
+      action: "exchange",
+      reason: "Sizing",
+      details: "Need L size",
+      status: patch.status || "approved",
+      adminNotes: patch.adminNotes,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    }));
+    mockDb.getProductQuestions.mockResolvedValue([]);
+    mockDb.getAllProductQuestions.mockResolvedValue([]);
+    mockDb.submitProductQuestion.mockImplementation(async (q: Record<string, unknown>) => q);
+    mockDb.answerProductQuestion.mockImplementation(async (id: string, patch: Record<string, unknown>) => ({
+      id,
+      productId: SEED_PRODUCTS[0].id,
+      askerName: "Ayesha",
+      question: "Is cotton soft?",
+      answer: patch.answer || "Yes, 60x60 cambric.",
+      isApproved: Boolean(patch.isApproved),
+      createdAt: new Date().toISOString(),
+      answeredAt: new Date().toISOString(),
+    }));
+    mockDb.getStockNotifications.mockResolvedValue([]);
+    mockDb.addStockNotification.mockImplementation(async (n: Record<string, unknown>) => n);
+    mockDb.updateStockNotificationStatus.mockImplementation(async (id: string, status: string) => ({
+      id,
+      productId: SEED_PRODUCTS[0].id,
+      productTitle: SEED_PRODUCTS[0].title,
+      contact: "9839012345",
+      status,
+      createdAt: new Date().toISOString(),
+    }));
   });
 
   it("handles PIN code serviceability & Tanda COD gating", async () => {
@@ -581,5 +643,118 @@ describe("Whole-Website API Route Handlers & SEO Outputs", () => {
 
     const sm = await sitemap();
     expect(sm.length).toBeGreaterThanOrEqual(13 + 7 + 14);
+  });
+
+  it("handles Return/Exchange Portal, Product Q&A, Stock Alerts, and Admin GSTR-1 CSV export", async () => {
+    // Return rejected if order is not yet delivered
+    mockDb.getOrderByNumber.mockResolvedValueOnce({
+      ...SEED_ORDERS[0],
+      customerPhone: "9839012345",
+      orderStatus: "shipped",
+    });
+    const notDelivered = await createReturn(
+      jsonReq("http://localhost/api/orders/return", "POST", {
+        orderNumber: SEED_ORDERS[0].orderNumber,
+        phone: "9839012345",
+        action: "exchange",
+        reason: "Sizing / Cut Issue",
+        details: "Please exchange Medium with Large.",
+      })
+    );
+    expect(notDelivered.status).toBe(400);
+
+    // Return accepted for delivered order
+    mockDb.getOrderByNumber.mockResolvedValueOnce({
+      ...SEED_ORDERS[0],
+      customerPhone: "9839012345",
+      orderStatus: "delivered",
+    });
+    const createdRet = await createReturn(
+      jsonReq("http://localhost/api/orders/return", "POST", {
+        orderNumber: SEED_ORDERS[0].orderNumber,
+        phone: "9839012345",
+        action: "exchange",
+        reason: "Sizing / Cut Issue",
+        details: "Need XL kurta cut instead of L cut.",
+      })
+    );
+    expect(createdRet.status).toBe(201);
+    const retJson = await createdRet.json();
+    expect(retJson.request.requestNumber).toMatch(/^RKS-RET-/);
+
+    // GET returns rejects mismatched phone (403)
+    mockDb.getOrderByNumber.mockResolvedValueOnce({
+      ...SEED_ORDERS[0],
+      customerPhone: "9839012345",
+    });
+    const badRetGet = await getReturns(
+      new Request(
+        `http://localhost/api/orders/return?orderNumber=${SEED_ORDERS[0].orderNumber}&phone=9999999999`,
+        { headers: { "x-forwarded-for": "10.40.1.2" } }
+      )
+    );
+    expect(badRetGet.status).toBe(403);
+
+    // Public Product Q&A and Stock Alert
+    expect(
+      (await getProductQuestions(new Request(`http://localhost/api/products/questions?productId=${SEED_PRODUCTS[0].id}`))).status
+    ).toBe(200);
+
+    const qaRes = await postProductQuestion(
+      jsonReq("http://localhost/api/products/questions", "POST", {
+        productId: SEED_PRODUCTS[0].id,
+        askerName: "Zaid",
+        askerPhone: "9839012345",
+        question: "Does it include 2.5m bottom cloth as well?",
+      })
+    );
+    expect(qaRes.status).toBe(201);
+    expect((await qaRes.json()).question.isApproved).toBe(false);
+
+    const notifyBad = await notifyStock(
+      jsonReq("http://localhost/api/products/notify", "POST", {
+        productId: SEED_PRODUCTS[0].id,
+        contact: "not-valid",
+      })
+    );
+    expect(notifyBad.status).toBe(400);
+
+    const notifyOk = await notifyStock(
+      jsonReq("http://localhost/api/products/notify", "POST", {
+        productId: SEED_PRODUCTS[0].id,
+        color: "Royal Maroon",
+        contact: "9839012345",
+      })
+    );
+    expect(notifyOk.status).toBe(201);
+
+    // Admin gates + GST CSV Export + Return/QA/Alert moderation
+    setSessionRole("customer");
+    expect((await exportGstCsv()).status).toBe(403);
+    expect(
+      (await patchAdminReturn(jsonReq("http://localhost/api/admin/returns", "PATCH", { id: "ret-1", status: "approved" }))).status
+    ).toBe(403);
+    expect(
+      (await patchAdminQuestion(jsonReq("http://localhost/api/admin/questions", "PATCH", { id: "qa-1", answer: "Yes", isApproved: true }))).status
+    ).toBe(403);
+    expect(
+      (await patchAdminStockAlert(jsonReq("http://localhost/api/admin/stock-alerts", "PATCH", { id: "stk-1", status: "notified" }))).status
+    ).toBe(403);
+
+    setSessionRole("admin");
+    const csvRes = await exportGstCsv();
+    expect(csvRes.status).toBe(200);
+    expect(csvRes.headers.get("Content-Type")).toContain("text/csv");
+    expect(await csvRes.text()).toContain("HSN / SAC");
+
+    expect(
+      (await patchAdminReturn(jsonReq("http://localhost/api/admin/returns", "PATCH", { id: "ret-1", status: "approved" }))).status
+    ).toBe(200);
+    expect(
+      (await patchAdminQuestion(jsonReq("http://localhost/api/admin/questions", "PATCH", { id: "qa-1", answer: "Yes, 2.5m bottom included.", isApproved: true }))).status
+    ).toBe(200);
+    expect(
+      (await patchAdminStockAlert(jsonReq("http://localhost/api/admin/stock-alerts", "PATCH", { id: "stk-1", status: "notified" }))).status
+    ).toBe(200);
   });
 });

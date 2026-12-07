@@ -3,9 +3,12 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
   Archive,
+  BarChart3,
+  Bell,
   Building2,
   Download,
   Edit3,
+  HelpCircle,
   Image as ImageIcon,
   LogOut,
   MessageCircle,
@@ -28,6 +31,7 @@ import {
 import { useStore } from "@/components/StoreProvider";
 import { buildAdminProductPayload, normalizeCodPincodes } from "@/lib/admin-helpers";
 import { formatINR } from "@/lib/pricing";
+import type { MonthlyGstSummary } from "@/lib/gst";
 import { buildCustomerWhatsAppDispatchUrl, inferCourierTrackingUrl } from "@/lib/tracking";
 import type {
   Banner,
@@ -37,8 +41,12 @@ import type {
   Order,
   OrderStatus,
   Product,
+  ProductQuestion,
   ProductReview,
   ProductVariant,
+  ReturnRequest,
+  ReturnRequestStatus,
+  StockNotification,
   StoreSettings,
   WholesaleInquiry,
   WholesaleInquiryStatus,
@@ -63,6 +71,13 @@ interface AdminOverview {
   reviews: ProductReview[];
   wholesaleInquiries: WholesaleInquiry[];
   newsletter: string[];
+  returnRequests?: ReturnRequest[];
+  productQuestions?: ProductQuestion[];
+  stockNotifications?: StockNotification[];
+  gstSummary?: {
+    months: MonthlyGstSummary[];
+    totals: MonthlyGstSummary;
+  };
   integrations?: {
     supabaseConfigured: boolean;
     serviceRoleConfigured: boolean;
@@ -89,7 +104,16 @@ export default function AdminDashboardPage() {
   const [loginError, setLoginError] = useState("");
 
   const [tab, setTab] = useState<
-    "products" | "orders" | "coupons" | "banners" | "settings" | "queries" | "reviews" | "wholesale"
+    | "products"
+    | "orders"
+    | "returns"
+    | "qa-alerts"
+    | "coupons"
+    | "banners"
+    | "settings"
+    | "queries"
+    | "reviews"
+    | "wholesale"
   >("products");
   const [orderFilter, setOrderFilter] = useState<"all" | OrderStatus>("all");
   const [orderSearch, setOrderSearch] = useState("");
@@ -852,6 +876,132 @@ export default function AdminDashboardPage() {
     }
   };
 
+  const handleSaveReturn = async (
+    id: string,
+    status: ReturnRequestStatus,
+    adminNotes: string
+  ) => {
+    const toastId = showToast("Updating return request...", "pending");
+    try {
+      const res = await fetch("/api/admin/returns", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, status, adminNotes }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok) {
+        showToast("Return request updated", "success", { id: toastId });
+        fetchOverview();
+      } else {
+        showToast(json.error || "Failed to update return request", "error", { id: toastId });
+      }
+    } catch {
+      showToast("Network error updating return request", "error", { id: toastId });
+    }
+  };
+
+  const handleDeleteReturn = async (id: string) => {
+    const toastId = showToast("Removing return request...", "pending");
+    try {
+      const res = await fetch(`/api/admin/returns?id=${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
+      if (res.ok) {
+        showToast("Return request deleted", "info", { id: toastId });
+        fetchOverview();
+      } else {
+        showToast("Failed to delete return request", "error", { id: toastId });
+      }
+    } catch {
+      showToast("Network error deleting return request", "error", { id: toastId });
+    }
+  };
+
+  const handleAnswerQuestion = async (
+    id: string,
+    answer: string,
+    isApproved: boolean
+  ) => {
+    const toastId = showToast("Saving fabric Q&A...", "pending");
+    try {
+      const res = await fetch("/api/admin/questions", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, answer, isApproved }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok) {
+        showToast(
+          isApproved ? "Answer published to product page" : "Question saved/hidden",
+          "success",
+          { id: toastId }
+        );
+        fetchOverview();
+      } else {
+        showToast(json.error || "Failed to update question", "error", { id: toastId });
+      }
+    } catch {
+      showToast("Network error updating question", "error", { id: toastId });
+    }
+  };
+
+  const handleDeleteQuestion = async (id: string) => {
+    const toastId = showToast("Deleting question...", "pending");
+    try {
+      const res = await fetch(`/api/admin/questions?id=${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
+      if (res.ok) {
+        showToast("Question deleted", "info", { id: toastId });
+        fetchOverview();
+      } else {
+        showToast("Failed to delete question", "error", { id: toastId });
+      }
+    } catch {
+      showToast("Network error deleting question", "error", { id: toastId });
+    }
+  };
+
+  const handleUpdateStockAlert = async (
+    id: string,
+    status: "waiting" | "notified"
+  ) => {
+    const toastId = showToast("Updating restock alert...", "pending");
+    try {
+      const res = await fetch("/api/admin/stock-alerts", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, status }),
+      });
+      if (res.ok) {
+        showToast(`Marked as ${status}`, "success", { id: toastId });
+        fetchOverview();
+      } else {
+        showToast("Failed to update alert", "error", { id: toastId });
+      }
+    } catch {
+      showToast("Network error updating alert", "error", { id: toastId });
+    }
+  };
+
+  const handleDeleteStockAlert = async (id: string) => {
+    const toastId = showToast("Removing alert...", "pending");
+    try {
+      const res = await fetch(
+        `/api/admin/stock-alerts?id=${encodeURIComponent(id)}`,
+        { method: "DELETE" }
+      );
+      if (res.ok) {
+        showToast("Alert removed", "info", { id: toastId });
+        fetchOverview();
+      } else {
+        showToast("Failed to remove alert", "error", { id: toastId });
+      }
+    } catch {
+      showToast("Network error removing alert", "error", { id: toastId });
+    }
+  };
+
   if (loading) {
     return (
       <div className="mx-auto max-w-6xl px-4 py-12 text-center text-sm text-ink-500">
@@ -949,6 +1099,12 @@ export default function AdminDashboardPage() {
           >
             <Download className="h-4 w-4 text-maroon-600" /> Export Inventory CSV
           </a>
+          <a
+            href="/api/admin/gst/export"
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-4 text-xs font-bold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-300"
+          >
+            <BarChart3 className="h-4 w-4" /> Export GSTR-1 GST CSV
+          </a>
           <button
             type="button"
             onClick={fetchOverview}
@@ -1004,25 +1160,103 @@ export default function AdminDashboardPage() {
           (s, w) => s + w.totalMeters,
           0
         );
+        const totalDeptSales = Math.max(1, deptSales.men + deptSales.women + deptSales.home);
+        const gstTotals = data.gstSummary?.totals;
         return (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="rounded-2xl border border-ivory-300 bg-ivory-50 p-3.5 text-xs dark:border-ink-700/60 dark:bg-[#201B18]">
-              <p className="text-ink-500">Men&apos;s Dept Sales</p>
-              <p className="mt-0.5 text-base font-extrabold">{formatINR(deptSales.men)}</p>
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div className="rounded-2xl border border-ivory-300 bg-ivory-50 p-3.5 text-xs dark:border-ink-700/60 dark:bg-[#201B18]">
+                <p className="text-ink-500">Men&apos;s Dept Sales</p>
+                <p className="mt-0.5 text-base font-extrabold">{formatINR(deptSales.men)}</p>
+              </div>
+              <div className="rounded-2xl border border-ivory-300 bg-ivory-50 p-3.5 text-xs dark:border-ink-700/60 dark:bg-[#201B18]">
+                <p className="text-ink-500">Women&apos;s Suits Sales</p>
+                <p className="mt-0.5 text-base font-extrabold">{formatINR(deptSales.women)}</p>
+              </div>
+              <div className="rounded-2xl border border-ivory-300 bg-ivory-50 p-3.5 text-xs dark:border-ink-700/60 dark:bg-[#201B18]">
+                <p className="text-ink-500">Home &amp; Bedsheets</p>
+                <p className="mt-0.5 text-base font-extrabold">{formatINR(deptSales.home)}</p>
+              </div>
+              <div className="rounded-2xl border border-gold-300/60 bg-ivory-50 p-3.5 text-xs dark:border-gold-400/30 dark:bg-[#201B18]">
+                <p className="text-ink-500">Wholesale Quotes Demand</p>
+                <p className="mt-0.5 text-base font-extrabold text-maroon-700 dark:text-gold-300">
+                  {wholesaleMeters} Mtr ({data.wholesaleInquiries?.length || 0} quotes)
+                </p>
+              </div>
             </div>
-            <div className="rounded-2xl border border-ivory-300 bg-ivory-50 p-3.5 text-xs dark:border-ink-700/60 dark:bg-[#201B18]">
-              <p className="text-ink-500">Women&apos;s Suits Sales</p>
-              <p className="mt-0.5 text-base font-extrabold">{formatINR(deptSales.women)}</p>
-            </div>
-            <div className="rounded-2xl border border-ivory-300 bg-ivory-50 p-3.5 text-xs dark:border-ink-700/60 dark:bg-[#201B18]">
-              <p className="text-ink-500">Home &amp; Bedsheets</p>
-              <p className="mt-0.5 text-base font-extrabold">{formatINR(deptSales.home)}</p>
-            </div>
-            <div className="rounded-2xl border border-gold-300/60 bg-ivory-50 p-3.5 text-xs dark:border-gold-400/30 dark:bg-[#201B18]">
-              <p className="text-ink-500">Wholesale Quotes Demand</p>
-              <p className="mt-0.5 text-base font-extrabold text-maroon-700 dark:text-gold-300">
-                {wholesaleMeters} Mtr ({data.wholesaleInquiries?.length || 0} quotes)
-              </p>
+
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="rounded-2xl border border-ivory-300 bg-white p-4 shadow-card space-y-2.5 dark:border-ink-700/60 dark:bg-[#201B18]">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="inline-flex items-center gap-1.5 font-bold text-ink-900 dark:text-ivory-100">
+                    <BarChart3 className="h-4 w-4 text-maroon-600" /> Category Revenue Mix
+                  </span>
+                  <span className="text-ink-500">{validOrders.length} active orders</span>
+                </div>
+                {[
+                  { label: "Women's Suits", value: deptSales.women, color: "bg-maroon-600" },
+                  { label: "Men's Wear", value: deptSales.men, color: "bg-gold-500" },
+                  { label: "Home Furnishings", value: deptSales.home, color: "bg-emerald-600" },
+                ].map((bar) => {
+                  const pct = Math.round((bar.value / totalDeptSales) * 100);
+                  return (
+                    <div key={bar.label} className="space-y-1 text-xs">
+                      <div className="flex justify-between">
+                        <span className="font-semibold text-ink-700 dark:text-ink-200">
+                          {bar.label}
+                        </span>
+                        <span className="font-mono font-bold">
+                          {formatINR(bar.value)} ({pct}%)
+                        </span>
+                      </div>
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-ivory-200 dark:bg-[#292320]">
+                        <div
+                          className={`h-full rounded-full ${bar.color}`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {gstTotals && (
+                <div className="rounded-2xl border border-ivory-300 bg-white p-4 shadow-card space-y-2 dark:border-ink-700/60 dark:bg-[#201B18]">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-bold text-ink-900 dark:text-ivory-100">
+                      5% Textile GST Summary (HSN 5208 / 5407)
+                    </span>
+                    <a
+                      href="/api/admin/gst/export"
+                      className="font-bold text-maroon-600 hover:underline dark:text-gold-300"
+                    >
+                      Download GSTR-1 CSV →
+                    </a>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 text-xs">
+                    <div className="rounded-xl bg-ivory-50 p-2.5 dark:bg-[#292320]">
+                      <p className="text-[11px] text-ink-500">Taxable Value</p>
+                      <p className="font-bold">{formatINR(gstTotals.taxableValue)}</p>
+                    </div>
+                    <div className="rounded-xl bg-ivory-50 p-2.5 dark:bg-[#292320]">
+                      <p className="text-[11px] text-ink-500">Total 5% GST</p>
+                      <p className="font-bold text-maroon-700 dark:text-gold-300">
+                        {formatINR(gstTotals.totalGst)}
+                      </p>
+                    </div>
+                    <div className="rounded-xl bg-ivory-50 p-2.5 dark:bg-[#292320]">
+                      <p className="text-[11px] text-ink-500">UP Intra (CGST+SGST)</p>
+                      <p className="font-bold">
+                        {formatINR(gstTotals.cgst + gstTotals.sgst)}
+                      </p>
+                    </div>
+                    <div className="rounded-xl bg-ivory-50 p-2.5 dark:bg-[#292320]">
+                      <p className="text-[11px] text-ink-500">Outside UP (IGST)</p>
+                      <p className="font-bold">{formatINR(gstTotals.igst)}</p>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         );
@@ -1034,6 +1268,11 @@ export default function AdminDashboardPage() {
           [
             ["products", "Products & Stock"],
             ["orders", "Orders & Tracking"],
+            ["returns", `Returns (${data.returnRequests?.length || 0})`],
+            [
+              "qa-alerts",
+              `Q&A & Restock (${(data.productQuestions?.length || 0) + (data.stockNotifications?.length || 0)})`,
+            ],
             ["coupons", "Coupons"],
             ["banners", "Banners"],
             ["settings", "Shipping & COD"],
@@ -2355,6 +2594,104 @@ export default function AdminDashboardPage() {
           )}
         </div>
       )}
+
+      {/* TAB: RETURNS & EXCHANGES */}
+      {tab === "returns" && (
+        <div className="space-y-3">
+          {(!data.returnRequests || data.returnRequests.length === 0) ? (
+            <div className="rounded-3xl border border-ivory-300 bg-white p-8 text-center text-sm text-ink-500 shadow-card dark:border-ink-700/60 dark:bg-[#201B18]">
+              No return or exchange requests yet. Customers with delivered orders can submit one on `/orders`.
+            </div>
+          ) : (
+            data.returnRequests.map((reqItem) => (
+              <AdminReturnRow
+                key={reqItem.id}
+                reqItem={reqItem}
+                onSave={handleSaveReturn}
+                onDelete={handleDeleteReturn}
+              />
+            ))
+          )}
+        </div>
+      )}
+
+      {/* TAB: PRODUCT Q&A & RESTOCK ALERTS */}
+      {tab === "qa-alerts" && (
+        <div className="grid gap-6 lg:grid-cols-12">
+          <div className="space-y-3 lg:col-span-7">
+            <h2 className="inline-flex items-center gap-2 font-serif text-xl font-bold">
+              <HelpCircle className="h-5 w-5 text-maroon-600" /> Customer Fabric Questions
+            </h2>
+            {(!data.productQuestions || data.productQuestions.length === 0) ? (
+              <div className="rounded-2xl border border-ivory-300 bg-white p-6 text-sm text-ink-500 dark:border-ink-700/60 dark:bg-[#201B18]">
+                No fabric questions submitted yet.
+              </div>
+            ) : (
+              data.productQuestions.map((q) => (
+                <AdminQuestionRow
+                  key={q.id}
+                  question={q}
+                  onSave={handleAnswerQuestion}
+                  onDelete={handleDeleteQuestion}
+                />
+              ))
+            )}
+          </div>
+
+          <div className="space-y-3 lg:col-span-5">
+            <h2 className="inline-flex items-center gap-2 font-serif text-xl font-bold">
+              <Bell className="h-5 w-5 text-amber-600" /> Back-in-Stock Alerts
+            </h2>
+            {(!data.stockNotifications || data.stockNotifications.length === 0) ? (
+              <div className="rounded-2xl border border-ivory-300 bg-white p-6 text-sm text-ink-500 dark:border-ink-700/60 dark:bg-[#201B18]">
+                No restock alert sign-ups right now.
+              </div>
+            ) : (
+              data.stockNotifications.map((n) => (
+                <div
+                  key={n.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-ivory-300 bg-white p-4 shadow-card text-xs dark:border-ink-700/60 dark:bg-[#201B18]"
+                >
+                  <div>
+                    <p className="font-bold text-ink-900 dark:text-ivory-100">
+                      {n.productTitle} {n.color ? `(${n.color})` : ""}
+                    </p>
+                    <p className="font-mono text-maroon-700 dark:text-gold-300">
+                      Contact: {n.contact}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleUpdateStockAlert(
+                          n.id,
+                          n.status === "waiting" ? "notified" : "waiting"
+                        )
+                      }
+                      className={`h-8 rounded-lg px-2.5 font-bold ${
+                        n.status === "notified"
+                          ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                          : "bg-maroon-600 text-white"
+                      }`}
+                    >
+                      {n.status === "notified" ? "Notified ✓" : "Mark Notified"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteStockAlert(n.id)}
+                      aria-label="Delete stock alert"
+                      className="rounded-lg p-1.5 text-red-600 hover:bg-red-50"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -2581,6 +2918,143 @@ function AdminOrderRow({
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+function AdminReturnRow({
+  reqItem,
+  onSave,
+  onDelete,
+}: {
+  reqItem: ReturnRequest;
+  onSave: (id: string, status: ReturnRequestStatus, adminNotes: string) => void;
+  onDelete: (id: string) => void;
+}) {
+  const [status, setStatus] = useState<ReturnRequestStatus>(reqItem.status);
+  const [adminNotes, setAdminNotes] = useState(reqItem.adminNotes || "");
+
+  return (
+    <div className="rounded-2xl border border-ivory-300 bg-white p-4 shadow-card space-y-2.5 dark:border-ink-700/60 dark:bg-[#201B18]">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-mono font-bold text-maroon-700 dark:text-gold-300">
+              {reqItem.requestNumber}
+            </span>
+            <span className="rounded-full bg-ivory-200 px-2 py-0.5 text-[10px] font-bold uppercase text-ink-800">
+              {reqItem.action}
+            </span>
+            <span className="text-xs font-semibold text-ink-600 dark:text-ink-300">
+              Order {reqItem.orderNumber}
+            </span>
+          </div>
+          <p className="mt-1 text-xs font-bold">
+            {reqItem.customerName} (+91 {reqItem.customerPhone}) — {reqItem.reason}
+          </p>
+          <p className="mt-0.5 text-xs text-ink-600 dark:text-ink-300">
+            {reqItem.details}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={status}
+            onChange={(e) => setStatus(e.target.value as ReturnRequestStatus)}
+            className="h-9 rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-xs font-bold capitalize dark:border-ink-700 dark:bg-[#292320]"
+          >
+            {["requested", "approved", "pickup-scheduled", "completed", "rejected"].map(
+              (s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              )
+            )}
+          </select>
+          <button
+            type="button"
+            onClick={() => onSave(reqItem.id, status, adminNotes)}
+            className="h-9 rounded-xl bg-maroon-600 px-3 text-xs font-bold text-white hover:bg-maroon-700"
+          >
+            Save
+          </button>
+          <button
+            type="button"
+            onClick={() => onDelete(reqItem.id)}
+            aria-label="Delete return request"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-ivory-300 text-red-600 hover:bg-red-50 dark:border-ink-700"
+          >
+            <Trash2 className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+      <input
+        value={adminNotes}
+        onChange={(e) => setAdminNotes(e.target.value)}
+        placeholder="Pickup courier / refund ref / exchange note..."
+        className="h-9 w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 text-xs dark:border-ink-700 dark:bg-[#292320]"
+      />
+    </div>
+  );
+}
+
+function AdminQuestionRow({
+  question,
+  onSave,
+  onDelete,
+}: {
+  question: ProductQuestion;
+  onSave: (id: string, answer: string, isApproved: boolean) => void;
+  onDelete: (id: string) => void;
+}) {
+  const [answer, setAnswer] = useState(question.answer || "");
+  const [approved, setApproved] = useState(question.isApproved);
+
+  return (
+    <div className="rounded-2xl border border-ivory-300 bg-white p-4 shadow-card space-y-2.5 text-xs dark:border-ink-700/60 dark:bg-[#201B18]">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <p className="font-bold text-ink-900 dark:text-ivory-100">
+            Q: {question.question}
+          </p>
+          <p className="text-[11px] text-ink-500">
+            By {question.askerName}
+            {question.askerPhone ? ` (+91 ${question.askerPhone})` : ""} • Product{" "}
+            <span className="font-mono">{question.productId}</span>
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => onDelete(question.id)}
+          aria-label="Delete question"
+          className="rounded-lg p-1.5 text-red-600 hover:bg-red-50"
+        >
+          <Trash2 className="h-4 w-4" />
+        </button>
+      </div>
+      <textarea
+        rows={2}
+        value={answer}
+        onChange={(e) => setAnswer(e.target.value)}
+        placeholder="Write official Tanda showroom reply..."
+        className="w-full rounded-xl border border-ivory-300 bg-ivory-50 p-2.5 text-xs dark:border-ink-700 dark:bg-[#292320]"
+      />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <label className="inline-flex items-center gap-1.5 font-semibold">
+          <input
+            type="checkbox"
+            checked={approved}
+            onChange={(e) => setApproved(e.target.checked)}
+          />
+          Publish on Product Page
+        </label>
+        <button
+          type="button"
+          onClick={() => onSave(question.id, answer, approved)}
+          className="h-8 rounded-lg bg-maroon-600 px-3 font-bold text-white hover:bg-maroon-700"
+        >
+          Save Answer
+        </button>
+      </div>
     </div>
   );
 }

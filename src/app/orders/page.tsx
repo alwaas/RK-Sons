@@ -2,11 +2,11 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, PackageSearch, Printer, RotateCcw, Truck, XCircle } from "lucide-react";
+import { CheckCircle2, PackageSearch, Printer, RefreshCw, RotateCcw, Truck, XCircle } from "lucide-react";
 import { useStore } from "@/components/StoreProvider";
 import { tUi } from "@/lib/i18n";
 import { formatINR } from "@/lib/pricing";
-import type { Order } from "@/types/store";
+import type { Order, ReturnRequest } from "@/types/store";
 
 interface CourierTrackingInfo {
   courierName: string;
@@ -232,12 +232,56 @@ function OrderCard({
   onCancel: (o: Order) => void;
   onReorder: (o: Order) => void;
 }) {
+  const { showToast } = useStore();
   const [showReceipt, setShowReceipt] = useState(false);
+  const [showReturnForm, setShowReturnForm] = useState(false);
+  const [retAction, setRetAction] = useState<"exchange" | "return">("exchange");
+  const [retReason, setRetReason] = useState("Sizing / Cut Issue");
+  const [retDetails, setRetDetails] = useState("");
+  const [retPhone, setRetPhone] = useState(order.customerPhone || "");
+  const [retSubmitting, setRetSubmitting] = useState(false);
+  const [submittedReturn, setSubmittedReturn] = useState<ReturnRequest | null>(null);
   const stepIdx = STATUS_STEPS.indexOf(
     order.orderStatus as (typeof STATUS_STEPS)[number]
   );
   const taxableValue = Math.round(order.total / 1.05);
   const gstAmount = order.total - taxableValue;
+
+  const handleReturnSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setRetSubmitting(true);
+    const toastId = showToast("Submitting return/exchange request...", "pending");
+    try {
+      const res = await fetch("/api/orders/return", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          orderNumber: order.orderNumber,
+          phone: retPhone || order.customerPhone,
+          action: retAction,
+          reason: retReason,
+          details: retDetails,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(json.error || "Unable to submit request", "error", { id: toastId });
+      } else {
+        setSubmittedReturn(json.request);
+        setShowReturnForm(false);
+        setRetDetails("");
+        showToast(
+          `Request ${json.request?.requestNumber || ""} submitted!`,
+          "success",
+          { id: toastId }
+        );
+      }
+    } catch {
+      showToast("Network error submitting request", "error", { id: toastId });
+    } finally {
+      setRetSubmitting(false);
+    }
+  };
 
   return (
     <div className="rounded-3xl border border-ivory-300 bg-white p-5 sm:p-6 shadow-card dark:border-ink-700/60 dark:bg-[#201B18]">
@@ -340,6 +384,16 @@ function OrderCard({
           <Printer className="h-3.5 w-3.5 text-maroon-600 dark:text-gold-300" />
           {showReceipt ? "Hide Tax Receipt" : "Tax Invoice / Receipt"}
         </button>
+        {order.orderStatus === "delivered" && !submittedReturn && (
+          <button
+            type="button"
+            onClick={() => setShowReturnForm((v) => !v)}
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 text-xs font-bold text-amber-900 hover:bg-amber-100"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            {showReturnForm ? "Close Return Form" : "Request Return / Exchange"}
+          </button>
+        )}
         {order.orderStatus === "pending" && (
           <button
             type="button"
@@ -351,6 +405,83 @@ function OrderCard({
           </button>
         )}
       </div>
+
+      {submittedReturn && (
+        <div className="mt-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs text-emerald-900">
+          <p className="font-bold">
+            Return / Exchange Submitted — Ref: <span className="font-mono">{submittedReturn.requestNumber}</span>
+          </p>
+          <p className="mt-0.5">
+            Type: <span className="capitalize font-semibold">{submittedReturn.action}</span> • Reason: {submittedReturn.reason} • Status: <span className="uppercase font-bold">{submittedReturn.status}</span>
+          </p>
+        </div>
+      )}
+
+      {showReturnForm && order.orderStatus === "delivered" && (
+        <form
+          onSubmit={handleReturnSubmit}
+          className="mt-4 grid gap-3 rounded-2xl border border-amber-200 bg-amber-50/70 p-4 text-xs sm:grid-cols-2 dark:border-amber-800 dark:bg-[#292320]"
+        >
+          <div className="sm:col-span-2">
+            <p className="font-bold text-ink-900 dark:text-ivory-100">
+              7-Day Return / Exchange Desk (Unwashed, Unstitched with Tags)
+            </p>
+          </div>
+          <div>
+            <label className="block font-bold">Request Type</label>
+            <select
+              value={retAction}
+              onChange={(e) => setRetAction(e.target.value as "exchange" | "return")}
+              className="mt-1 h-9 w-full rounded-lg border border-ivory-300 bg-white px-2.5 text-base sm:text-xs font-bold dark:border-ink-700 dark:bg-[#201B18]"
+            >
+              <option value="exchange">Exchange Size / Colour</option>
+              <option value="return">Return for Refund</option>
+            </select>
+          </div>
+          <div>
+            <label className="block font-bold">Reason</label>
+            <select
+              value={retReason}
+              onChange={(e) => setRetReason(e.target.value)}
+              className="mt-1 h-9 w-full rounded-lg border border-ivory-300 bg-white px-2.5 text-base sm:text-xs font-bold dark:border-ink-700 dark:bg-[#201B18]"
+            >
+              <option value="Sizing / Cut Issue">Sizing / Cut Issue</option>
+              <option value="Fabric Defect / Damage">Fabric Defect / Damage</option>
+              <option value="Wrong Item / Colour Sent">Wrong Item / Colour Sent</option>
+              <option value="Other">Other Reason</option>
+            </select>
+          </div>
+          <div>
+            <label className="block font-bold">Checkout Mobile No. *</label>
+            <input
+              required
+              type="tel"
+              maxLength={10}
+              value={retPhone}
+              onChange={(e) => setRetPhone(e.target.value.replace(/\D/g, ""))}
+              className="mt-1 h-9 w-full rounded-lg border border-ivory-300 bg-white px-2.5 text-base sm:text-xs dark:border-ink-700 dark:bg-[#201B18]"
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="block font-bold">Item &amp; Issue Details *</label>
+            <textarea
+              required
+              rows={2}
+              value={retDetails}
+              onChange={(e) => setRetDetails(e.target.value)}
+              placeholder="Specify item name, preferred replacement size/colour, or damage note..."
+              className="mt-1 w-full rounded-lg border border-ivory-300 bg-white p-2.5 text-base sm:text-xs dark:border-ink-700 dark:bg-[#201B18]"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={retSubmitting}
+            className="sm:col-span-2 h-10 rounded-xl bg-maroon-600 font-bold text-white hover:bg-maroon-700 disabled:opacity-60"
+          >
+            {retSubmitting ? "Submitting..." : "Submit Return / Exchange Request"}
+          </button>
+        </form>
+      )}
 
       {showReceipt && (
         <div className="mt-4 rounded-2xl border border-ivory-300 bg-ivory-50 p-4 text-xs space-y-2 dark:border-ink-700 dark:bg-[#292320]">

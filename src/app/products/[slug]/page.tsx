@@ -72,7 +72,10 @@ export default async function ProductDetailPage({
     notFound();
   }
 
-  const initialReviews = await db.getProductReviews(product.id);
+  const [initialReviews, initialQuestions] = await Promise.all([
+    db.getProductReviews(product.id),
+    db.getProductQuestions(product.id),
+  ]);
   const relatedProducts = allProducts
     .filter((p) => p.id !== product.id && p.categorySlug === product.categorySlug)
     .slice(0, 4);
@@ -180,6 +183,7 @@ export default async function ProductDetailPage({
         allProducts={allProducts}
         pairWithProduct={pairWithProduct}
         initialReviews={initialReviews}
+        initialQuestions={initialQuestions}
       />
     </>
   );

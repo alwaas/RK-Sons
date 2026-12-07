@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { MessageCircle, Minus, Plus, ShoppingBag, Tag, Trash2, Truck } from "lucide-react";
+import { BookmarkPlus, MessageCircle, Minus, Plus, ShoppingBag, Tag, Trash2, Truck } from "lucide-react";
 import { useStore } from "@/components/StoreProvider";
 import { tUi } from "@/lib/i18n";
 import { buildWhatsAppUrl, calculateCartTotals, formatINR } from "@/lib/pricing";
@@ -20,6 +20,8 @@ export default function CartPage() {
     updateCartQty,
     updateCartItemNote,
     removeFromCart,
+    toggleWishlist,
+    isWishlisted,
     clearCart,
     appliedCoupon,
     setAppliedCoupon,
@@ -185,21 +187,43 @@ export default function CartPage() {
                       />
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      removeFromCart(
-                        item.productId,
-                        item.size,
-                        item.color,
-                        item.customNote || ""
-                      )
-                    }
-                    aria-label="Remove item"
-                    className="rounded-lg p-1.5 text-ink-500 hover:bg-red-50 hover:text-red-600 dark:text-ink-300"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!isWishlisted(item.productId)) {
+                          toggleWishlist(item.productId);
+                        }
+                        removeFromCart(
+                          item.productId,
+                          item.size,
+                          item.color,
+                          item.customNote || ""
+                        );
+                        showToast(`Saved "${item.title}" to wishlist`);
+                      }}
+                      title="Save for Later"
+                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-ivory-300 px-2 text-[11px] font-semibold text-maroon-700 hover:bg-ivory-100 dark:border-ink-700 dark:text-gold-300"
+                    >
+                      <BookmarkPlus className="h-3.5 w-3.5" />
+                      <span className="hidden sm:inline">Save Later</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        removeFromCart(
+                          item.productId,
+                          item.size,
+                          item.color,
+                          item.customNote || ""
+                        )
+                      }
+                      aria-label="Remove item"
+                      className="rounded-lg p-1.5 text-ink-500 hover:bg-red-50 hover:text-red-600 dark:text-ink-300"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
 
                 <div className="mt-3 flex items-center justify-between">

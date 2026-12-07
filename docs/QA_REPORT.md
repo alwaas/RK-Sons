@@ -1,7 +1,7 @@
 # R K & Sons — QA & Verification Report
 
 **Tested Build:** Next.js `15.5.29` (App Router + TypeScript)
-**Test Date:** 2026-12-06
+**Test Date:** 2026-12-07
 
 ---
 
@@ -11,8 +11,8 @@
 |---|---|---|
 | TypeScript Strict Check | `npm run typecheck` | **Passed** (0 errors) |
 | ESLint | `npm run lint` | **Passed** (`✔ No ESLint warnings or errors`) |
-| Unit & Validation Suite | `npm test` (Vitest v3.2.7) | **Passed** (`38 passed (38)` across 3 suites: `tests/store-logic.test.ts` [26], `tests/api-handlers.test.ts` [7], `tests/lib-modules.test.ts` [5] — covering Pricing/COD/Coupons/Wholesale, Security/XSS/Magic-Bytes/Webhooks, API Route Handlers with Role/Auth/409 Stock-Lock/Tracking/Photo-Review Moderation, Email/Analytics/SEO/Sitemap/Robots/Manifest, and zero-byte file & security-gate structural audits) |
-| Production Bundle | `npm run build` | **Passed** (`✓ Compiled successfully in 18.1s`, `67/67` static pages generated against connected Supabase DB; `103 kB` shared First Load JS; `npm run build` initially hit Windows sandbox `EPERM` on `mkdir`, succeeded on unsandboxed verification) |
+| Unit & Validation Suite | `npm test` (Vitest v3.2.7) | **Passed** (`40 passed (40)` across 3 suites: `tests/store-logic.test.ts` [26], `tests/api-handlers.test.ts` [8], `tests/lib-modules.test.ts` [6] — covering Pricing/COD/Coupons/Wholesale, Security/XSS/Magic-Bytes/Webhooks, API Route Handlers with Role/Auth/409 Stock-Lock/Tracking/Photo-Review Moderation/Return-Exchange/Q&A/Stock-Alerts/GSTR-1 Export, Email/Analytics/SEO/GST Split/Sitemap/Robots/Manifest, and zero-byte file & security-gate structural audits) |
+| Production Bundle | `npm run build` | **Passed** (`✓ Compiled successfully in 11.4s`, `75/75` static pages generated; `103 kB` shared First Load JS; `npm run build` initially hit Windows sandbox `EPERM` on `mkdir`, succeeded on unsandboxed verification) |
 | Live SSR & Route Probe | `verify-ssr.mjs` & `qa-probe.mjs` on `next start` | **Passed** (`25` routes/assets returned `200 OK`, SSR `/wholesale` renders catalog + HSN GST + Bilty rules with zero loading fallback, `1200×630` `og-preview.jpg` + `twitter:card` verified, showroom/customer trust photos verified, PDP 4-angle gallery + `Verified Customer Reviews` + `AggregateRating` + `BreadcrumbList` verified, `/api/orders/track` courier metadata verified) |
 | Headless Chrome Mobile Check | `mobile-layout-check.mjs` (`360x800` & `320x568`) | **Passed** (`0px` horizontal overflow across all 9 key routes; `bagRight: 350 @ 360px`, `bagRight: 310 @ 320px`) |
 
