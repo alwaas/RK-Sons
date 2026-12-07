@@ -266,3 +266,48 @@ create policy "Users read own orders" on public.orders for select using (auth.ui
 create policy "Public submit contact query" on public.contact_queries for insert with check (true);
 create policy "Public subscribe newsletter" on public.newsletter_subscribers for insert with check (true);
 
+-- Phase 4 tables: Returns/Exchanges, Product Q&A, Back-in-Stock Notifications
+create table if not exists public.return_requests (
+  id text primary key,
+  request_number text unique not null,
+  order_id text not null,
+  order_number text not null,
+  customer_name text not null,
+  customer_phone text not null,
+  action text not null check (action in ('return', 'exchange')),
+  reason text not null,
+  details text not null,
+  status text not null default 'requested' check (status in ('requested', 'approved', 'pickup-scheduled', 'completed', 'rejected')),
+  admin_notes text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.product_questions (
+  id text primary key,
+  product_id text not null references public.products(id) on delete cascade,
+  asker_name text not null,
+  asker_phone text,
+  question text not null,
+  answer text,
+  is_approved boolean not null default false,
+  created_at timestamptz not null default now(),
+  answered_at timestamptz
+);
+
+create table if not exists public.stock_notifications (
+  id text primary key,
+  product_id text not null references public.products(id) on delete cascade,
+  product_title text not null,
+  color text,
+  contact text not null,
+  status text not null default 'waiting' check (status in ('waiting', 'notified')),
+  created_at timestamptz not null default now()
+);
+
+alter table public.return_requests enable row level security;
+alter table public.product_questions enable row level security;
+alter table public.stock_notifications enable row level security;
+
+create policy "Public read approved product questions" on public.product_questions for select using (is_approved = true);
+

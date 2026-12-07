@@ -224,3 +224,59 @@ export const wholesaleInquirySchema = z.object({
     .min(1, "Add at least one fabric (min 8 Mtr) to your wholesale estimate"),
 });
 
+export const returnRequestSchema = z.object({
+  orderNumber: z.string().trim().min(4, "Order number is required").max(40),
+  phone: z
+    .string()
+    .trim()
+    .transform((v) => v.replace(/\D/g, "").slice(-10))
+    .refine((v) => indianPhoneRegex.test(v), {
+      message: "Enter the 10-digit checkout mobile number",
+    }),
+  action: z.enum(["return", "exchange"]),
+  reason: z.string().trim().min(3, "Select or enter a reason").max(120),
+  details: z
+    .string()
+    .trim()
+    .min(10, "Please describe the issue or requested exchange size/color")
+    .max(600),
+});
+
+export const productQuestionSchema = z.object({
+  productId: z.string().min(1),
+  askerName: z.string().trim().min(2, "Enter your name").max(80),
+  askerPhone: z
+    .string()
+    .trim()
+    .transform((v) => v.replace(/\D/g, "").slice(-10))
+    .refine((v) => !v || indianPhoneRegex.test(v), {
+      message: "Enter a valid 10-digit WhatsApp number or leave blank",
+    })
+    .optional()
+    .or(z.literal("")),
+  question: z
+    .string()
+    .trim()
+    .min(8, "Please write a clear question about fabric, cut, or care")
+    .max(400),
+});
+
+export const stockNotifySchema = z.object({
+  productId: z.string().min(1),
+  color: z.string().trim().max(60).optional().or(z.literal("")),
+  contact: z
+    .string()
+    .trim()
+    .refine(
+      (v) => {
+        const digits = v.replace(/\D/g, "").slice(-10);
+        const isPhone = indianPhoneRegex.test(digits);
+        const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+        return isPhone || isEmail;
+      },
+      {
+        message: "Enter a valid 10-digit WhatsApp/mobile number or email address",
+      }
+    ),
+});
+

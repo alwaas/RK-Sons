@@ -11,6 +11,7 @@ import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { MobileBottomNav } from "@/components/MobileBottomNav";
 import { StoreProvider } from "@/components/StoreProvider";
+import { WhatsAppConcierge } from "@/components/WhatsAppConcierge";
 import { STORE_INFO } from "@/lib/constants";
 import { db } from "@/lib/db";
 import { DEFAULT_OG_IMAGE, getSiteUrl } from "@/lib/seo";
@@ -161,6 +162,7 @@ export default async function RootLayout({
             <main className="min-w-0 flex-1 overflow-x-clip">{children}</main>
             <Footer />
             <MobileBottomNav />
+            <WhatsAppConcierge />
             <CartDrawer upsellProducts={upsellProducts} />
           </div>
         </StoreProvider>

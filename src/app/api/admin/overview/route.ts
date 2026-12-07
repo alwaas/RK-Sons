@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { isSupabaseConfigured } from "@/lib/db/supabase-client";
+import { summarizeMonthlyGst } from "@/lib/gst";
 import { getCurrentSession } from "@/lib/security";
 
 export async function GET() {
@@ -20,6 +21,9 @@ export async function GET() {
     reviews,
     wholesaleInquiries,
     newsletter,
+    returnRequests,
+    productQuestions,
+    stockNotifications,
   ] = await Promise.all([
     db.getProducts({ includeInactive: true }),
     db.getCategories(),
@@ -31,6 +35,9 @@ export async function GET() {
     db.getAllReviews(),
     db.getWholesaleInquiries(),
     db.getNewsletterSubscribers(),
+    db.getReturnRequests(),
+    db.getAllProductQuestions(),
+    db.getStockNotifications(),
   ]);
 
   const totalRevenue = orders
@@ -88,5 +95,9 @@ export async function GET() {
     reviews,
     wholesaleInquiries,
     newsletter,
+    returnRequests,
+    productQuestions,
+    stockNotifications,
+    gstSummary: summarizeMonthlyGst(orders),
   });
 }

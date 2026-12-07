@@ -22,8 +22,12 @@ import type {
   Order,
   OrderStatus,
   Product,
+  ProductQuestion,
   ProductReview,
+  ReturnRequest,
+  ReturnRequestStatus,
   SavedAddress,
+  StockNotification,
   StoreSettings,
   UserProfile,
   WholesaleInquiry,
@@ -2031,6 +2035,418 @@ export const db = {
         insertedReviews: missingReviews.length,
         totalProducts: store.products.length,
       };
+    });
+  },
+
+  async getReturnRequests(): Promise<ReturnRequest[]> {
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        const { data, error } = await sb
+          .from("return_requests")
+          .select("*")
+          .order("created_at", { ascending: false });
+        if (!error && data) {
+          return data.map((r) => ({
+            id: r.id,
+            requestNumber: r.request_number,
+            orderId: r.order_id,
+            orderNumber: r.order_number,
+            customerName: r.customer_name,
+            customerPhone: r.customer_phone,
+            action: r.action,
+            reason: r.reason,
+            details: r.details,
+            status: r.status,
+            adminNotes: r.admin_notes || undefined,
+            createdAt: r.created_at,
+            updatedAt: r.updated_at,
+          }));
+        }
+      }
+    }
+    return [...(readLocalStore().returnRequests || [])].sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+  },
+
+  async getReturnRequestsForOrder(orderNumber: string): Promise<ReturnRequest[]> {
+    const clean = orderNumber.trim().toUpperCase();
+    const all = await this.getReturnRequests();
+    return all.filter((r) => r.orderNumber.toUpperCase() === clean);
+  },
+
+  async createReturnRequest(req: ReturnRequest): Promise<ReturnRequest> {
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        const { error } = await sb.from("return_requests").insert({
+          id: req.id,
+          request_number: req.requestNumber,
+          order_id: req.orderId,
+          order_number: req.orderNumber,
+          customer_name: req.customerName,
+          customer_phone: req.customerPhone,
+          action: req.action,
+          reason: req.reason,
+          details: req.details,
+          status: req.status,
+          admin_notes: req.adminNotes || null,
+          created_at: req.createdAt,
+          updated_at: req.updatedAt,
+        });
+        if (!error) return req;
+        if (!/relation|table|schema cache/i.test(error.message)) {
+          throw new Error(error.message);
+        }
+      }
+    }
+    return mutateLocalStore((store) => {
+      if (!store.returnRequests) store.returnRequests = [];
+      store.returnRequests.unshift(req);
+      return req;
+    });
+  },
+
+  async updateReturnRequest(
+    id: string,
+    patch: { status?: ReturnRequestStatus; adminNotes?: string }
+  ): Promise<ReturnRequest | null> {
+    const updatedAt = new Date().toISOString();
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        const payload: Record<string, unknown> = { updated_at: updatedAt };
+        if (patch.status) payload.status = patch.status;
+        if (patch.adminNotes !== undefined) payload.admin_notes = patch.adminNotes;
+        const { data, error } = await sb
+          .from("return_requests")
+          .update(payload)
+          .eq("id", id)
+          .select("*")
+          .maybeSingle();
+        if (!error && data) {
+          return {
+            id: data.id,
+            requestNumber: data.request_number,
+            orderId: data.order_id,
+            orderNumber: data.order_number,
+            customerName: data.customer_name,
+            customerPhone: data.customer_phone,
+            action: data.action,
+            reason: data.reason,
+            details: data.details,
+            status: data.status,
+            adminNotes: data.admin_notes || undefined,
+            createdAt: data.created_at,
+            updatedAt: data.updated_at,
+          };
+        }
+        if (error && !/relation|table|schema cache/i.test(error.message)) {
+          throw new Error(error.message);
+        }
+      }
+    }
+    return mutateLocalStore((store) => {
+      const target = (store.returnRequests || []).find((r) => r.id === id);
+      if (!target) return null;
+      if (patch.status) target.status = patch.status;
+      if (patch.adminNotes !== undefined) target.adminNotes = patch.adminNotes;
+      target.updatedAt = updatedAt;
+      return target;
+    });
+  },
+
+  async deleteReturnRequest(id: string): Promise<void> {
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        const { error } = await sb.from("return_requests").delete().eq("id", id);
+        if (!error) return;
+        if (!/relation|table|schema cache/i.test(error.message)) {
+          throw new Error(error.message);
+        }
+      }
+    }
+    mutateLocalStore((store) => {
+      store.returnRequests = (store.returnRequests || []).filter((r) => r.id !== id);
+    });
+  },
+
+  async getProductQuestions(productId: string): Promise<ProductQuestion[]> {
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        const { data, error } = await sb
+          .from("product_questions")
+          .select("*")
+          .eq("product_id", productId)
+          .eq("is_approved", true)
+          .order("created_at", { ascending: false });
+        if (!error && data) {
+          return data.map((q) => ({
+            id: q.id,
+            productId: q.product_id,
+            askerName: q.asker_name,
+            askerPhone: q.asker_phone || undefined,
+            question: q.question,
+            answer: q.answer || undefined,
+            isApproved: Boolean(q.is_approved),
+            createdAt: q.created_at,
+            answeredAt: q.answered_at || undefined,
+          }));
+        }
+      }
+    }
+    return [...(readLocalStore().productQuestions || [])]
+      .filter((q) => q.productId === productId && q.isApproved)
+      .sort(
+        (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      );
+  },
+
+  async getAllProductQuestions(): Promise<ProductQuestion[]> {
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        const { data, error } = await sb
+          .from("product_questions")
+          .select("*")
+          .order("created_at", { ascending: false });
+        if (!error && data) {
+          return data.map((q) => ({
+            id: q.id,
+            productId: q.product_id,
+            askerName: q.asker_name,
+            askerPhone: q.asker_phone || undefined,
+            question: q.question,
+            answer: q.answer || undefined,
+            isApproved: Boolean(q.is_approved),
+            createdAt: q.created_at,
+            answeredAt: q.answered_at || undefined,
+          }));
+        }
+      }
+    }
+    return [...(readLocalStore().productQuestions || [])].sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+  },
+
+  async submitProductQuestion(q: ProductQuestion): Promise<ProductQuestion> {
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        const { error } = await sb.from("product_questions").insert({
+          id: q.id,
+          product_id: q.productId,
+          asker_name: q.askerName,
+          asker_phone: q.askerPhone || null,
+          question: q.question,
+          answer: q.answer || null,
+          is_approved: q.isApproved,
+          created_at: q.createdAt,
+          answered_at: q.answeredAt || null,
+        });
+        if (!error) return q;
+        if (!/relation|table|schema cache/i.test(error.message)) {
+          throw new Error(error.message);
+        }
+      }
+    }
+    return mutateLocalStore((store) => {
+      if (!store.productQuestions) store.productQuestions = [];
+      store.productQuestions.unshift(q);
+      return q;
+    });
+  },
+
+  async answerProductQuestion(
+    id: string,
+    patch: { answer?: string; isApproved?: boolean }
+  ): Promise<ProductQuestion | null> {
+    const answeredAt =
+      patch.answer !== undefined ? new Date().toISOString() : undefined;
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        const payload: Record<string, unknown> = {};
+        if (patch.answer !== undefined) {
+          payload.answer = patch.answer;
+          payload.answered_at = answeredAt;
+        }
+        if (patch.isApproved !== undefined) payload.is_approved = patch.isApproved;
+        const { data, error } = await sb
+          .from("product_questions")
+          .update(payload)
+          .eq("id", id)
+          .select("*")
+          .maybeSingle();
+        if (!error && data) {
+          return {
+            id: data.id,
+            productId: data.product_id,
+            askerName: data.asker_name,
+            askerPhone: data.asker_phone || undefined,
+            question: data.question,
+            answer: data.answer || undefined,
+            isApproved: Boolean(data.is_approved),
+            createdAt: data.created_at,
+            answeredAt: data.answered_at || undefined,
+          };
+        }
+        if (error && !/relation|table|schema cache/i.test(error.message)) {
+          throw new Error(error.message);
+        }
+      }
+    }
+    return mutateLocalStore((store) => {
+      const target = (store.productQuestions || []).find((q) => q.id === id);
+      if (!target) return null;
+      if (patch.answer !== undefined) {
+        target.answer = patch.answer;
+        target.answeredAt = answeredAt;
+      }
+      if (patch.isApproved !== undefined) target.isApproved = patch.isApproved;
+      return target;
+    });
+  },
+
+  async deleteProductQuestion(id: string): Promise<void> {
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        const { error } = await sb
+          .from("product_questions")
+          .delete()
+          .eq("id", id);
+        if (!error) return;
+        if (!/relation|table|schema cache/i.test(error.message)) {
+          throw new Error(error.message);
+        }
+      }
+    }
+    mutateLocalStore((store) => {
+      store.productQuestions = (store.productQuestions || []).filter(
+        (q) => q.id !== id
+      );
+    });
+  },
+
+  async getStockNotifications(): Promise<StockNotification[]> {
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        const { data, error } = await sb
+          .from("stock_notifications")
+          .select("*")
+          .order("created_at", { ascending: false });
+        if (!error && data) {
+          return data.map((s) => ({
+            id: s.id,
+            productId: s.product_id,
+            productTitle: s.product_title,
+            color: s.color || undefined,
+            contact: s.contact,
+            status: s.status,
+            createdAt: s.created_at,
+          }));
+        }
+      }
+    }
+    return [...(readLocalStore().stockNotifications || [])].sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+  },
+
+  async addStockNotification(item: StockNotification): Promise<StockNotification> {
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        const { error } = await sb.from("stock_notifications").insert({
+          id: item.id,
+          product_id: item.productId,
+          product_title: item.productTitle,
+          color: item.color || null,
+          contact: item.contact,
+          status: item.status,
+          created_at: item.createdAt,
+        });
+        if (!error) return item;
+        if (!/relation|table|schema cache/i.test(error.message)) {
+          throw new Error(error.message);
+        }
+      }
+    }
+    return mutateLocalStore((store) => {
+      if (!store.stockNotifications) store.stockNotifications = [];
+      const dup = store.stockNotifications.find(
+        (n) =>
+          n.productId === item.productId &&
+          (n.color || "") === (item.color || "") &&
+          n.contact.toLowerCase() === item.contact.toLowerCase()
+      );
+      if (dup) return dup;
+      store.stockNotifications.unshift(item);
+      return item;
+    });
+  },
+
+  async updateStockNotificationStatus(
+    id: string,
+    status: "waiting" | "notified"
+  ): Promise<StockNotification | null> {
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        const { data, error } = await sb
+          .from("stock_notifications")
+          .update({ status })
+          .eq("id", id)
+          .select("*")
+          .maybeSingle();
+        if (!error && data) {
+          return {
+            id: data.id,
+            productId: data.product_id,
+            productTitle: data.product_title,
+            color: data.color || undefined,
+            contact: data.contact,
+            status: data.status,
+            createdAt: data.created_at,
+          };
+        }
+        if (error && !/relation|table|schema cache/i.test(error.message)) {
+          throw new Error(error.message);
+        }
+      }
+    }
+    return mutateLocalStore((store) => {
+      const target = (store.stockNotifications || []).find((s) => s.id === id);
+      if (!target) return null;
+      target.status = status;
+      return target;
+    });
+  },
+
+  async deleteStockNotification(id: string): Promise<void> {
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        const { error } = await sb
+          .from("stock_notifications")
+          .delete()
+          .eq("id", id);
+        if (!error) return;
+        if (!/relation|table|schema cache/i.test(error.message)) {
+          throw new Error(error.message);
+        }
+      }
+    }
+    mutateLocalStore((store) => {
+      store.stockNotifications = (store.stockNotifications || []).filter(
+        (s) => s.id !== id
+      );
     });
   },
 };

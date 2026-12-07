@@ -18,6 +18,9 @@ import type {
   Order,
   Product,
   ProductReview,
+  ProductQuestion,
+  ReturnRequest,
+  StockNotification,
   StoreSettings,
   UserProfile,
   WholesaleInquiry,
@@ -31,6 +34,9 @@ export interface LocalStoreData {
   orders: Order[];
   reviews: ProductReview[];
   wholesaleInquiries: WholesaleInquiry[];
+  returnRequests?: ReturnRequest[];
+  productQuestions?: ProductQuestion[];
+  stockNotifications?: StockNotification[];
   settings: StoreSettings;
   queries: ContactQuery[];
   newsletter: string[];
@@ -95,6 +101,20 @@ function createInitialStore(): LocalStoreData {
         updatedAt: "2026-11-28T10:30:00.000Z",
       },
     ],
+    returnRequests: [],
+    productQuestions: [
+      {
+        id: "qa-seed-1",
+        productId: "prod-1",
+        askerName: "Sana Parveen",
+        question: "Does this Jaipur floral cotton suit shrink or bleed colour on first wash?",
+        answer: "We recommend a gentle cold-water first soak separately. Our 60x60 pure cambric cotton is pre-finished at Tanda mills with fast reactive dyes.",
+        isApproved: true,
+        createdAt: "2026-11-26T10:00:00.000Z",
+        answeredAt: "2026-11-26T14:00:00.000Z",
+      },
+    ],
+    stockNotifications: [],
     settings: DEFAULT_STORE_SETTINGS,
     queries: [
       {

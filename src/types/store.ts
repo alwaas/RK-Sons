@@ -264,3 +264,49 @@ export interface WholesaleInquiry {
   updatedAt: string;
 }
 
+export type ReturnRequestAction = "return" | "exchange";
+export type ReturnRequestStatus =
+  | "requested"
+  | "approved"
+  | "pickup-scheduled"
+  | "completed"
+  | "rejected";
+
+export interface ReturnRequest {
+  id: string;
+  requestNumber: string;
+  orderId: string;
+  orderNumber: string;
+  customerName: string;
+  customerPhone: string;
+  action: ReturnRequestAction;
+  reason: string;
+  details: string;
+  status: ReturnRequestStatus;
+  adminNotes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ProductQuestion {
+  id: string;
+  productId: string;
+  askerName: string;
+  askerPhone?: string;
+  question: string;
+  answer?: string;
+  isApproved: boolean;
+  createdAt: string;
+  answeredAt?: string;
+}
+
+export interface StockNotification {
+  id: string;
+  productId: string;
+  productTitle: string;
+  color?: string;
+  contact: string;
+  status: "waiting" | "notified";
+  createdAt: string;
+}
+
