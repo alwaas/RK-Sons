@@ -16,4 +16,4 @@
 ## Before Production Launch
 - [ ] Generate a unique 32+ character `SESSION_SECRET` in Vercel
 - [ ] Set a strong store-specific `ADMIN_PASSWORD` and `RAZORPAY_WEBHOOK_SECRET`
-- [ ] Run `npm audit` periodically and update dependencies (`next@16.x`, `zod@4.x` in major upgrade window)
+- [x] Run `npm audit` periodically and upgrade major dependencies (`next@16.5.1`, `eslint-config-next@16.5.1`, `zod@4.6.7` upgraded; `npm audit --omit=dev` = `0 vulnerabilities`)

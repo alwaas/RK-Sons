@@ -196,8 +196,6 @@ export function WholesaleClient({
   };
 
   const summary = useMemo(() => {
-    let totalMeters = 0;
-    let estimatedTotal = 0;
     const enriched = bulkItems.map((item) => {
       const moq = Math.max(
         WHOLESALE_MIN_METERS,
@@ -205,10 +203,10 @@ export function WholesaleClient({
       );
       const baseRate = getBaseWholesaleRatePerMeter(item.product);
       const tier = getWholesaleTier(item.meters, baseRate, moq);
-      totalMeters += item.meters;
-      estimatedTotal += tier.lineTotal;
       return { ...item, baseRate, tier };
     });
+    const totalMeters = enriched.reduce((sum, item) => sum + item.meters, 0);
+    const estimatedTotal = enriched.reduce((sum, item) => sum + item.tier.lineTotal, 0);
     return { enriched, totalMeters, estimatedTotal };
   }, [bulkItems]);
 

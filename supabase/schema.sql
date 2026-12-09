@@ -198,6 +198,7 @@ create table if not exists public.product_reviews (
   rating integer not null check (rating between 1 and 5),
   title text not null,
   comment text not null,
+  photos jsonb not null default '[]'::jsonb,
   is_verified_purchase boolean not null default true,
   is_approved boolean not null default false,
   created_at timestamptz not null default now()
@@ -310,4 +311,17 @@ alter table public.product_questions enable row level security;
 alter table public.stock_notifications enable row level security;
 
 create policy "Public read approved product questions" on public.product_questions for select using (is_approved = true);
+
+-- Idempotent column migrations for pre-existing installations
+alter table public.profiles add column if not exists business_name text not null default '';
+alter table public.profiles add column if not exists gstin text not null default '';
+alter table public.product_reviews add column if not exists photos jsonb not null default '[]'::jsonb;
+
+-- Ensure Postgres roles have proper schema & table privileges alongside RLS
+grant usage on schema public to anon, authenticated, service_role;
+grant all on all tables in schema public to service_role;
+grant select on public.categories, public.products, public.store_settings, public.banners, public.product_reviews, public.product_questions to anon, authenticated;
+grant insert on public.contact_queries, public.newsletter_subscribers to anon, authenticated;
+grant select, insert, update, delete on public.profiles, public.addresses to authenticated;
+grant select on public.orders to authenticated;
 
